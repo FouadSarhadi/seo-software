@@ -266,4 +266,10 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 11 — Verification is recomputed on the worklist from the newest audit of the same project; it is never inferred from the operator's progress. Automated was deliberately not offered here: a scheduled re-audit is Batch 13's subject.
 - Batch 11 — Still open: cancelled and recurring task behaviour beyond recording the state, and first-class decision statuses (which need the `finding_reviews` CHECK rebuilt as a migration).
 
+## DS delivery plan — batch 12: connection states (first slice)
+
+- Batch 12 (first slice) — Search and traffic now shows a **Connections** panel that keeps three states apart for Search Console, Analytics and Sheets: **configured** (a property is chosen, named), **authorized** (a credential actually exists in the OS store for this workspace, project and service) and **data retrieved** (a saved dataset exists, with the date of the most recent one). The panel states why these differ: a chosen property proves nothing about consent, and consent proves nothing about whether data has arrived.
+- Batch 12 — Verified offline: a project with nothing connected reports no configuration, no retrieval and no credential; adding a property makes it configured while still reporting that no credential exists in the OS store; importing a dataset then reports retrieval with its date. No network call is made to determine any of the three states, so the offline journey works with no credentials at all.
+- Batch 12 — Still open: consolidating these under Settings → Connections with test/disconnect actions, and the undecided worklist on project home with Batch 7 ordering plus a separate manual priority.
+
 [Current scope and remaining work](ROADMAP.md)

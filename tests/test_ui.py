@@ -704,6 +704,33 @@ def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
         assert "alpha" in page and "beta" in page
 
 
+def test_ui_connections_separate_configured_authorized_and_retrieved(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        page = client.get("/tools/search-traffic", params={"project": "Acme"}).text
+        assert "Connections" in page
+        assert page.count("Not yet") >= 3              # nothing retrieved for any service
+        assert "Yes · " not in page                    # and no property is configured either
+    # A chosen property is configuration only; it proves nothing about consent.
+    history.set_google_connection("Acme", "gsc", "sc-domain:example.org", "example.org")
+    _saved_run(ws, {"run_id": uuid4().hex, "tool_id": "research.import", "status": "succeeded",
+                    "project": "Acme", "saved_target": None, "started_at": "2026-11-20T00:00:00Z",
+                    "finished_at": "2026-11-20T00:00:05Z",
+                    "parameters": {"kind": "gsc", "observed": "2026-11-20"}, "counts": {"rows": 1},
+                    "warnings": [], "artifacts": ["dataset.json"]},
+               {"dataset.json": json.dumps({"schema_version": 1,
+                                            "source": {"kind": "gsc", "observed": "2026-11-20"},
+                                            "rows": [{"row": 1, "clicks": 1, "impressions": 2}]})})
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        page = BeautifulSoup(client.get("/tools/search-traffic", params={"project": "Acme"}).text, "html.parser")
+        text = page.get_text(" ", strip=True)
+        assert "example.org" in text                   # configured
+        assert "No credential found in the OS store" in text   # but not authorized
+        assert "2026-11-20" in text                    # and data has been retrieved
+
+
 def test_ui_suggestions_offer_disputable_cards_and_keep_decisions(tmp_path):
     origin = "http://127.0.0.1:8972"
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")

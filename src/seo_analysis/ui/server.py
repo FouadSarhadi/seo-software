@@ -30,7 +30,7 @@ from seo_analysis.analysis.siteqa import SiteQAInput
 from seo_analysis.app.agent import run_snapshot_tool
 from seo_analysis.app.runner import ToolRunner
 from seo_analysis.app.workflows import run_saved_audit
-from seo_analysis.connectors.google import GoogleConnection
+from seo_analysis.connectors.google import APP_NAME, GoogleConnection, native_keyring
 from seo_analysis.connectors.ga4 import LandingPagesInput
 from seo_analysis.connectors.search_console import InspectionInput, SearchAnalyticsInput
 from seo_analysis.core import tools
@@ -450,10 +450,33 @@ def create_app(workspace, port=8765):
         comparison = (compare_periods(summary, against)
                       if summary and against and against["source"]["run_id"] != summary["source"]["run_id"]
                       else None)
+        states = []
+        for service, label in (("gsc", "Search Console"), ("ga4", "Google Analytics 4"),
+                               ("sheets", "Google Sheets")):
+            record = None
+            key = ""
+            if name:
+                try:
+                    connection = GoogleConnection(workspace, name, service)
+                    record = connection.selected()
+                    key = connection.key
+                except (ValueError, RuntimeError, OSError):
+                    record = None
+            authorized = False
+            if record and key:
+                try:
+                    authorized = bool(native_keyring().get_password(APP_NAME, key))
+                except Exception:
+                    authorized = False
+            retrieved = [item for item in datasets if item.get("kind") == service]
+            states.append({"service": service, "label": label, "configured": bool(record),
+                           "property": (record or {}).get("property_name") if isinstance(record, dict) else "",
+                           "authorized": authorized, "retrieved": bool(retrieved),
+                           "retrieved_at": retrieved[0].get("observed") if retrieved else ""})
         return render("search_traffic", selected=selected, projects=projects, state=google_state(name),
                       datasets=datasets, audits=audits, error=error, fetched=fetched, providers=REPORT_PROVIDERS,
                       connect_job=google_jobs.get(connect), summary=summary, comparison=comparison,
-                      compare=compare, ga4=ga4_summary(name, ga4_source))
+                      compare=compare, ga4=ga4_summary(name, ga4_source), states=states)
 
     @app.post("/tools/search-traffic/connect/{service}")
     async def google_connect(service: str, request: Request):

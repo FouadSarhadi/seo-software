@@ -426,6 +426,17 @@ p{overflow-wrap:anywhere}
 </form>
 {% endif %}
 {% endif %}
+<h2>Connections</h2>
+<p><small>Configured, authorized and data retrieved are three different things: a chosen property proves nothing about consent, and consent proves nothing about whether data has arrived.</small></p>
+<div class="table"><table>
+<tr><th>Service</th><th>Configured</th><th>Authorized</th><th>Data retrieved</th></tr>
+{% for item in states %}<tr>
+<td>{{ item.label }}</td>
+<td>{% if item.configured %}Yes · {{ item.property or 'property selected' }}{% else %}No{% endif %}</td>
+<td>{% if item.authorized %}Yes{% elif item.configured %}No credential found in the OS store{% else %}No{% endif %}</td>
+<td>{% if item.retrieved %}Yes{% if item.retrieved_at %} · {{ item.retrieved_at }}{% endif %}{% else %}Not yet{% endif %}</td>
+</tr>{% endfor %}
+</table></div>
 <h2>Saved measurements</h2>
 {% if datasets %}
 <div class="table"><table>
