@@ -704,6 +704,47 @@ def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
         assert "alpha" in page and "beta" in page
 
 
+def test_ui_suggestions_offer_disputable_cards_and_keep_decisions(tmp_path):
+    origin = "http://127.0.0.1:8972"
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    History(ws).add_project("Acme")
+    rid = uuid4().hex
+    checks = {"schema_version": 1, "rows": [
+        {"check": "broken-links", "url": "https://example.org/a", "evidence": "page-000001",
+         "observation": "observed-http-error", "value": 404, "target": "https://example.org/gone"},
+        {"check": "links", "url": "https://example.org/a", "evidence": "page-000001",
+         "observation": "unobserved", "value": "", "target": "https://example.org/never-fetched"}]}
+    findings = {"schema_version": 1, "findings": [
+        {"category": "warning", "rule": "seo.noindex", "detail": "meta robots noindex",
+         "evidence_ids": ["page-000002"], "urls": ["https://example.org/private"]}]}
+    _saved_run(ws, {"run_id": rid, "tool_id": "seo.audit", "status": "succeeded", "project": "Acme",
+                    "saved_target": None, "started_at": "2026-11-22T00:00:00Z",
+                    "finished_at": "2026-11-22T00:00:30Z", "parameters": {"source": "https://example.org/"},
+                    "counts": {"observed": 2, "findings": 1}, "warnings": [],
+                    "artifacts": ["findings.json", "snapshot.jsonl", "checks.json"]},
+               {"snapshot.jsonl": json.dumps({"url": "https://example.org/a", "final_url": "https://example.org/a",
+                                              "first_status": 200, "final_status": 200, "chain": [],
+                                              "effective_indexability": "indexable", "indexability_reason": "",
+                                              "title": "A", "h1": "", "meta": "", "canonicals_html": [],
+                                              "words": 5, "depth": 0, "content_hash": "h",
+                                              "evidence_id": "page-000001",
+                                              "observed_at": "2026-11-22T00:00:00+00:00", "markup": {}}) + "\n",
+                "findings.json": json.dumps(findings), "checks.json": json.dumps(checks)})
+    with TestClient(create_app(ws, 8972), base_url=origin) as client:
+        page = client.get(f"/runs/{rid}", params={"tab": "suggestions"}).text
+        assert "Broken internal link" in page and "Noindex needs confirmation" in page
+        assert "never-fetched" not in page          # an unobserved destination is never a confirmed 404
+        assert "Uncertainty." in page and "Next check." in page
+        token = BeautifulSoup(page, "html.parser").select_one("input[name=token]")["value"]
+        decided = client.post(f"/runs/{rid}/suggestions/decide", headers={"Origin": origin}, follow_redirects=True,
+                              data={"token": token, "rid": rid, "rule": "seo.noindex",
+                                    "page_key": "https://example.org/private", "action": "intentional",
+                                    "note": "deliberate: internal tool page", "fingerprint": "stale-fingerprint"})
+        assert decided.status_code == 200
+        assert "Intentional: deliberate: internal tool page" in decided.text   # the answer is kept verbatim
+        assert "evidence changed" in decided.text                          # evidence no longer matches the decision
+
+
 def test_ui_page_detail_joins_queries_only_from_joint_rows(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     history = History(ws)

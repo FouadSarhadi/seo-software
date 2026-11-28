@@ -39,6 +39,7 @@ from seo_analysis.reporting.workbook import WorkbookInput
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.reporting.export import build_bundle, page_csv, stamp
 from seo_analysis.research.intelligence import ResearchInput
+from seo_analysis.analysis.suggestions import build_suggestions
 from seo_analysis.research.questions import (
     build_question_tree,
     capture_changes,
@@ -1437,7 +1438,7 @@ def create_app(workspace, port=8765):
         run = data["manifest"]
         # Old bookmarks: q searched findings, url_q searched pages, and the evidence list was the page list.
         first_page = page if page > 1 else evidence_page
-        chosen = tab if tab in ("overview", "findings", "pages", "exports") else ""
+        chosen = tab if tab in ("overview", "findings", "pages", "exports", "suggestions") else ""
         if not chosen:
             if category or q:
                 chosen = "findings"
@@ -1475,7 +1476,20 @@ def create_app(workspace, port=8765):
         params = {key: value for key, value in page_query.filters.items()
                   if value and key != "tab" and not (key == "sort" and value == "url")}
         export_href = "/runs/" + rid + "/pages.csv" + ("?" + urlencode(params) if params else "")
+        suggestions = []
+        if chosen == "suggestions":
+            decisions = {(row["rule"], row["page_key"]): row
+                         for row in (history.finding_reviews(run["project"]) if run.get("project") else [])}
+            for card in build_suggestions(Path(data["directory"])):
+                entity = card["entities"][0] if card["entities"] else ""
+                review = decisions.get((card["rule_id"], entity))
+                suggestions.append(card | {
+                    "review": review,
+                    "reopened": bool(review and review.get("fingerprint")
+                                     and review["fingerprint"] != card["fingerprint"]),
+                })
         return render("audit_result", rid=rid, run=run, audit=audit, tab=chosen, page_query=page_query,
+                      suggestions=suggestions,
                       rules=[row for row in rules if not category or row["category"] == category],
                       all_rules=rules, categories=categories, category=category, selection=selection,
                       affected=affected, guidance=RULE_GUIDANCE, window=window,
@@ -1485,6 +1499,33 @@ def create_app(workspace, port=8765):
                       completion=context["completion"], has_pages=bool(audit.pages),
                       export_href=export_href, page_reviews=page_reviews,
                       selected=project_named(project) if project else None)
+
+    @app.post("/runs/{rid}/suggestions/decide")
+    async def suggestion_decide(request: Request):
+        fields = await form(request)
+        rid = fields.get("rid", "")
+        run = detail(rid)["manifest"]
+        project = run.get("project") or ""
+        if not project:
+            raise HTTPException(400, "Collect this run into a project before recording a decision.")
+        action = fields.get("action", "")
+        # The stored status stays within the existing decision vocabulary; the operator's exact
+        # answer is kept as the note's prefix so nothing is lost and no migration is needed here.
+        mapping = {"accept": ("reviewed", "Accepted"), "task": ("reviewed", "Task"),
+                   "defer": ("open", "Deferred"), "intentional": ("ignored", "Intentional"),
+                   "mistaken": ("ignored", "Mistaken interpretation")}
+        if action not in mapping:
+            raise HTTPException(400, "Choose one of the offered decisions.")
+        status, label = mapping[action]
+        rule = fields.get("rule", "")
+        page_key = fields.get("page_key", "")
+        if not rule or not page_key:
+            raise HTTPException(400, "A decision needs its rule and the entity it applies to.")
+        note = (fields.get("note") or "").strip()[:500]
+        history.save_finding_review(project, rule, page_key, status=status,
+                                    note=f"{label}: {note}" if note else label,
+                                    fingerprint=fields.get("fingerprint", ""), run_id=rid)
+        return RedirectResponse(f"/runs/{rid}?" + urlencode({"tab": "suggestions", "saved": "1"}), 303)
 
     @app.get("/runs/{rid}")
     def result(rid: str, page: int = 1, evidence_page: int = 1, q: str = "", category: str = "",

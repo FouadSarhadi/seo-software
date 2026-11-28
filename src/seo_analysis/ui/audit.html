@@ -11,10 +11,40 @@
 </div>
 
 <nav class="tabs" aria-label="Run views">
-{% for key, label in [('overview','Overview'),('findings','Findings'),('pages','Pages'),('exports','Exports')] %}<a href="?tab={{key}}"{% if tab == key %} aria-current="page"{% endif %}>{{label}}</a>{% endfor %}
+{% for key, label in [('overview','Overview'),('findings','Findings'),('pages','Pages'),('suggestions','Suggestions'),('exports','Exports')] %}<a href="?tab={{key}}"{% if tab == key %} aria-current="page"{% endif %}>{{label}}</a>{% endfor %}
 </nav>
 
-{% if tab == 'overview' %}
+{% if tab == 'suggestions' %}
+<h2>Suggestions</h2>
+<p class="lede">Every card is built only from what this crawl observed. None of them is an instruction: accept it, defer it, record it as intentional or a mistaken interpretation, or edit it into a task.</p>
+{% if suggestions %}
+{% for card in suggestions %}
+<section class="card">
+<h3>{{ card.kind }}{% if card.reopened %} <span class="badge">evidence changed</span>{% endif %}{% if card.review %} <span class="badge">{{ card.review.status }}</span>{% endif %}</h3>
+<p><small>Rule {{ card.rule }}</small></p>
+<ul class="ruled">{% for fact in card.facts %}<li dir="auto">{{ fact }}</li>{% endfor %}</ul>
+<p><strong>Uncertainty.</strong> {{ card.uncertainty }}</p>
+<p><strong>Alternatives.</strong> {{ card.alternatives|join(' · ') }}</p>
+<p><strong>Next check.</strong> {{ card.next_check }}</p>
+{% if card.reopened and card.review and card.review.note %}<p class="note"><strong>Your earlier note.</strong> {{ card.review.note }}</p>{% endif %}
+<p><small>Entities: {% for entity in card.entities %}<span dir="auto">{{ entity }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</small></p>
+<form class="line" method="post" action="/runs/{{rid}}/suggestions/decide">
+{{ csrf() }}
+<input type="hidden" name="rid" value="{{ rid }}">
+<input type="hidden" name="rule" value="{{ card.rule_id }}">
+<input type="hidden" name="page_key" value="{{ card.entities[0] if card.entities else '' }}">
+<input type="hidden" name="fingerprint" value="{{ card.fingerprint }}">
+<input name="note" placeholder="Note, or the task text">
+<button class="secondary" name="action" value="accept">Accept</button>
+<button class="secondary" name="action" value="task">Edit into task</button>
+<button class="secondary" name="action" value="defer">Defer</button>
+<button class="secondary" name="action" value="intentional">Intentional</button>
+<button class="secondary" name="action" value="mistaken">Mistaken interpretation</button>
+</form>
+</section>
+{% endfor %}
+{% else %}<p>No suggestions for this run: nothing in the saved evidence matches the supported cases.</p>{% endif %}
+{% elif tab == 'overview' %}
 {% if page_limited %}<section class="notice"><p><strong>A capped sample.</strong> The crawl stopped after {{ limit }} pages: {{ counts.get('discovered', 0) }} URLs were discovered and {{ counts.get('observed', 0) }} observed. Pages outside the sample are unassessed, not clean.</p></section>{% endif %}
 <div class="grid">
 <div class="card"><h2>Coverage</h2>
