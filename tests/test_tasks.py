@@ -15,9 +15,17 @@ from seo_analysis.ui.server import create_app
 URL = "https://example.org/a"
 
 
-def _audit(ws, *, pages, rules_for_url=()):
-    from tests.test_ui import _saved_run  # shared fixture writer
+def _saved_run(ws, manifest, files):
+    """Write one run directory and index it, without importing across test modules."""
+    folder = ws.runs_dir / manifest["run_id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, content in files.items():
+        (folder / name).write_text(content, encoding="utf-8")
+    (folder / "run.json").write_text(json.dumps(manifest), encoding="utf-8")
+    History(ws).index(folder)
 
+
+def _audit(ws, *, pages, rules_for_url=()):
     rid = uuid4().hex
     findings = []
     for rule in rules_for_url:
