@@ -88,6 +88,9 @@ p{overflow-wrap:anywhere}
 .pager a{padding:5px 10px;border:1px solid var(--line-strong);border-radius:6px;text-decoration:none}
 .pager a[aria-current="page"]{background:var(--pine);color:#fff;border-color:var(--pine)}
 .pager .range{color:var(--ink-soft);margin-right:6px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;margin:10px 0 4px}
+.chart span{flex:1;background:var(--pine);opacity:.75;min-height:2px;border-radius:2px 2px 0 0}
+.chart span:hover{opacity:1}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:18px}
 .filters label{margin:0}
 .filters input,.filters select{width:100%}
@@ -346,6 +349,35 @@ p{overflow-wrap:anywhere}
 <button>Fetch</button>
 </form>
 <p><small>Supply the origin only when the data belongs to that site; without it, landing paths stay unresolved in the workbook.</small></p>
+{% endif %}
+{% if summary %}
+<h2>Measurements{% if summary.source.observed %} · {{ summary.source.observed }}{% endif %}</h2>
+<p>{% if summary.source.url %}{{ summary.source.url }} · {% endif %}{% if summary.source.period %}period {{ summary.source.period }} · {% endif %}{% if summary.source.locale %}{{ summary.source.locale }} · {% endif %}{{ summary.source.device or 'Device unknown' }} · {{ summary.rows }} rows{% if summary.source.skipped %} · {{ summary.source.skipped }} skipped{% endif %}</p>
+<div class="metrics">
+<span><strong>{{ summary.clicks }}</strong>clicks</span>
+<span><strong>{{ summary.impressions }}</strong>impressions</span>
+<span><strong>{{ '%.1f%%'|format(summary.ctr) if summary.ctr is not none else '—' }}</strong>CTR</span>
+<span><strong>{{ '%.1f'|format(summary.position) if summary.position is not none else '—' }}</strong>average position</span>
+</div>
+<p><small>CTR is derived only where impressions exist, and average position stays a decimal mean. Totals come from one dataset and are never added to another.</small></p>
+{% if summary.trend %}
+<div class="chart" role="img" aria-label="Clicks per day">{% for point in summary.trend %}<span style="height:{{ point.height }}%" title="{{ point.date }} · {{ point.clicks }} clicks · {{ point.impressions }} impressions"></span>{% endfor %}</div>
+<p><small>{{ summary.trend[0].date }} to {{ summary.trend[-1].date }} · {{ summary.trend|length }} days</small></p>
+{% else %}<p>This dataset has no date dimension, so it supports rankings but not a trend.</p>{% endif %}
+<div class="grid">
+<div class="card"><h2>Top queries</h2>{% if summary.queries %}<div class="table"><table>
+<tr><th>Query</th><th>Clicks</th></tr>
+{% for row in summary.queries %}<tr><td dir="auto">{{ row.name }}</td><td>{{ row.clicks }}</td></tr>{% endfor %}
+</table></div>{% else %}<p>No query dimension in this dataset.</p>{% endif %}</div>
+<div class="card"><h2>Top pages</h2>{% if summary.pages %}<div class="table"><table>
+<tr><th>Page</th><th>Clicks</th></tr>
+{% for row in summary.pages %}<tr><td dir="auto">{{ row.name }}</td><td>{{ row.clicks }}</td></tr>{% endfor %}
+</table></div>{% else %}<p>No page dimension in this dataset.</p>{% endif %}</div>
+</div>
+{% if summary.other_datasets %}<p><small>{{ summary.other_datasets }} other Search Console dataset(s) are saved. Fetch or import the one you want; totals are never combined.</small></p>{% endif %}
+{% else %}
+<h2>Measurements</h2>
+<p>No Search Console measurement is saved for this project yet. Fetch from a connected property, or open a saved audit's Excel report and import an export — either way the numbers appear here.</p>
 {% endif %}
 <h2>Saved measurements</h2>
 {% if datasets %}

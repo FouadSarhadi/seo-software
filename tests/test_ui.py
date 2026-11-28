@@ -644,6 +644,42 @@ def _audit_pages(ws, project, rid, *, started, title):
     return rid
 
 
+def test_ui_search_traffic_shows_totals_trend_and_rankings(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+    history.add_project("Empty")
+    rows = [{"row": 1, "date": "2026-11-01", "query": "alpha", "url": "https://example.org/a",
+             "clicks": 10, "impressions": 100, "rank": 3.5},
+            {"row": 2, "date": "2026-11-01", "query": "beta", "url": "https://example.org/b",
+             "clicks": 5, "impressions": 50, "rank": 6.5},
+            {"row": 3, "date": "2026-11-02", "query": "alpha", "url": "https://example.org/a",
+             "clicks": 5, "impressions": 50, "rank": 4.0}]
+    _saved_run(ws, {"run_id": uuid4().hex, "tool_id": "research.import", "status": "succeeded",
+                    "project": "Acme", "saved_target": None, "started_at": "2026-11-02T00:00:00Z",
+                    "finished_at": "2026-11-02T00:00:05Z",
+                    "parameters": {"kind": "gsc", "observed": "2026-11-02", "locale": "en-US"},
+                    "counts": {"rows": 3}, "warnings": [], "artifacts": ["dataset.json"]},
+               {"dataset.json": json.dumps({"schema_version": 1, "source": {
+                   "kind": "gsc", "provider": "Search Console", "observed": "2026-11-02",
+                   "period_start": "2026-11-01", "locale": "en-US", "device": "", "skipped": 0, "capped": False},
+                   "rows": rows})})
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        dom = BeautifulSoup(client.get("/tools/search-traffic", params={"project": "Acme"}).text, "html.parser")
+        values = [item.get_text(" ", strip=True) for item in dom.select(".metrics span")]
+        assert any("20" in value and "clicks" in value for value in values)
+        assert any("200" in value and "impressions" in value for value in values)
+        assert any("10.0%" in value for value in values)          # 20 clicks / 200 impressions
+        assert any("4.7" in value for value in values)            # decimal mean, not rounded to 5
+        assert dom.select_one(".chart") is not None
+        assert "2026-11-01 to 2026-11-02" in dom.get_text(" ", strip=True)
+        assert dom.find("td", string="alpha") is not None and dom.find("td", string="beta") is not None
+        assert dom.find("td", string="https://example.org/a") is not None
+        # A project with no measurement says so instead of showing zeros.
+        empty = client.get("/tools/search-traffic", params={"project": "Empty"}).text
+        assert "No Search Console measurement is saved for this project yet" in empty
+
+
 def test_ui_research_picker_states_what_each_source_can_answer(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     rid = uuid4().hex

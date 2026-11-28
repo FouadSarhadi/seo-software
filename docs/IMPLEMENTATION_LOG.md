@@ -236,4 +236,11 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 8 — The return link preserves the table filters the operator came from, validated to stay inside the same run.
 - Batch 8 — Verified with an encoded Persian URL, a shared canonical, a project with no analytics, and the same path recorded in two projects each showing its own observation. Ruff, mypy and the workbench, read-model and comparison suites pass.
 
+## DS delivery plan — batch 9: measurements in Search and traffic
+
+- Batch 9 (first slice) — The Search and traffic screen now summarises a saved Search Console dataset: clicks, impressions, CTR and average position, a daily clicks trend drawn with CSS bars, and top queries and top pages for the period. CTR is derived only where impressions exist, average position stays a decimal mean rather than a rounded integer, and totals always come from **one** dataset so overlapping pulls cannot double count; when others are saved the screen says so instead of adding them.
+- Batch 9 — The summary names its own provenance: source, period, locale, device, row count and skipped rows. A project with no measurement says so plainly instead of showing zeros, which also keeps the screen usable before a project has any audit.
+- Batch 9 — Page detail reuses the same records by listing each dataset row with its own reporting period, so a page's traffic is never summed across pulls.
+- Batch 9 — Still open in this batch: period comparison and query-by-page joint investigation, an explicit file-versus-API source selector, GA4 rankings with sessions and key events shown separately, and a positive-traffic page-detail test.
+
 [Current scope and remaining work](ROADMAP.md)
