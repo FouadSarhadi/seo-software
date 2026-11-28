@@ -16,7 +16,7 @@
 
 {% if tab == 'suggestions' %}
 <h2>Suggestions</h2>
-<p class="lede">Every card is built only from what this crawl observed. None of them is an instruction: accept it, defer it, record it as intentional or a mistaken interpretation, or edit it into a task.</p>
+<p class="lede">Every card is built only from what this crawl observed. None of them is an instruction: accept it, defer it, record it as intentional or a mistaken interpretation, or edit it into a task. Accepted tasks appear in the <a href="/tasks{% if run.project %}?project={{ run.project|urlencode }}{% endif %}">task worklist</a>.</p>
 {% if suggestions %}
 {% for card in suggestions %}
 <section class="card">

@@ -3,10 +3,14 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
 from seo_analysis.analysis.suggestions import verify_task
 from seo_analysis.core.workspace import Workspace
 from seo_analysis.storage.history import History
 from seo_analysis.ui.audit_read import load_audit
+from seo_analysis.ui.server import create_app
 
 URL = "https://example.org/a"
 
@@ -66,3 +70,26 @@ def test_a_task_keeps_intent_and_progress_apart_from_verification(tmp_path):
     # The trail records the decisions in order.
     kinds = [event["kind"] for event in history.task_events(tasks[0]["id"])]
     assert kinds[0] == "accepted" and "progress" in kinds
+
+
+def test_the_worklist_shows_progress_apart_from_verification_and_exports_the_trail(tmp_path):
+    origin = "http://127.0.0.1:8972"
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+    _audit(ws, pages=[_page("page-000001", URL)], rules_for_url=["seo.noindex"])
+    history.save_task("Acme", "seo.noindex", URL, action="task", note="Remove the noindex tag",
+                      criterion="The page is indexable", baseline_run="baseline-1", baseline_fingerprint="fp-1")
+    history.set_task_progress("Acme", "seo.noindex", URL, "implemented")
+    with TestClient(create_app(ws, 8972), base_url=origin) as client:
+        page = client.get("/tasks", params={"project": "Acme"}).text
+        assert "Remove the noindex tag" in page
+        assert "implemented" in page            # the operator's record
+        assert "still reported" in page         # proved from the latest audit, not from progress
+        token = BeautifulSoup(page, "html.parser").select_one("input[name=token]")["value"]
+        reply = client.post("/tasks/progress", headers={"Origin": origin}, follow_redirects=True,
+                            data={"token": token, "project": "Acme", "rule": "seo.noindex",
+                                  "page_key": URL, "progress": "cancelled"})
+        assert reply.status_code == 200 and "cancelled" in reply.text
+        trail = client.get("/tasks/trail.csv", params={"project": "Acme"}).text
+        assert "Remove the noindex tag" in trail and "progress" in trail

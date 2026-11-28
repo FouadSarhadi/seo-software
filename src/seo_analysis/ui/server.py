@@ -39,7 +39,7 @@ from seo_analysis.reporting.workbook import WorkbookInput
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.reporting.export import build_bundle, page_csv, stamp
 from seo_analysis.research.intelligence import ResearchInput
-from seo_analysis.analysis.suggestions import build_suggestions
+from seo_analysis.analysis.suggestions import build_suggestions, verify_task
 from seo_analysis.research.questions import (
     build_question_tree,
     capture_changes,
@@ -182,6 +182,7 @@ RULE_SEVERITY = {
 }
 DEFAULT_SEVERITY = 2
 SEVERITY_LABEL = {0: "error-level", 1: "warning-level", 2: "review-level", 3: "minor"}
+TASK_PROGRESS = ("accepted", "in progress", "implemented", "cancelled")
 
 
 def alignment_note(item: dict, crawl: dict) -> str:
@@ -1531,6 +1532,68 @@ def create_app(workspace, port=8765):
                               note=note, criterion=fields.get("criterion", ""), baseline_run=rid,
                               baseline_fingerprint=fields.get("fingerprint", ""))
         return RedirectResponse(f"/runs/{rid}?" + urlencode({"tab": "suggestions", "saved": "1"}), 303)
+
+    @app.get("/tasks")
+    def tasks_view(project: str = ""):
+        projects = history.projects()
+        selected = next((item for item in projects if item["name"] == project), None)
+        if selected is None and projects:
+            selected = projects[0]
+        name = selected["name"] if selected else ""
+        rows = history.tasks(name) if name else []
+        audit = None
+        if name:
+            for run in history.list_runs(limit=50, archived=False):
+                if run["project"] != name:
+                    continue
+                try:
+                    data = detail(run["id"])
+                except (HTTPException, OSError, ValueError):
+                    continue
+                if data["manifest"].get("tool_id") != tools.AUDIT.id:
+                    continue
+                try:
+                    audit = load_audit(Path(data["directory"]), data["manifest"])
+                except (OSError, ValueError):
+                    audit = None
+                break
+        items = []
+        for row in rows:
+            verification, reason = verify_task(row["rule"], row["page_key"], audit)
+            items.append(row | {"verification": verification, "reason": reason,
+                                "events": history.task_events(row["id"])})
+        return render("tasks", selected=selected, projects=projects, items=items,
+                      progress_options=TASK_PROGRESS, finding_labels=FINDING_LABELS)
+
+    @app.post("/tasks/progress")
+    async def task_progress(request: Request):
+        fields = await form(request)
+        project = require_project(fields.get("project", ""))
+        if not project:
+            raise HTTPException(400, "Choose a project.")
+        progress = fields.get("progress", "")
+        if progress not in TASK_PROGRESS:
+            raise HTTPException(400, "Choose one of the offered states.")
+        history.set_task_progress(project, fields.get("rule", ""), fields.get("page_key", ""), progress)
+        return RedirectResponse("/tasks?" + urlencode({"project": project}), 303)
+
+    @app.get("/tasks/trail.csv")
+    def task_trail(project: str = ""):
+        """The decision trail: one line per task and one per recorded event."""
+        name = require_project(project) or ""
+        buffer = StringIO()
+        buffer.write("\ufeffproject,rule,page,progress,verification,action,note,event,detail,recorded_at\r\n")
+        writer = csv.writer(buffer)
+        for row in (history.tasks(name) if name else []):
+            writer.writerow([csv_safe(item) for item in (
+                name, row["rule"], row["page_key"], row["progress"], row["verification"], row["action"],
+                row["note"], "accepted", "", row["created_at"])])
+            for event in history.task_events(row["id"]):
+                writer.writerow([csv_safe(item) for item in (
+                    name, row["rule"], row["page_key"], row["progress"], row["verification"], row["action"],
+                    row["note"], event["kind"], event["detail"], event["created_at"])])
+        return PlainTextResponse(buffer.getvalue(), media_type="text/csv",
+                                 headers={"Content-Disposition": 'attachment; filename="decision-trail.csv"'})
 
     @app.get("/runs/{rid}")
     def result(rid: str, page: int = 1, evidence_page: int = 1, q: str = "", category: str = "",

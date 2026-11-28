@@ -451,6 +451,30 @@ p{overflow-wrap:anywhere}
 {% else %}<p>Run an audit for this project first; its report is where measurements join observed pages.</p>{% endif %}
 <p><a class="button ghost" href="/audit/new{% if selected %}?project={{selected.name|urlencode}}{% endif %}">Start an audit</a>
 <a class="button ghost" href="/history">All saved runs</a></p>
+{% elif view=="tasks" %}
+<div class="page-head"><div>
+<p class="crumbs">Project</p>
+<h1>Tasks</h1>
+<p class="lede">{{ selected.name if selected else 'No project selected' }} · progress is the operator's record; verification is proved from evidence and may stay unassessed.</p>
+</div>
+<div class="page-actions">
+{% if selected %}<a class="button ghost" href="/tasks/trail.csv?project={{ selected.name|urlencode }}">Export the decision trail (CSV)</a>{% endif %}
+</div></div>
+{% if items %}
+<div class="table"><table>
+<tr><th>Finding</th><th>Page</th><th>Progress</th><th>Verification</th><th>Note</th><th>Trail</th></tr>
+{% for item in items %}
+<tr>
+<td>{{ finding_labels.get(item.rule, item.rule) }}<br><small>{{ item.action }}</small></td>
+<td dir="auto">{{ item.page_key }}</td>
+<td><form class="compact" method="post" action="/tasks/progress">{{ csrf() }}<input type="hidden" name="project" value="{{ selected.name }}"><input type="hidden" name="rule" value="{{ item.rule }}"><input type="hidden" name="page_key" value="{{ item.page_key }}"><select name="progress">{% for option in progress_options %}<option value="{{ option }}"{% if option == item.progress %} selected{% endif %}>{{ option }}</option>{% endfor %}</select><button class="secondary">Save</button></form></td>
+<td><span class="badge">{{ item.verification }}</span><br><small>{{ item.reason }}</small></td>
+<td dir="auto">{{ item.note or '—' }}</td>
+<td><details><summary>{{ item.events|length }} event(s)</summary><ul class="ruled">{% for event in item.events %}<li><small>{{ event.created_at }} · {{ event.kind }}{% if event.detail %} · {{ event.detail }}{% endif %}</small></li>{% endfor %}</ul></details></td>
+</tr>
+{% endfor %}
+</table></div>
+{% else %}<p>No tasks for this project yet. Open an audit's <strong>Suggestions</strong> tab and use <strong>Edit into task</strong> to record one.</p>{% endif %}
 {% elif view=="page_detail" %}
 <div class="page-head"><div>
 <p class="crumbs"><a href="{{ back }}">Back to pages</a></p>
