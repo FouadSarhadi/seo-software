@@ -272,4 +272,8 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 12 — Verified offline: a project with nothing connected reports no configuration, no retrieval and no credential; adding a property makes it configured while still reporting that no credential exists in the OS store; importing a dataset then reports retrieval with its date. No network call is made to determine any of the three states, so the offline journey works with no credentials at all.
 - Batch 12 — Still open: consolidating these under Settings → Connections with test/disconnect actions, and the undecided worklist on project home with Batch 7 ordering plus a separate manual priority.
 
+- Batch 12 — Project home now carries an **undecided worklist**: findings from the latest project audit that hold no decision yet, ordered by severity, then how many pages the rule affects, then traffic where a compatible dataset exists — the Batch 7 ordering reused. Each row links to its run, states why it sits there (`error-level · 1 page(s) affected · traffic unknown`), and offers a **manual priority** (0–5) stored separately from computed severity, which overrides the order. Deciding a finding removes it from the worklist.
+- Batch 12 — Found and fixed while testing: `crawl.server_error` and `crawl.client_error` had no entry in the finding labels, so the two most common audit findings were displayed as raw rule ids. They now read **Server error (5xx)** and **Client error (4xx)**.
+- Batch 12 — Still open: consolidating the connection panel under Settings → Connections with test/disconnect actions, and exposing the last successful retrieval per service in that hub.
+
 [Current scope and remaining work](ROADMAP.md)

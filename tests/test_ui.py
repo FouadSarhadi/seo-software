@@ -704,6 +704,53 @@ def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
         assert "alpha" in page and "beta" in page
 
 
+def test_ui_home_worklist_orders_undecided_findings_and_honours_manual_priority(tmp_path):
+    origin = "http://127.0.0.1:8972"
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+    rid = uuid4().hex
+    findings = [{"category": "error", "rule": "crawl.server_error", "detail": "https://example.org/a (500)",
+                 "evidence_ids": ["page-000001"], "urls": ["https://example.org/a"]},
+                {"category": "review", "rule": "seo.missing-meta", "detail": "https://example.org/a",
+                 "evidence_ids": ["page-000001"], "urls": ["https://example.org/a"]}]
+    _saved_run(ws, {"run_id": rid, "tool_id": "seo.audit", "status": "succeeded", "project": "Acme",
+                    "saved_target": None, "started_at": "2026-11-22T00:00:00Z",
+                    "finished_at": "2026-11-22T00:00:30Z", "parameters": {"source": "https://example.org/"},
+                    "counts": {"observed": 1, "findings": 2}, "warnings": [],
+                    "artifacts": ["findings.json", "snapshot.jsonl"]},
+               {"snapshot.jsonl": json.dumps({"url": "https://example.org/a", "final_url": "https://example.org/a",
+                                              "first_status": 200, "final_status": 200, "chain": [],
+                                              "effective_indexability": "indexable", "indexability_reason": "",
+                                              "title": "A", "h1": "", "meta": "", "canonicals_html": [],
+                                              "words": 5, "depth": 0, "content_hash": "h",
+                                              "evidence_id": "page-000001",
+                                              "observed_at": "2026-11-22T00:00:00+00:00", "markup": {}}) + "\n",
+                "findings.json": json.dumps({"schema_version": 1, "findings": findings})})
+
+    def worklist_rows(html):
+        dom = BeautifulSoup(html, "html.parser")
+        return [row.get_text(" ", strip=True) for row in dom.find_all("tr") if "page(s) affected" in row.get_text()]
+
+    with TestClient(create_app(ws, 8972), base_url=origin) as client:
+        first = worklist_rows(client.get("/", params={"project": "Acme"}).text)
+        assert len(first) == 2
+        assert "Server error (5xx)" in first[0]            # error-level ranks above review-level
+        assert "traffic unknown" in first[0]               # and says so rather than showing zero
+        token = BeautifulSoup(client.get("/", params={"project": "Acme"}).text, "html.parser").select_one(
+            "input[name=token]")["value"]
+        client.post("/home/priority", headers={"Origin": origin},
+                    data={"token": token, "project": "Acme", "rule": "seo.missing-meta",
+                          "page_key": "https://example.org/a", "priority": 5})
+        second = worklist_rows(client.get("/", params={"project": "Acme"}).text)
+        assert "Missing meta description" in second[0]     # the manual priority overrides severity
+        # A finding that carries a decision leaves the worklist.
+        History(ws).save_finding_review("Acme", "crawl.server_error", "https://example.org/a",
+                                        status="reviewed", note="known", fingerprint="fp")
+        third = worklist_rows(client.get("/", params={"project": "Acme"}).text)
+        assert len(third) == 1 and "Server error (5xx)" not in third[0]
+
+
 def test_ui_connections_separate_configured_authorized_and_retrieved(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     history = History(ws)

@@ -68,6 +68,7 @@ FINDING_LABELS = {
     "seo.noindex": "Page marked noindex", "seo.missing-title": "Missing title",
     "seo.missing-meta": "Missing meta description", "seo.missing-h1": "Missing H1 heading",
     "seo.canonical": "Canonical URL", "crawl.fetch_error": "Fetch failed",
+    "crawl.server_error": "Server error (5xx)", "crawl.client_error": "Client error (4xx)",
     "crawl.robots_disallowed": "Blocked by robots.txt", "crawl.non_html": "Response was not HTML",
     "crawl.redirect_blocked_external": "Redirect leaves the selected origin",
 }
@@ -328,10 +329,65 @@ def create_app(workspace, port=8765):
                 latest = detail(project_runs[0]["id"])["manifest"]
             except (HTTPException, OSError, ValueError):
                 latest = None
+        worklist = []
+        if selected:
+            name = selected["name"]
+            decided = {(row["rule"], row["page_key"]) for row in history.finding_reviews(name)}
+            priorities = history.finding_priorities(name)
+            audit, run_id = None, ""
+            for run in history.list_runs(limit=50, archived=False):
+                if run["project"] != name:
+                    continue
+                try:
+                    data = detail(run["id"])
+                except (HTTPException, OSError, ValueError):
+                    continue
+                if data["manifest"].get("tool_id") != tools.AUDIT.id:
+                    continue
+                try:
+                    audit = load_audit(Path(data["directory"]), data["manifest"])
+                    run_id = run["id"]
+                except (OSError, ValueError):
+                    audit = None
+                break
+            if audit is not None:
+                traffic = traffic_for_project(name)
+                per_rule: dict[str, int] = {}
+                for page in audit.pages:
+                    for rule in page.rules:
+                        per_rule[rule] = per_rule.get(rule, 0) + 1
+                for page in audit.pages:
+                    for rule in page.rules:
+                        if (rule, page.url) in decided:
+                            continue
+                        severity = RULE_SEVERITY.get(rule, DEFAULT_SEVERITY)
+                        hits = traffic.get(page.url, traffic.get(unquote(page.url)))
+                        worklist.append({"rule": rule, "page_key": page.url, "run_id": run_id,
+                                         "severity": severity, "severity_label": SEVERITY_LABEL[severity],
+                                         "affected": per_rule.get(rule, 1), "traffic": hits,
+                                         "manual": priorities.get((rule, page.url), 0)})
+                worklist.sort(key=lambda item: (-item["manual"], item["severity"], -item["affected"],
+                                                -(item["traffic"][0] if item["traffic"] else -1),
+                                                item["rule"], item["page_key"]))
+                worklist = worklist[:20]
         return render("overview", projects=projects, selected=selected,
                       targets=history.targets(selected["name"]) if selected else [],
                       workflows=history.audit_workflows(selected["name"]) if selected else [],
-                      project_runs=project_runs, ad_hoc_runs=ad_hoc_runs, latest=latest)
+                      project_runs=project_runs, ad_hoc_runs=ad_hoc_runs, latest=latest,
+                      worklist=worklist, finding_labels=FINDING_LABELS)
+
+    @app.post("/home/priority")
+    async def home_priority(request: Request):
+        fields = await form(request)
+        project = require_project(fields.get("project", ""))
+        if not project:
+            raise HTTPException(400, "Choose a project.")
+        try:
+            priority = max(0, min(5, int(fields.get("priority", "0"))))
+        except ValueError:
+            raise HTTPException(400, "Priority must be a number from 0 to 5.") from None
+        history.set_finding_priority(project, fields.get("rule", ""), fields.get("page_key", ""), priority)
+        return RedirectResponse("/?" + urlencode({"project": project}), 303)
 
     @app.get("/audit/new")
     def audit_new(project: str = ""):

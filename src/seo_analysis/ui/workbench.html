@@ -178,6 +178,19 @@ p{overflow-wrap:anywhere}
 {% else %}<p>{{'No archived runs.' if archived else 'No runs to show.'}}</p>{% endif %}
 {% endmacro %}
 {% if view=="overview" %}
+{% if worklist %}
+<h2>Undecided worklist</h2>
+<p><small>Findings from the latest audit that carry no decision yet, ordered by severity, then how many pages the rule affects, then traffic where a compatible dataset exists. A manual priority overrides that order and is kept separately.</small></p>
+<div class="table"><table>
+<tr><th>Finding</th><th>Page</th><th>Why here</th><th>Manual priority</th></tr>
+{% for item in worklist %}<tr>
+<td>{{ finding_labels.get(item.rule, item.rule) }}</td>
+<td dir="auto"><a href="/runs/{{item.run_id}}?tab=findings&amp;rule={{item.rule|urlencode}}">{{ item.page_key }}</a></td>
+<td><small>{{ item.severity_label }} · {{ item.affected }} page(s) affected · {% if item.traffic %}{{ item.traffic[0] }} clicks{% else %}traffic unknown{% endif %}</small></td>
+<td><form class="compact" method="post" action="/home/priority">{{ csrf() }}<input type="hidden" name="project" value="{{ selected.name }}"><input type="hidden" name="rule" value="{{ item.rule }}"><input type="hidden" name="page_key" value="{{ item.page_key }}"><select name="priority">{% for value in [0,1,2,3,4,5] %}<option value="{{value}}"{% if value == item.manual %} selected{% endif %}>{{ '—' if value == 0 else value }}</option>{% endfor %}</select><button class="secondary">Save</button></form></td>
+</tr>{% endfor %}
+</table></div>
+{% endif %}
 <div class="page-head"><div>
 <p class="crumbs">{{ 'Project' if selected else 'Workspace' }}</p>
 <h1>{{ selected.name if selected else 'Your workbench' }}</h1>

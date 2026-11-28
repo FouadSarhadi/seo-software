@@ -79,6 +79,13 @@ MIGRATIONS = [
                id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL, kind TEXT NOT NULL,
                detail TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
     ),
+    (
+        # A manual priority is the operator's own ordering, kept apart from computed severity.
+        """CREATE TABLE finding_priority (
+               project TEXT NOT NULL, rule TEXT NOT NULL, page_key TEXT NOT NULL,
+               priority INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
+               PRIMARY KEY (project, rule, page_key))""",
+    ),
 ]
 
 
@@ -288,6 +295,20 @@ class History:
                 db.execute("""INSERT INTO task_events (task_id, kind, detail, created_at)
                               VALUES (?, 'verification', ?, ?)""",
                            (row["id"], detail or verification, now))
+
+    def set_finding_priority(self, project, rule, page_key, priority):
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.transaction() as db:
+            db.execute("""INSERT INTO finding_priority (project, rule, page_key, priority, updated_at)
+                          VALUES (?, ?, ?, ?, ?)
+                          ON CONFLICT(project, rule, page_key) DO UPDATE SET priority=excluded.priority,
+                          updated_at=excluded.updated_at""", (project, rule, page_key, priority, now))
+
+    def finding_priorities(self, project):
+        with self.transaction() as db:
+            rows = db.execute("SELECT rule, page_key, priority FROM finding_priority WHERE project=?",
+                              (project,))
+            return {(row["rule"], row["page_key"]): row["priority"] for row in rows}
 
     def save_finding_review(self, project, rule, page_key, *, status, note, fingerprint, evidence_id="", run_id=""):
         """Record one decision per project, rule and page. A repeated save updates the same row."""
