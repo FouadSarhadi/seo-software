@@ -72,7 +72,7 @@
 <h2>Affected pages</h2>
 {% if affected %}
 <ul class="ruled">{% for page in affected[:20] %}{% set review = page_reviews.get(page.url) %}
-<li><a href="/runs/{{rid}}/evidence/{{page.evidence_id}}?back={{ ('/runs/' ~ rid ~ '?tab=findings&rule=' ~ (selection.rule|urlencode))|urlencode }}">{{ page.path }}</a> · {{ page.status_text }} · {{ page.indexability_text }}{% if review %} <span class="badge">{{ review.status }}</span>{% endif %}
+<li><a href="/runs/{{rid}}/evidence/{{page.evidence_id}}?back={{ ('/runs/' ~ rid ~ '?tab=findings&rule=' ~ (selection.rule|urlencode))|urlencode }}">{{ page.path }}</a> · {{ page.status_text }} · {{ page.indexability_text }}{% if review %} <span class="badge">{{ review.status }}</span>{% endif %} · <a href="/runs/{{rid}}/page?url={{ page.url|urlencode }}&amp;back={{ ('/runs/' ~ rid ~ '?tab=findings&rule=' ~ (selection.rule|urlencode))|urlencode }}"><small>detail</small></a>
 <form class="line" method="post" action="/runs/{{rid}}/review-finding">
 {{ csrf() }}<input type="hidden" name="rule" value="{{ selection.rule }}"><input type="hidden" name="url" value="{{ page.url }}">
 <label>Decision <select name="status"><option value="open"{% if review and review.status == 'open' %} selected{% endif %}>Open</option><option value="reviewed"{% if review and review.status == 'reviewed' %} selected{% endif %}>Reviewed</option><option value="ignored"{% if review and review.status == 'ignored' %} selected{% endif %}>Ignored</option></select></label>
@@ -114,6 +114,7 @@
 {% for page in page_query.rows %}
 <tr>
 <td>{% if page.evidence_id %}<a href="/runs/{{rid}}/evidence/{{page.evidence_id}}?back={{ ('/runs/' ~ rid ~ page_query.href(page_query.page))|urlencode }}">{{ page.path }}</a>{% else %}{{ page.path }}<br><small>Page evidence unavailable for this row.</small>{% endif %}
+<a href="/runs/{{rid}}/page?url={{ page.url|urlencode }}&amp;back={{ ('/runs/' ~ rid ~ page_query.href(page_query.page))|urlencode }}"><small>detail</small></a>
 {% if page.redirect_to %}<br><small>→ {{ page.redirect_to }}</small>{% endif %}</td>
 <td>{{ page.status_text }}</td>
 <td>{{ page.indexability_text }}{% if page.indexability_reason %}<br><small>{{ page.indexability_reason }}</small>{% endif %}</td>

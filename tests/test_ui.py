@@ -968,6 +968,45 @@ def test_ui_persian_question_fixture_imports_and_expands(tmp_path):
         assert "Show" in narrow
 
 
+def test_ui_page_detail_handles_encoded_urls_shared_canonicals_and_no_analytics(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Alpha")
+    history.add_project("Beta")
+    encoded = "https://example.org/%D8%A2/test"
+
+    def run(project, title):
+        rid = uuid4().hex
+        shared = {"first_status": 200, "final_status": 200, "chain": [], "effective_indexability": "indexable",
+                  "indexability_reason": "", "h1": "", "meta": "", "canonicals_html": [encoded], "words": 5,
+                  "depth": 0, "observed_at": "2026-11-22T00:00:00+00:00", "markup": {}}
+        pages = [dict(shared, evidence_id="page-000001", url=encoded, final_url=encoded, title=title,
+                      content_hash="h-" + title),
+                 dict(shared, evidence_id="page-000002", url="https://example.org/other",
+                      final_url="https://example.org/other", title="Other", content_hash="h2")]
+        _saved_run(ws, {"run_id": rid, "tool_id": "seo.audit", "status": "succeeded", "project": project,
+                        "saved_target": None, "started_at": "2026-11-22T00:00:00Z",
+                        "finished_at": "2026-11-22T00:00:30Z", "parameters": {"source": "https://example.org/"},
+                        "counts": {"observed": 2}, "warnings": [],
+                        "artifacts": ["findings.json", "snapshot.jsonl"]},
+                   {"snapshot.jsonl": "\n".join(json.dumps(page) for page in pages) + "\n",
+                    "findings.json": json.dumps({"schema_version": 1, "findings": []})})
+        return rid
+
+    alpha, beta = run("Alpha", "Alpha title"), run("Beta", "Beta title")
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        reply = client.get(f"/runs/{alpha}/page",
+                           params={"url": encoded, "back": f"/runs/{alpha}?tab=pages&indexability=excluded"})
+        assert reply.status_code == 200
+        text = reply.text
+        assert "Alpha title" in text and "Beta title" not in text
+        assert "shares a canonical" in text            # the second page declares the same canonical
+        assert "No traffic records cover this page" in text
+        assert "indexability=excluded" in text          # the return link keeps the table filters
+        # The same path in another project shows that project's own observation.
+        assert "Beta title" in client.get(f"/runs/{beta}/page", params={"url": encoded}).text
+
+
 def test_ui_project_context_survives_each_tool(tmp_path):
     origin = "http://127.0.0.1:8972"
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")

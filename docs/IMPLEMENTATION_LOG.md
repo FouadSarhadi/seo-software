@@ -229,4 +229,11 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 7 — The full suite passes 229 tests with two optional skips and the known sandbox-only MCP failure, and `uv build --wheel` produces `seo_analysis-0.4.0-py3-none-any.whl`.
 - Batch 7 — The review queue is ordered by verified severity first, then by how many pages the rule affects in the latest comparable audit, then by traffic where a compatible Search Console dataset exists. Each row states its rationale (`error-level · 4 page(s) affected in the latest audit · 42 clicks in Search Console data dated 2026-11-20`); with no analytics it says `traffic unknown` and keeps a sensible offline order. The severity scale is a property of the rule, never of a guess about traffic.
 
+## DS delivery plan — batch 8: page investigation
+
+- Batch 8 — Added a read-only page screen reachable from the page table and from a finding's affected pages. It keeps the requested URL, its decoded form, the final URL and the declared canonical distinct, and shows the observation date, HTTP status with redirect count, indexability and its reason, title, H1, meta description, word count and evidence reference, with links to the exact run and to the page evidence.
+- Batch 8 — Traffic records are listed with their own reporting periods rather than merged into one total, and a page with no matching records says so for that project. When another page in the run declares the same canonical, the screen warns that a traffic row can match more than one page.
+- Batch 8 — The return link preserves the table filters the operator came from, validated to stay inside the same run.
+- Batch 8 — Verified with an encoded Persian URL, a shared canonical, a project with no analytics, and the same path recorded in two projects each showing its own observation. Ruff, mypy and the workbench, read-model and comparison suites pass.
+
 [Current scope and remaining work](ROADMAP.md)

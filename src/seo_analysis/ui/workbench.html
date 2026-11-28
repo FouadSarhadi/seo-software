@@ -372,6 +372,44 @@ p{overflow-wrap:anywhere}
 {% else %}<p>Run an audit for this project first; its report is where measurements join observed pages.</p>{% endif %}
 <p><a class="button ghost" href="/audit/new{% if selected %}?project={{selected.name|urlencode}}{% endif %}">Start an audit</a>
 <a class="button ghost" href="/history">All saved runs</a></p>
+{% elif view=="page_detail" %}
+<div class="page-head"><div>
+<p class="crumbs"><a href="{{ back }}">Back to pages</a></p>
+<h1>Page detail</h1>
+<p class="lede">{{ page.url }}{% if project %} · {{ project }}{% endif %}{% if run.started_at %} · observed {{ run.started_at[:19]|replace('T',' ') }} UTC{% endif %}</p>
+</div>
+<div class="page-actions">
+{% if page.evidence_id %}<a class="button ghost" href="/runs/{{rid}}/evidence/{{page.evidence_id}}?back={{ back|urlencode }}">Page evidence</a>{% endif %}
+<a class="button ghost" href="/runs/{{rid}}">Open run</a>
+</div></div>
+<div class="grid">
+<div class="card"><h2>Identity</h2><dl>
+<dt>Requested URL</dt><dd><code dir="auto">{{ page.url }}</code></dd>
+{% if page.url_decoded != page.url %}<dt>Decoded URL</dt><dd><code dir="auto">{{ page.url_decoded }}</code></dd>{% endif %}
+<dt>Final URL</dt><dd><code dir="auto">{{ page.final_url or 'Not recorded' }}</code></dd>
+<dt>Declared canonical</dt><dd>{% for item in page.canonicals %}<code dir="auto">{{ item }}</code><br>{% else %}None declared{% endfor %}</dd>
+</dl></div>
+<div class="card"><h2>Observation</h2><dl>
+<dt>HTTP status</dt><dd>{{ page.status_text }}{% if page.redirect_count %} · {{ page.redirect_count }} redirect(s){% endif %}</dd>
+<dt>Indexability</dt><dd>{{ page.indexability_text }}{% if page.indexability_reason %} · {{ page.indexability_reason }}{% endif %}</dd>
+<dt>Title</dt><dd dir="auto">{{ page.title or 'Missing' }}</dd>
+<dt>H1</dt><dd dir="auto">{{ page.h1 or 'Missing' }}</dd>
+<dt>Meta description</dt><dd dir="auto">{{ page.meta or 'Missing' }}</dd>
+<dt>Words</dt><dd>{{ page.words if page.words is not none else 'Unknown' }}</dd>
+<dt>Evidence</dt><dd><code>{{ page.evidence_id or 'unavailable' }}</code></dd>
+</dl></div>
+</div>
+<h2>Findings on this page</h2>
+{% if page.rules %}<ul class="ruled">{% for rule in page.rules %}<li><a href="/runs/{{rid}}?tab=findings&amp;rule={{rule|urlencode}}">{{ finding_labels.get(rule, rule) }}</a></li>{% endfor %}</ul>{% else %}<p>No findings were recorded for this page.</p>{% endif %}
+{% if ambiguous %}<p><small>Another page in this run shares a canonical with this URL, so a traffic row can match more than one page.</small></p>{% endif %}
+<h2>Traffic records</h2>
+{% if hits %}
+<div class="table"><table>
+<tr><th>Reporting period</th><th>Matched URL</th><th>Clicks</th><th>Impressions</th><th>Source</th></tr>
+{% for hit in hits %}<tr><td>{{ hit.period }}</td><td dir="auto">{{ hit.url }}</td><td>{{ hit.clicks if hit.clicks is not none else '—' }}</td><td>{{ hit.impressions if hit.impressions is not none else '—' }}</td><td><a href="/runs/{{hit.run_id}}">Dataset</a></td></tr>{% endfor %}
+</table></div>
+<p><small>Each row keeps its own reporting period; they are not merged into a single total.</small></p>
+{% else %}<p>No traffic records cover this page{% if project %} for this project{% endif %}.</p>{% endif %}
 {% elif view=="review_queue" %}
 <div class="page-head"><div>
 <p class="crumbs">Workspace</p>

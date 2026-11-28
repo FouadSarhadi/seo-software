@@ -653,6 +653,52 @@ def create_app(workspace, port=8765):
             return {url: (value, label) for url, value in clicks.items()}
         return {}
 
+    def traffic_datasets(project):
+        """Every compatible Search Console dataset for this project, each with its own period."""
+        found = []
+        if not project:
+            return found
+        for run in history.runs_with_artifact("dataset.json"):
+            if run.get("project") != project or dataset_kind(run, CONNECTED_REPORT_TOOLS) != "gsc":
+                continue
+            try:
+                payload = json.loads(artifact_path(history.show(run["run_id"]), "dataset.json")
+                                     .read_text(encoding="utf-8"))
+            except (HTTPException, ValueError, OSError):
+                continue
+            source = payload.get("source") or {}
+            found.append({"run_id": run["run_id"], "rows": payload.get("rows") or [],
+                          "observed": source.get("observed") or "",
+                          "period": source.get("period_start") or source.get("observed") or "undated"})
+        return found
+
+    @app.get("/runs/{rid}/page")
+    def page_detail(rid: str, url: str = "", back: str = ""):
+        data = detail(rid)
+        run = data["manifest"]
+        if run["tool_id"] not in (tools.AUDIT.id, tools.CRAWL.id):
+            raise HTTPException(404)
+        audit = load_audit(Path(data["directory"]), run)
+        page = next((item for item in audit.pages if url in (item.url, item.url_decoded)), None)
+        if page is None:
+            raise HTTPException(404, "That page is not part of this run.")
+        prefix = "/runs/" + rid
+        if not back.startswith(prefix):
+            back = prefix + "?tab=pages"
+        hits = []
+        for dataset in traffic_datasets(run.get("project")):
+            candidates = {page.url, page.url_decoded, *page.canonicals}
+            for row in dataset["rows"]:
+                if str(row.get("url") or "") in candidates:
+                    hits.append({"run_id": dataset["run_id"], "period": dataset["period"],
+                                 "observed": dataset["observed"], "url": row.get("url"),
+                                 "clicks": row.get("clicks"), "impressions": row.get("impressions")})
+        ambiguous = sum(1 for item in audit.pages
+                        if item is not page and (page.url in item.canonicals or item.url in page.canonicals))
+        return render("page_detail", rid=rid, run=run, page=page, back=back, hits=hits,
+                      ambiguous=ambiguous, project=run.get("project"), finding_labels=FINDING_LABELS,
+                      selected=project_named(run.get("project")) if run.get("project") else None)
+
     @app.get("/review-queue")
     def review_queue(project: str = ""):
         projects = history.projects()

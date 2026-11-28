@@ -27,6 +27,9 @@ class PageRow:
     words: int | None
     evidence_id: str
     content_hash: str
+    meta: str
+    h1: str
+    canonicals: tuple[str, ...]
     depth: int | None
     rules: list[str] = field(default_factory=list)
 
@@ -153,6 +156,9 @@ def load_audit(directory, manifest: dict) -> Audit:
                 words=_number(record.get("words")),
                 evidence_id=str(record.get("evidence_id") or ""),
                 content_hash=str(record.get("content_hash") or ""),
+                meta=str(record.get("meta") or ""),
+                h1=str(record.get("h1") or ""),
+                canonicals=tuple(str(item) for item in (record.get("canonicals_html") or ())),
                 depth=_number(record.get("depth")),
             )
             pages.append(page)
