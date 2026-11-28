@@ -789,10 +789,28 @@ def create_app(workspace, port=8765):
                 if str(row.get("url") or "") in candidates:
                     hits.append({"run_id": dataset["run_id"], "period": dataset["period"],
                                  "observed": dataset["observed"], "url": row.get("url"),
+                                 "query": row.get("query"), "rank": row.get("rank"),
                                  "clicks": row.get("clicks"), "impressions": row.get("impressions")})
+        # Only rows carrying both a query and this page can be joined; nothing is inferred.
+        joined: dict[str, dict] = {}
+        for hit in hits:
+            if not hit["query"]:
+                continue
+            entry = joined.setdefault(hit["query"], {"name": hit["query"], "clicks": 0, "impressions": 0,
+                                                     "positions": []})
+            entry["clicks"] += hit["clicks"] or 0
+            entry["impressions"] += hit["impressions"] or 0
+            if isinstance(hit["rank"], (int, float)):
+                entry["positions"].append(float(hit["rank"]))
+        for entry in joined.values():
+            positions = entry.pop("positions")
+            entry["position"] = round(sum(positions) / len(positions), 1) if positions else None
+        query_rows = sorted(joined.values(), key=lambda item: -item["clicks"])[:20]
+        no_query_dimension = bool(hits) and not query_rows
         ambiguous = sum(1 for item in audit.pages
                         if item is not page and (page.url in item.canonicals or item.url in page.canonicals))
         return render("page_detail", rid=rid, run=run, page=page, back=back, hits=hits,
+                      query_rows=query_rows, no_query_dimension=no_query_dimension,
                       ambiguous=ambiguous, project=run.get("project"), finding_labels=FINDING_LABELS,
                       selected=project_named(run.get("project")) if run.get("project") else None)
 

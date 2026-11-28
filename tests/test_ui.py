@@ -704,6 +704,61 @@ def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
         assert "alpha" in page and "beta" in page
 
 
+def test_ui_page_detail_joins_queries_only_from_joint_rows(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+
+    def audit(project):
+        rid = uuid4().hex
+        pages = [{"url": "https://example.org/a", "final_url": "https://example.org/a", "first_status": 200,
+                  "final_status": 200, "chain": [], "effective_indexability": "indexable",
+                  "indexability_reason": "", "title": "A", "h1": "", "meta": "", "canonicals_html": [],
+                  "words": 5, "depth": 0, "content_hash": "ha", "evidence_id": "page-000001",
+                  "observed_at": "2026-11-20T00:00:00+00:00", "markup": {}}]
+        _saved_run(ws, {"run_id": rid, "tool_id": "seo.audit", "status": "succeeded", "project": project,
+                        "saved_target": None, "started_at": "2026-11-20T00:00:00Z",
+                        "finished_at": "2026-11-20T00:00:30Z", "parameters": {"source": "https://example.org/"},
+                        "counts": {"observed": 1}, "warnings": [],
+                        "artifacts": ["findings.json", "snapshot.jsonl"]},
+                   {"snapshot.jsonl": "\n".join(json.dumps(page) for page in pages) + "\n",
+                    "findings.json": json.dumps({"schema_version": 1, "findings": []})})
+        return rid
+
+    def dataset(project, rows):
+        _saved_run(ws, {"run_id": uuid4().hex, "tool_id": "research.import", "status": "succeeded",
+                        "project": project, "saved_target": None, "started_at": "2026-11-20T00:00:00Z",
+                        "finished_at": "2026-11-20T00:00:05Z",
+                        "parameters": {"kind": "gsc", "observed": "2026-11-20"}, "counts": {"rows": len(rows)},
+                        "warnings": [], "artifacts": ["dataset.json"]},
+                   {"dataset.json": json.dumps({"schema_version": 1, "source": {
+                       "kind": "gsc", "observed": "2026-11-20", "period_start": "2026-11-01",
+                       "skipped": 0, "capped": False}, "rows": rows})})
+
+    history.add_project("Joint")
+    joint_audit = audit("Joint")
+    dataset("Joint", [{"row": 1, "url": "https://example.org/a", "query": "alpha", "clicks": 10,
+                       "impressions": 100, "rank": 3.0},
+                      {"row": 2, "url": "https://example.org/a", "query": "beta", "clicks": 5,
+                       "impressions": 50, "rank": 5.0},
+                      {"row": 3, "url": "https://example.org/b", "query": "alpha", "clicks": 7,
+                       "impressions": 70, "rank": 2.0}])
+    history.add_project("Flat")
+    flat_audit = audit("Flat")
+    dataset("Flat", [{"row": 1, "url": "https://example.org/a", "clicks": 10, "impressions": 100}])
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        page = BeautifulSoup(client.get(f"/runs/{joint_audit}/page",
+                                        params={"url": "https://example.org/a"}).text, "html.parser")
+        assert "Queries this page earned" in page.get_text(" ", strip=True)
+        rows = [[cell.get_text(strip=True) for cell in row.find_all("td")]
+                for row in page.find_all("tr") if row.find("td")]
+        # Only rows for this page are joined: alpha shows 10 here, not 17 with page b's row.
+        assert ["alpha", "10", "100", "3.0"] in rows
+        assert ["beta", "5", "50", "5.0"] in rows
+        assert not any(row[0] == "alpha" and row[1] == "17" for row in rows)
+        flat = client.get(f"/runs/{flat_audit}/page", params={"url": "https://example.org/a"}).text
+        assert "carry no query dimension" in flat
+
+
 def test_ui_measurements_choose_one_source_and_show_on_page_detail(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     history = History(ws)

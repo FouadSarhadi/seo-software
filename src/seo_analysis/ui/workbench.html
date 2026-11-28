@@ -481,6 +481,16 @@ p{overflow-wrap:anywhere}
 <h2>Findings on this page</h2>
 {% if page.rules %}<ul class="ruled">{% for rule in page.rules %}<li><a href="/runs/{{rid}}?tab=findings&amp;rule={{rule|urlencode}}">{{ finding_labels.get(rule, rule) }}</a></li>{% endfor %}</ul>{% else %}<p>No findings were recorded for this page.</p>{% endif %}
 {% if ambiguous %}<p><small>Another page in this run shares a canonical with this URL, so a traffic row can match more than one page.</small></p>{% endif %}
+{% if query_rows %}
+<h2>Queries this page earned</h2>
+<div class="table"><table>
+<tr><th>Query</th><th>Clicks</th><th>Impressions</th><th>Position</th></tr>
+{% for row in query_rows %}<tr><td dir="auto">{{ row.name }}</td><td>{{ row.clicks }}</td><td>{{ row.impressions }}</td><td>{{ '%.1f'|format(row.position) if row.position is not none else '—' }}</td></tr>{% endfor %}
+</table></div>
+<p><small>Joined only from rows that carry both a query and this page; neither side is estimated.</small></p>
+{% elif no_query_dimension %}
+<p>These records carry no query dimension, so this page's queries cannot be joined from them. Import an export that includes both queries and pages to see the link.</p>
+{% endif %}
 <h2>Traffic records</h2>
 {% if hits %}
 <div class="table"><table>
