@@ -366,6 +366,12 @@ p{overflow-wrap:anywhere}
 <label>Measurement source <select name="source">{% for item in summary.choices %}<option value="{{ item.run_id }}"{% if item.run_id == summary.source.run_id %} selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
 <button class="ghost">Use this source</button>
 </form>
+<form class="line" method="get" action="/tools/search-traffic">
+<input type="hidden" name="project" value="{{ selected.name if selected else '' }}">
+<input type="hidden" name="source" value="{{ summary.source.run_id }}">
+<label>Compare with <select name="compare">{% for item in summary.choices %}{% if item.run_id != summary.source.run_id %}<option value="{{ item.run_id }}">{{ item.label }}</option>{% endif %}{% endfor %}</select></label>
+<button class="ghost">Compare periods</button>
+</form>
 {% endif %}
 {% if summary.trend %}
 <div class="chart" role="img" aria-label="Clicks per day">{% for point in summary.trend %}<span style="height:{{ point.height }}%" title="{{ point.date }} · {{ point.clicks }} clicks · {{ point.impressions }} impressions"></span>{% endfor %}</div>
@@ -381,6 +387,20 @@ p{overflow-wrap:anywhere}
 {% for row in summary.pages %}<tr><td dir="auto">{{ row.name }}</td><td>{{ row.clicks }}</td></tr>{% endfor %}
 </table></div>{% else %}<p>No page dimension in this dataset.</p>{% endif %}</div>
 </div>
+{% if comparison %}
+<h2>Period comparison</h2>
+<p><small>{{ comparison.now.source.period }} compared with {{ comparison.before.source.period }}. Each side comes from its own dataset; nothing is summed across them.</small></p>
+<div class="table"><table>
+<tr><th>Measure</th><th>{{ comparison.before.source.period }}</th><th>{{ comparison.now.source.period }}</th><th>Change</th></tr>
+<tr><td>Clicks</td><td>{{ comparison.before.clicks }}</td><td>{{ comparison.now.clicks }}</td><td>{% if comparison.deltas.clicks > 0 %}+{% endif %}{{ comparison.deltas.clicks }}</td></tr>
+<tr><td>Impressions</td><td>{{ comparison.before.impressions }}</td><td>{{ comparison.now.impressions }}</td><td>{% if comparison.deltas.impressions > 0 %}+{% endif %}{{ comparison.deltas.impressions }}</td></tr>
+</table></div>
+{% if comparison.queries %}<h3>Queries that moved</h3>
+<div class="table"><table>
+<tr><th>Query</th><th>{{ comparison.before.source.period }}</th><th>{{ comparison.now.source.period }}</th><th>Change</th></tr>
+{% for row in comparison.queries %}<tr><td dir="auto">{{ row.name }}</td><td>{{ row.before }}</td><td>{{ row.now }}</td><td>{% if row.change > 0 %}+{% endif %}{{ row.change }}</td></tr>{% endfor %}
+</table></div>{% endif %}
+{% endif %}
 {% if summary.other_datasets %}<p><small>{{ summary.other_datasets }} other Search Console dataset(s) are saved. Fetch or import the one you want; totals are never combined.</small></p>{% endif %}
 {% else %}
 <h2>Measurements</h2>

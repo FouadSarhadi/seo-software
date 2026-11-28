@@ -435,7 +435,7 @@ def create_app(workspace, port=8765):
 
     @app.get("/tools/search-traffic")
     def search_traffic(project: str = "", error: str = "", fetched: str = "", connect: str = "",
-                       source: str = ""):
+                       source: str = "", compare: str = ""):
         projects = history.projects()
         selected = next((item for item in projects if item["name"] == project), None)
         if selected is None and projects:
@@ -443,9 +443,15 @@ def create_app(workspace, port=8765):
         name = selected["name"] if selected else None
         datasets = list(saved_datasets(REPORT_PROVIDERS, CONNECTED_REPORT_TOOLS))
         audits = history.list_runs(name, limit=5, archived=False) if name else []
+        summary = gsc_summary(name, source)
+        against = gsc_summary(name, compare) if compare else None
+        comparison = (compare_periods(summary, against)
+                      if summary and against and against["source"]["run_id"] != summary["source"]["run_id"]
+                      else None)
         return render("search_traffic", selected=selected, projects=projects, state=google_state(name),
                       datasets=datasets, audits=audits, error=error, fetched=fetched, providers=REPORT_PROVIDERS,
-                      connect_job=google_jobs.get(connect), summary=gsc_summary(name, source))
+                      connect_job=google_jobs.get(connect), summary=summary, comparison=comparison,
+                      compare=compare)
 
     @app.post("/tools/search-traffic/connect/{service}")
     async def google_connect(service: str, request: Request):
@@ -699,7 +705,24 @@ def create_app(workspace, port=8765):
             "other_datasets": len(datasets) - 1,
             "choices": [{"run_id": item["run_id"], "period": item["period"],
                          "label": f"{item['period']} · {len(item['rows'])} rows"} for item in datasets],
+            "query_map": queries,
         }
+
+    def compare_periods(now, before):
+        """Side-by-side totals and the queries that moved most between two chosen datasets."""
+
+        def change(current, previous):
+            return current - previous
+
+        deltas = {
+            "clicks": change(now["clicks"], before["clicks"]),
+            "impressions": change(now["impressions"], before["impressions"]),
+        }
+        names = set(now["query_map"]) | set(before["query_map"])
+        rows = [{"name": name, "now": now["query_map"].get(name, 0), "before": before["query_map"].get(name, 0),
+                 "change": now["query_map"].get(name, 0) - before["query_map"].get(name, 0)} for name in names]
+        rows.sort(key=lambda row: (-abs(row["change"]), row["name"]))
+        return {"now": now, "before": before, "deltas": deltas, "queries": rows[:10]}
 
     def traffic_datasets(project):
         """Every compatible Search Console dataset for this project, each with its own period."""

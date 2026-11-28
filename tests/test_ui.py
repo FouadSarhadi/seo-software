@@ -644,6 +644,40 @@ def _audit_pages(ws, project, rid, *, started, title):
     return rid
 
 
+def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+
+    def gsc(clicks, impressions, observed, started, query):
+        rid = uuid4().hex
+        _saved_run(ws, {"run_id": rid, "tool_id": "research.import", "status": "succeeded", "project": "Acme",
+                        "saved_target": None, "started_at": started, "finished_at": started,
+                        "parameters": {"kind": "gsc", "observed": observed}, "counts": {"rows": 1},
+                        "warnings": [], "artifacts": ["dataset.json"]},
+                   {"dataset.json": json.dumps({"schema_version": 1, "source": {
+                       "kind": "gsc", "observed": observed, "period_start": observed, "skipped": 0, "capped": False},
+                       "rows": [{"row": 1, "query": query, "url": "https://example.org/a",
+                                 "clicks": clicks, "impressions": impressions, "rank": 3.0}]})})
+        return rid
+
+    before = gsc(100, 1000, "2026-11-10", "2026-11-10T00:00:00Z", "alpha")
+    now = gsc(40, 400, "2026-11-20", "2026-11-20T00:00:00Z", "beta")
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        page = client.get("/tools/search-traffic",
+                          params={"project": "Acme", "source": now, "compare": before}).text
+        dom = BeautifulSoup(page, "html.parser")
+        assert "Period comparison" in dom.get_text(" ", strip=True)
+        table = dom.find("h2", string="Period comparison").find_next("table")
+        rows = [[cell.get_text(strip=True) for cell in row.find_all(["td", "th"])] for row in table.find_all("tr")]
+        clicks = next(row for row in rows if row[0] == "Clicks")
+        impressions = next(row for row in rows if row[0] == "Impressions")
+        # Each side comes from its own dataset: 100 -> 40 is a fall of 60, never a total of 140.
+        assert clicks[1:] == ["100", "40", "-60"]
+        assert impressions[1:] == ["1000", "400", "-600"]
+        assert "alpha" in page and "beta" in page
+
+
 def test_ui_measurements_choose_one_source_and_show_on_page_detail(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     history = History(ws)

@@ -242,6 +242,7 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 9 — The summary names its own provenance: source, period, locale, device, row count and skipped rows. A project with no measurement says so plainly instead of showing zeros, which also keeps the screen usable before a project has any audit.
 - Batch 9 — Page detail reuses the same records by listing each dataset row with its own reporting period, so a page's traffic is never summed across pulls.
 - Batch 9 — Overlapping pulls are a **source selection**, not a sum: when more than one Search Console dataset exists for a project the screen offers a source picker and totals switch to the chosen dataset. Page detail lists each dataset's row with its own period, so the same page is never double counted.
-- Batch 9 — Still open in this batch: period comparison and query-by-page joint investigation, GA4 rankings with sessions and key events shown separately.
+- Batch 9 — Period comparison is available: with two datasets chosen, the screen shows clicks and impressions for each period side by side with the change, plus the queries that moved most. Each side keeps its own totals, so 100 clicks falling to 40 reads as −60 rather than a combined 140.
+- Batch 9 — Still open in this batch: query-by-page joint investigation and GA4 rankings with sessions and key events shown separately.
 
 [Current scope and remaining work](ROADMAP.md)
