@@ -283,4 +283,11 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 13 — A broken-link suggestion already becomes an editable task through the Suggestions tab, which records the intervention date (task creation) and the intended outcome (the criterion field).
 - Batch 13 — Still open in this batch: before/after traffic observations recorded separately from technical verification, and scheduled reruns with a change digest, which the plan gates behind demonstrated recovery and duplicate prevention.
 
+## DS delivery plan — batch 14: Persian benchmark (first slice)
+
+- Batch 14 (first slice) — Added an owner-labelled Persian benchmark at `tests/fixtures/persian_benchmark.json` covering brand terms, half-spaces, character variants, a shared query and two different intents. It stores the **original strings verbatim** (the half-space cases keep their zero-width non-joiner) alongside the expectation and a note for each case.
+- Batch 14 — Verified against the tokenizer's real behaviour, not an assumption about it: a zero-width non-joiner separates words exactly as a space does, Arabic kaf and yeh normalise to Persian forms, and Latin words are lowercased and kept. Eleven tests pass, including that two intents sharing the token کفش stay distinguishable.
+- Batch 14 — Two brand cases are recorded with a **null expectation** and a note: a brand written with a half-space may be split into two tokens, which would weaken brand matching. They are deliberately not asserted, because freezing current behaviour would hide the question instead of asking it. The benchmark file is marked `owner_reviewed: false`.
+- Batch 14 — Still open: the owner's labels for those brand cases, sampling overlap pairs above and below thresholds with selection probabilities and uncertainty, CTR opportunity estimated from the site's own position/device/brand baselines with sample support and date range, and the full product walkthrough with sign-off.
+
 [Current scope and remaining work](ROADMAP.md)

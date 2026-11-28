@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "label": "Persian benchmark — starter set, pending owner review",
+  "purpose": "Record the original Persian strings, what the tokenizer is expected to produce, and which cases still need the owner's judgement before any default changes.",
+  "owner_reviewed": false,
+  "cases": [
+    {"id": "brand-basic", "category": "brand", "original": "سئو کار",
+     "expects": ["سئو", "کار"], "note": "A brand phrase typed normally."},
+    {"id": "half-space-zwnj", "category": "half-space", "original": "بهینه‌سازی سایت",
+     "expects": ["بهینه", "سازی", "سایت"],
+     "note": "Zero-width non-joiner behaves as a separator here; the same words written with a plain space tokenize identically."},
+    {"id": "variant-arabic-kaf", "category": "variant", "original": "شركت",
+     "expects": ["شرکت"], "note": "Arabic kaf normalises to the Persian form."},
+    {"id": "variant-arabic-yeh", "category": "variant", "original": "علي",
+     "expects": ["علی"], "note": "Arabic yeh normalises to the Persian form."},
+    {"id": "shared-token", "category": "shared-query", "original": "قیمت کفش",
+     "expects": ["قیمت", "کفش"], "note": "Basic two-word commercial phrase."},
+    {"id": "intent-buy", "category": "intent", "original": "خرید کفش",
+     "expects": ["خرید", "کفش"],
+     "note": "Shares the token کفش with shared-token while carrying a different intent; the benchmark records both."},
+    {"id": "latin-mixed", "category": "variant", "original": "کفش Running",
+     "expects": ["کفش", "running"], "note": "Latin words are lowercased and kept."},
+    {"id": "brand-zwnj-split", "category": "brand", "original": "دیجی‌کالا",
+     "expects": null,
+     "note": "Owner review needed: a brand written with a half-space may be split into two tokens, which would weaken brand matching. Recorded, not asserted, until the owner labels the intended behaviour."},
+    {"id": "brand-plain", "category": "brand", "original": "دیجی کالا",
+     "expects": null,
+     "note": "Owner review needed: the spaced form of the same brand, to be compared with brand-zwnj-split."}
+  ]
+}
