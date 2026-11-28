@@ -11,7 +11,7 @@ from pathlib import Path, PureWindowsPath
 from secrets import compare_digest, token_urlsafe
 import sqlite3
 from threading import Event, Lock
-from urllib.parse import parse_qs, unquote, urlencode
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException, Request
@@ -39,6 +39,7 @@ from seo_analysis.reporting.workbook import WorkbookInput
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.reporting.export import build_bundle, page_csv, stamp
 from seo_analysis.research.intelligence import ResearchInput
+from seo_analysis.core.urls import url_key
 from seo_analysis.analysis.suggestions import build_suggestions, verify_task
 from seo_analysis.research.questions import (
     build_question_tree,
@@ -890,7 +891,20 @@ def create_app(workspace, port=8765):
         no_query_dimension = bool(hits) and not query_rows
         ambiguous = sum(1 for item in audit.pages
                         if item is not page and (page.url in item.canonicals or item.url in page.canonicals))
+        # Observed internal links only, and a repeated navigation link still counts once per referrer.
+        observed = {url_key(item.url) for item in audit.pages} | {url_key(item.final_url) for item in audit.pages}
+        incoming: dict[str, set[str]] = {}
+        for item in audit.pages:
+            for href in item.links:
+                if urlsplit(href).netloc.lower() != urlsplit(item.final_url or item.url).netloc.lower():
+                    continue
+                incoming.setdefault(url_key(href), set()).add(item.url)
+        referrers = sorted(incoming.get(url_key(page.url), set()) | incoming.get(url_key(page.final_url), set()))
+        outgoing = [href for href in dict.fromkeys(page.links) if url_key(href) in observed]
+        counts = run.get("counts") or {}
+        partial = counts.get("discovered", 0) > counts.get("observed", 0)
         return render("page_detail", rid=rid, run=run, page=page, back=back, hits=hits,
+                      referrers=referrers, outgoing=outgoing, partial=partial,
                       query_rows=query_rows, no_query_dimension=no_query_dimension,
                       ambiguous=ambiguous, project=run.get("project"), finding_labels=FINDING_LABELS,
                       selected=project_named(run.get("project")) if run.get("project") else None)

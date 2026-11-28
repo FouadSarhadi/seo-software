@@ -30,6 +30,7 @@ class PageRow:
     meta: str
     h1: str
     canonicals: tuple[str, ...]
+    links: tuple[str, ...]
     depth: int | None
     rules: list[str] = field(default_factory=list)
 
@@ -159,6 +160,7 @@ def load_audit(directory, manifest: dict) -> Audit:
                 meta=str(record.get("meta") or ""),
                 h1=str(record.get("h1") or ""),
                 canonicals=tuple(str(item) for item in (record.get("canonicals_html") or ())),
+                links=tuple(str(item) for item in ((record.get("markup") or {}).get("links") or ())),
                 depth=_number(record.get("depth")),
             )
             pages.append(page)

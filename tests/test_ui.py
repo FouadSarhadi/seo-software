@@ -704,6 +704,42 @@ def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
         assert "alpha" in page and "beta" in page
 
 
+def test_ui_page_detail_counts_distinct_referrers_from_observed_pages(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+    rid = uuid4().hex
+
+    def page(eid, url, links, depth):
+        return {"url": url, "final_url": url, "first_status": 200, "final_status": 200, "chain": [],
+                "effective_indexability": "indexable", "indexability_reason": "", "title": url, "h1": "",
+                "meta": "", "canonicals_html": [], "words": 5, "depth": depth, "content_hash": "h" + eid,
+                "evidence_id": eid, "observed_at": "2026-11-22T00:00:00+00:00", "markup": {"links": links}}
+
+    pages = [page("page-000001", "https://example.org/",
+                  ["https://example.org/a", "https://example.org/a", "https://external.test/x",
+                   "https://example.org/b"], 0),
+             page("page-000002", "https://example.org/a", ["https://example.org/b"], 1),
+             page("page-000003", "https://example.org/b", [], 2)]
+    _saved_run(ws, {"run_id": rid, "tool_id": "seo.audit", "status": "succeeded", "project": "Acme",
+                    "saved_target": None, "started_at": "2026-11-22T00:00:00Z",
+                    "finished_at": "2026-11-22T00:00:30Z", "parameters": {"source": "https://example.org/"},
+                    "counts": {"observed": 3, "discovered": 40}, "warnings": [],
+                    "artifacts": ["findings.json", "snapshot.jsonl"]},
+               {"snapshot.jsonl": "\n".join(json.dumps(item) for item in pages) + "\n",
+                "findings.json": json.dumps({"schema_version": 1, "findings": []})})
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        first = client.get(f"/runs/{rid}/page", params={"url": "https://example.org/a"}).text
+        # The homepage links to /a twice; one referring page is still one referrer.
+        assert "1 distinct referring page(s)" in first
+        assert "https://example.org/b" in first
+        assert "external.test" not in first          # only observed internal links are listed
+        second = client.get(f"/runs/{rid}/page", params={"url": "https://example.org/b"}).text
+        assert "2 distinct referring page(s)" in second
+        assert "No observed internal destination was recorded" in second
+        assert "observed only part of the site" in second   # a partial crawl carries its sample scope
+
+
 def test_ui_home_worklist_orders_undecided_findings_and_honours_manual_priority(tmp_path):
     origin = "http://127.0.0.1:8972"
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")

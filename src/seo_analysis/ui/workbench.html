@@ -539,6 +539,17 @@ p{overflow-wrap:anywhere}
 {% elif no_query_dimension %}
 <p>These records carry no query dimension, so this page's queries cannot be joined from them. Import an export that includes both queries and pages to see the link.</p>
 {% endif %}
+<h2>Observed internal links</h2>
+<p><small>Counted from pages this crawl actually observed. A repeated navigation link counts once per referring page{% if partial %}, and this run observed only part of the site — a page with no observed inlink may simply be outside the sample{% endif %}.</small></p>
+<div class="grid">
+<div class="card"><h3>Incoming · {{ referrers|length }} distinct referring page(s)</h3>
+{% if referrers %}<ul class="ruled">{% for item in referrers[:20] %}<li dir="auto"><a href="/runs/{{rid}}/page?url={{ item|urlencode }}&amp;back={{ back|urlencode }}">{{ item }}</a></li>{% endfor %}</ul>
+{% else %}<p>No observed page links here{% if partial %} — within the observed sample only{% endif %}.</p>{% endif %}</div>
+<div class="card"><h3>Outgoing · {{ outgoing|length }} observed destination(s)</h3>
+{% if outgoing %}<ul class="ruled">{% for item in outgoing[:20] %}<li dir="auto"><a href="/runs/{{rid}}/page?url={{ item|urlencode }}&amp;back={{ back|urlencode }}">{{ item }}</a></li>{% endfor %}</ul>
+{% else %}<p>No observed internal destination was recorded for this page.</p>{% endif %}</div>
+</div>
+<p><small>Observed crawl depth: {{ page.depth if page.depth is not none else 'not recorded' }}{% if page.depth is not none %} — the distance from the start URL that this crawl observed. Depth is known only where the crawl followed links.{% endif %}</small></p>
 <h2>Traffic records</h2>
 {% if hits %}
 <div class="table"><table>

@@ -276,4 +276,11 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 12 — Found and fixed while testing: `crawl.server_error` and `crawl.client_error` had no entry in the finding labels, so the two most common audit findings were displayed as raw rule ids. They now read **Server error (5xx)** and **Client error (4xx)**.
 - Batch 12 — Still open: consolidating the connection panel under Settings → Connections with test/disconnect actions, and exposing the last successful retrieval per service in that hub.
 
+## DS delivery plan — batch 13: internal links on the page screen (first slice)
+
+- Batch 13 (first slice) — The page screen now shows the **observed internal link graph**: incoming links with the count and list of **distinct referring pages**, outgoing links limited to destinations the crawl actually observed, and the observed crawl depth with the note that depth is known only where the crawl followed links. Only same-origin links count, and a navigation link repeated in one page's markup counts once per referrer.
+- Batch 13 — Sample scope is carried into the wording: when a run discovered more URLs than it observed, the screen says a page with no observed inlink may simply be outside the sample, so "zero inlinks" is never presented as a fact about the site.
+- Batch 13 — A broken-link suggestion already becomes an editable task through the Suggestions tab, which records the intervention date (task creation) and the intended outcome (the criterion field).
+- Batch 13 — Still open in this batch: before/after traffic observations recorded separately from technical verification, and scheduled reruns with a change digest, which the plan gates behind demonstrated recovery and duplicate prevention.
+
 [Current scope and remaining work](ROADMAP.md)
