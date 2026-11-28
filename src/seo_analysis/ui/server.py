@@ -434,7 +434,8 @@ def create_app(workspace, port=8765):
                       brief_project=chosen["name"] if chosen else "", selected=chosen)
 
     @app.get("/tools/search-traffic")
-    def search_traffic(project: str = "", error: str = "", fetched: str = "", connect: str = ""):
+    def search_traffic(project: str = "", error: str = "", fetched: str = "", connect: str = "",
+                       source: str = ""):
         projects = history.projects()
         selected = next((item for item in projects if item["name"] == project), None)
         if selected is None and projects:
@@ -444,7 +445,7 @@ def create_app(workspace, port=8765):
         audits = history.list_runs(name, limit=5, archived=False) if name else []
         return render("search_traffic", selected=selected, projects=projects, state=google_state(name),
                       datasets=datasets, audits=audits, error=error, fetched=fetched, providers=REPORT_PROVIDERS,
-                      connect_job=google_jobs.get(connect), summary=gsc_summary(name))
+                      connect_job=google_jobs.get(connect), summary=gsc_summary(name, source))
 
     @app.post("/tools/search-traffic/connect/{service}")
     async def google_connect(service: str, request: Request):
@@ -653,8 +654,8 @@ def create_app(workspace, port=8765):
             return {url: (value, label) for url, value in clicks.items()}
         return {}
 
-    def gsc_summary(project):
-        """Totals, a daily trend and period rankings from the most recent Search Console dataset.
+    def gsc_summary(project, source=""):
+        """Totals, a daily trend and period rankings from one chosen Search Console dataset.
 
         Metrics are never summed across datasets: overlapping pulls would double count. Average
         position stays a decimal mean and CTR is derived only where impressions exist.
@@ -662,7 +663,7 @@ def create_app(workspace, port=8765):
         datasets = traffic_datasets(project)
         if not datasets:
             return None
-        newest = datasets[0]
+        newest = next((item for item in datasets if item["run_id"] == source), datasets[0])
         rows = newest["rows"]
         clicks = impressions = 0
         positions = []
@@ -696,6 +697,8 @@ def create_app(workspace, port=8765):
             "pages": [{"name": name, "clicks": value}
                       for name, value in sorted(pages.items(), key=lambda item: -item[1])[:10]],
             "other_datasets": len(datasets) - 1,
+            "choices": [{"run_id": item["run_id"], "period": item["period"],
+                         "label": f"{item['period']} · {len(item['rows'])} rows"} for item in datasets],
         }
 
     def traffic_datasets(project):

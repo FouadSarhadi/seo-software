@@ -360,6 +360,13 @@ p{overflow-wrap:anywhere}
 <span><strong>{{ '%.1f'|format(summary.position) if summary.position is not none else '—' }}</strong>average position</span>
 </div>
 <p><small>CTR is derived only where impressions exist, and average position stays a decimal mean. Totals come from one dataset and are never added to another.</small></p>
+{% if summary.choices|length > 1 %}
+<form class="line" method="get" action="/tools/search-traffic">
+<input type="hidden" name="project" value="{{ selected.name if selected else '' }}">
+<label>Measurement source <select name="source">{% for item in summary.choices %}<option value="{{ item.run_id }}"{% if item.run_id == summary.source.run_id %} selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
+<button class="ghost">Use this source</button>
+</form>
+{% endif %}
 {% if summary.trend %}
 <div class="chart" role="img" aria-label="Clicks per day">{% for point in summary.trend %}<span style="height:{{ point.height }}%" title="{{ point.date }} · {{ point.clicks }} clicks · {{ point.impressions }} impressions"></span>{% endfor %}</div>
 <p><small>{{ summary.trend[0].date }} to {{ summary.trend[-1].date }} · {{ summary.trend|length }} days</small></p>

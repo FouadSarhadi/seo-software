@@ -644,6 +644,56 @@ def _audit_pages(ws, project, rid, *, started, title):
     return rid
 
 
+def test_ui_measurements_choose_one_source_and_show_on_page_detail(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+
+    def gsc(clicks, observed, started):
+        rid = uuid4().hex
+        _saved_run(ws, {"run_id": rid, "tool_id": "research.import", "status": "succeeded", "project": "Acme",
+                        "saved_target": None, "started_at": started, "finished_at": started,
+                        "parameters": {"kind": "gsc", "observed": observed}, "counts": {"rows": 1},
+                        "warnings": [], "artifacts": ["dataset.json"]},
+                   {"dataset.json": json.dumps({"schema_version": 1, "source": {
+                       "kind": "gsc", "provider": "Export", "observed": observed, "period_start": observed,
+                       "locale": "en-US", "device": "", "skipped": 0, "capped": False},
+                       "rows": [{"row": 1, "url": "https://example.org/a", "clicks": clicks,
+                                 "impressions": clicks * 10, "rank": 3.0}]})})
+        return rid
+
+    older = gsc(100, "2026-11-20", "2026-11-20T00:00:00Z")
+    gsc(10, "2026-11-25", "2026-11-25T00:00:00Z")
+    audit = uuid4().hex
+    _saved_run(ws, {"run_id": audit, "tool_id": "seo.audit", "status": "succeeded", "project": "Acme",
+                    "saved_target": None, "started_at": "2026-11-25T00:00:00Z",
+                    "finished_at": "2026-11-25T00:00:30Z", "parameters": {"source": "https://example.org/"},
+                    "counts": {"observed": 1}, "warnings": [],
+                    "artifacts": ["findings.json", "snapshot.jsonl"]},
+               {"snapshot.jsonl": json.dumps({"url": "https://example.org/a", "final_url": "https://example.org/a",
+                                              "first_status": 200, "final_status": 200, "chain": [],
+                                              "effective_indexability": "indexable", "indexability_reason": "",
+                                              "title": "A", "h1": "", "meta": "", "canonicals_html": [],
+                                              "words": 5, "depth": 0, "content_hash": "h",
+                                              "evidence_id": "page-000001",
+                                              "observed_at": "2026-11-25T00:00:00+00:00",
+                                              "markup": {}}) + "\n",
+                "findings.json": json.dumps({"schema_version": 1, "findings": []})})
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        def metric_values(html):
+            dom = BeautifulSoup(html, "html.parser")
+            return [item.get_text(" ", strip=True) for item in dom.select(".metrics span")]
+
+        default = metric_values(client.get("/tools/search-traffic", params={"project": "Acme"}).text)
+        assert any("10" in value and "clicks" in value for value in default)      # newest dataset
+        chosen = metric_values(client.get("/tools/search-traffic",
+                                          params={"project": "Acme", "source": older}).text)
+        assert any("100" in value and "clicks" in value for value in chosen)     # explicitly chosen
+        page = client.get(f"/runs/{audit}/page", params={"url": "https://example.org/a"}).text
+        assert "100 clicks" not in page and "10 clicks" not in page              # neither summed nor doubled
+        assert "2026-11-25" in page and ">10<" in page.replace(" ", "")
+
+
 def test_ui_search_traffic_shows_totals_trend_and_rankings(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     history = History(ws)
