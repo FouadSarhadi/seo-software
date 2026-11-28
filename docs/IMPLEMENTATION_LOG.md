@@ -247,4 +247,10 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 9 — Page detail now answers **which queries a page earned**, joined only from rows that carry both a query and that page, with clicks, impressions and a decimal position. Rows for other pages are never folded in, and a dataset with no query dimension says the link cannot be joined instead of showing an empty or estimated table.
 - Batch 9 — Batch complete. The single-page fetch option was not built: API pulls already request query and page together, so the join exists in the stored data and no extra acquisition was needed.
 
+## DS delivery plan — batch 10: evidence-backed suggestions (logic slice)
+
+- Batch 10 (first slice) — Added `analysis/suggestions.py`, which turns observed evidence into suggestion cards for the three required cases: an internal link to an observed HTTP error (read from `checks.json` where `check=broken-links` and `observation=observed-http-error`), a noindex directive whose ranking intent needs confirmation, and a possible overlap pair. Each card carries the observed facts, the rule, the affected entities, its uncertainty, the alternatives and the next check, plus a fingerprint of the evidence.
+- Batch 10 — The negative acceptance is proven: an **unobserved** link destination produces no card at all, because the crawler only emits `broken-links` when the target was observed returning an error status. A card can therefore never claim a 404 that was not seen.
+- Batch 10 — Still open in this slice: the operator-facing cards and the five decisions (Accept, Edit into task, Defer, Intentional, Mistaken interpretation), reuse of the stored review decisions, and reopening a card when its evidence fingerprint changes.
+
 [Current scope and remaining work](ROADMAP.md)
