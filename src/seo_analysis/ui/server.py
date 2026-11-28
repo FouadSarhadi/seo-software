@@ -435,7 +435,7 @@ def create_app(workspace, port=8765):
 
     @app.get("/tools/search-traffic")
     def search_traffic(project: str = "", error: str = "", fetched: str = "", connect: str = "",
-                       source: str = "", compare: str = ""):
+                       source: str = "", compare: str = "", ga4_source: str = ""):
         projects = history.projects()
         selected = next((item for item in projects if item["name"] == project), None)
         if selected is None and projects:
@@ -451,7 +451,7 @@ def create_app(workspace, port=8765):
         return render("search_traffic", selected=selected, projects=projects, state=google_state(name),
                       datasets=datasets, audits=audits, error=error, fetched=fetched, providers=REPORT_PROVIDERS,
                       connect_job=google_jobs.get(connect), summary=summary, comparison=comparison,
-                      compare=compare)
+                      compare=compare, ga4=ga4_summary(name, ga4_source))
 
     @app.post("/tools/search-traffic/connect/{service}")
     async def google_connect(service: str, request: Request):
@@ -708,6 +708,32 @@ def create_app(workspace, port=8765):
             "query_map": queries,
         }
 
+    def ga4_summary(project, source=""):
+        """Landing-page rankings from one GA4 dataset. Sessions and key events stay separate."""
+        datasets = traffic_datasets(project, "ga4")
+        if not datasets:
+            return None
+        newest = next((item for item in datasets if item["run_id"] == source), datasets[0])
+        sessions = conversions = 0
+        pages = {}
+        for row in newest["rows"]:
+            item_sessions = row.get("sessions") or 0
+            item_conversions = row.get("conversions") or 0
+            sessions += item_sessions
+            conversions += item_conversions
+            url = str(row.get("url") or "")
+            if url:
+                entry = pages.setdefault(url, [0, 0])
+                entry[0] += item_sessions
+                entry[1] += item_conversions
+        return {
+            "source": newest, "rows": len(newest["rows"]), "sessions": sessions, "conversions": conversions,
+            "pages": [{"name": url, "sessions": value[0], "conversions": value[1]}
+                      for url, value in sorted(pages.items(), key=lambda item: -item[1][0])[:10]],
+            "choices": [{"run_id": item["run_id"], "period": item["period"],
+                         "label": f"{item['period']} · {len(item['rows'])} rows"} for item in datasets],
+        }
+
     def compare_periods(now, before):
         """Side-by-side totals and the queries that moved most between two chosen datasets."""
 
@@ -724,13 +750,13 @@ def create_app(workspace, port=8765):
         rows.sort(key=lambda row: (-abs(row["change"]), row["name"]))
         return {"now": now, "before": before, "deltas": deltas, "queries": rows[:10]}
 
-    def traffic_datasets(project):
-        """Every compatible Search Console dataset for this project, each with its own period."""
+    def traffic_datasets(project, kind="gsc"):
+        """Every compatible dataset for this project of one provider, each with its own period."""
         found = []
         if not project:
             return found
         for run in history.runs_with_artifact("dataset.json"):
-            if run.get("project") != project or dataset_kind(run, CONNECTED_REPORT_TOOLS) != "gsc":
+            if run.get("project") != project or dataset_kind(run, CONNECTED_REPORT_TOOLS) != kind:
                 continue
             try:
                 payload = json.loads(artifact_path(history.show(run["run_id"]), "dataset.json")

@@ -243,6 +243,7 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 9 — Page detail reuses the same records by listing each dataset row with its own reporting period, so a page's traffic is never summed across pulls.
 - Batch 9 — Overlapping pulls are a **source selection**, not a sum: when more than one Search Console dataset exists for a project the screen offers a source picker and totals switch to the chosen dataset. Page detail lists each dataset's row with its own period, so the same page is never double counted.
 - Batch 9 — Period comparison is available: with two datasets chosen, the screen shows clicks and impressions for each period side by side with the change, plus the queries that moved most. Each side keeps its own totals, so 100 clicks falling to 40 reads as −60 rather than a combined 140.
-- Batch 9 — Still open in this batch: query-by-page joint investigation and GA4 rankings with sessions and key events shown separately.
+- Batch 9 — GA4 landing pages now rank by sessions with key events in their own column and their own total. The two measures are never added together, the panel names its period, locale and device, and a GA4 source picker appears when more than one dataset is saved.
+- Batch 9 — Still open in this batch: query-by-page joint investigation, which needs either joint data or a documented single-page filter.
 
 [Current scope and remaining work](ROADMAP.md)

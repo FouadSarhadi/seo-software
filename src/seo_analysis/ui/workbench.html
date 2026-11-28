@@ -406,6 +406,26 @@ p{overflow-wrap:anywhere}
 <h2>Measurements</h2>
 <p>No Search Console measurement is saved for this project yet. Fetch from a connected property, or open a saved audit's Excel report and import an export — either way the numbers appear here.</p>
 {% endif %}
+{% if ga4 %}
+<h2>Google Analytics 4{% if ga4.source.observed %} · {{ ga4.source.observed }}{% endif %}</h2>
+<p>{% if ga4.source.period %}period {{ ga4.source.period }} · {% endif %}{{ ga4.rows }} rows · {{ ga4.source.locale or 'Locale unknown' }} · {{ ga4.source.device or 'Device unknown' }}</p>
+<div class="metrics">
+<span><strong>{{ ga4.sessions }}</strong>sessions</span>
+<span><strong>{{ ga4.conversions }}</strong>key events</span>
+</div>
+<p><small>Sessions and key events are different measurements and are never added together.</small></p>
+{% if ga4.pages %}<div class="table"><table>
+<tr><th>Landing page</th><th>Sessions</th><th>Key events</th></tr>
+{% for row in ga4.pages %}<tr><td dir="auto">{{ row.name }}</td><td>{{ row.sessions }}</td><td>{{ row.conversions }}</td></tr>{% endfor %}
+</table></div>{% endif %}
+{% if ga4.choices|length > 1 %}
+<form class="line" method="get" action="/tools/search-traffic">
+<input type="hidden" name="project" value="{{ selected.name if selected else '' }}">
+<label>GA4 source <select name="ga4_source">{% for item in ga4.choices %}<option value="{{ item.run_id }}"{% if item.run_id == ga4.source.run_id %} selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
+<button class="ghost">Use this GA4 source</button>
+</form>
+{% endif %}
+{% endif %}
 <h2>Saved measurements</h2>
 {% if datasets %}
 <div class="table"><table>

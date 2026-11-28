@@ -644,6 +644,32 @@ def _audit_pages(ws, project, rid, *, started, title):
     return rid
 
 
+def test_ui_ga4_rankings_keep_sessions_and_key_events_separate(tmp_path):
+    ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
+    history = History(ws)
+    history.add_project("Acme")
+    _saved_run(ws, {"run_id": uuid4().hex, "tool_id": "research.import", "status": "succeeded",
+                    "project": "Acme", "saved_target": None, "started_at": "2026-11-20T00:00:00Z",
+                    "finished_at": "2026-11-20T00:00:05Z",
+                    "parameters": {"kind": "ga4", "observed": "2026-11-20"}, "counts": {"rows": 2},
+                    "warnings": [], "artifacts": ["dataset.json"]},
+               {"dataset.json": json.dumps({"schema_version": 1, "source": {
+                   "kind": "ga4", "provider": "Export", "observed": "2026-11-20", "period_start": "2026-11-01",
+                   "locale": "en-US", "skipped": 0, "capped": False},
+                   "rows": [{"row": 1, "url": "https://example.org/a", "sessions": 40, "conversions": 4},
+                            {"row": 2, "url": "https://example.org/b", "sessions": 20, "conversions": 2}]})})
+    with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
+        page = client.get("/tools/search-traffic", params={"project": "Acme"}).text
+        dom = BeautifulSoup(page, "html.parser")
+        values = [item.get_text(" ", strip=True) for item in dom.select(".metrics span")]
+        assert any("60" in value and "sessions" in value for value in values)
+        assert any("6" in value and "key events" in value for value in values)   # counted, never merged
+        assert "never added together" in page
+        rows = [row for row in dom.select("table tr") if row.find("td")]
+        cells = [[cell.get_text(strip=True) for cell in row.find_all("td")] for row in rows]
+        assert ["https://example.org/a", "40", "4"] in cells
+
+
 def test_ui_measurements_compare_two_periods_without_summing(tmp_path):
     ws = Workspace(tmp_path / "config", tmp_path / "data", tmp_path / "exports")
     history = History(ws)
