@@ -1525,6 +1525,11 @@ def create_app(workspace, port=8765):
         history.save_finding_review(project, rule, page_key, status=status,
                                     note=f"{label}: {note}" if note else label,
                                     fingerprint=fields.get("fingerprint", ""), run_id=rid)
+        if action == "task":
+            # Accepting a task records intent. Nothing here claims the change was made.
+            history.save_task(project, rule, page_key, action="task", title=fields.get("title", ""),
+                              note=note, criterion=fields.get("criterion", ""), baseline_run=rid,
+                              baseline_fingerprint=fields.get("fingerprint", ""))
         return RedirectResponse(f"/runs/{rid}?" + urlencode({"tab": "suggestions", "saved": "1"}), 303)
 
     @app.get("/runs/{rid}")

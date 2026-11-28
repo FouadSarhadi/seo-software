@@ -127,4 +127,6 @@ def remove_saved_data(history: History, scope: str, *, run_id: str | None = None
                 db.execute("DELETE FROM finding_reviews")
                 db.execute("DELETE FROM brief_items")
                 db.execute("DELETE FROM brief_sources")
+                db.execute("DELETE FROM task_events")
+                db.execute("DELETE FROM tasks")
         return len(selected), _clean_pending(history)

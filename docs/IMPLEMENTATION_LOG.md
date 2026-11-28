@@ -257,4 +257,11 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 10 — The five decisions map onto the existing `open`/`reviewed`/`ignored` vocabulary and the operator's exact answer is kept as the note's prefix. This is deliberate: `finding_reviews` carries a `CHECK(status IN ('open','reviewed','ignored'))`, so first-class decision statuses need a table-rebuild migration. That belongs with Batch 11's task storage rather than being smuggled in here.
 - Batch 10 — Verified: an unobserved link destination produces no card, an intentional noindex decision persists and reopens when its evidence changes, and the run's tab, decisions and badges render. 40 workbench and suggestion tests pass; Ruff and mypy are clean.
 
+## DS delivery plan — batch 11: tasks and independent verification
+
+- Batch 11 (first slice) — Added task storage: one task per deciding entity, so a repeated submission updates that row instead of duplicating it, and an empty note never overwrites a recorded one. Each task keeps the chosen action, its baseline run and fingerprint, the operator's note, the verification criterion, progress and verification as **separate** columns, plus an append-only trail of accepted/progress/verification events. Edit into task now creates that task as well as recording the decision.
+- Batch 11 — Verification is proved from evidence, never from progress: a page outside the latest sample is **unassessed** (a capped crawl cannot confirm a fix), a comparable audit that still reports the rule is **still reported**, and only a comparable audit observing the page without the rule is **confirmed**. A link task stays unassessed until its destination is recorded, because absence of one row cannot prove a link was fixed.
+- Batch 11 — Demonstrated end to end: a task is accepted with intent only, marked implemented, then a capped audit that omits its page reports implemented with verification unassessed, and a later comparable audit confirms it. Deleting workspace data clears tasks and their trail.
+- Batch 11 — Still open: the tasks worklist screen with its progress and verification controls, the decision-trail export, cancelled and recurring tasks, and first-class decision statuses (which need the `finding_reviews` CHECK rebuilt).
+
 [Current scope and remaining work](ROADMAP.md)

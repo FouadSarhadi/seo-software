@@ -80,6 +80,25 @@ def _load(path, key):
     return payload or []
 
 
+def verify_task(rule, page_key, audit):
+    """Technical verification of a task, kept independent of the operator's progress.
+
+    A page outside the latest sample is **unassessed**: a capped crawl cannot prove a fix.
+    A link task needs its destination recorded before any fix can be claimed, so it stays
+    unassessed rather than being confirmed by the absence of one particular row.
+    """
+    if rule == "link.broken":
+        return "unassessed", "A link task needs its destination recorded before a fix can be verified."
+    if audit is None:
+        return "unassessed", "No comparable audit is available yet."
+    page = next((item for item in audit.pages if page_key in (item.url, item.url_decoded)), None)
+    if page is None:
+        return "unassessed", "This page is outside the latest sample, so a fix cannot be confirmed."
+    if rule in page.rules:
+        return "still reported", "The latest comparable audit still reports this rule on the page."
+    return "confirmed", "The latest comparable audit observed this page without the rule."
+
+
 def build_suggestions(directory, limit=40):
     """Suggestion cards for one run, newest evidence only, deduplicated by key."""
     directory = Path(directory)

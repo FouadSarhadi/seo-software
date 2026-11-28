@@ -65,6 +65,20 @@ MIGRATIONS = [
            SELECT project, query, source_run, '', updated_at FROM brief_items
            WHERE source_run IS NOT NULL AND source_run <> ''""",
     ),
+    (
+        # One task per deciding entity: repeating a submission updates it instead of duplicating.
+        """CREATE TABLE tasks (
+               id INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT NOT NULL, rule TEXT NOT NULL,
+               page_key TEXT NOT NULL, action TEXT NOT NULL, title TEXT NOT NULL DEFAULT '',
+               note TEXT NOT NULL DEFAULT '', criterion TEXT NOT NULL DEFAULT '',
+               baseline_run TEXT, baseline_fingerprint TEXT NOT NULL DEFAULT '',
+               progress TEXT NOT NULL DEFAULT 'accepted', verification TEXT NOT NULL DEFAULT 'unassessed',
+               verified_run TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+               UNIQUE (project, rule, page_key))""",
+        """CREATE TABLE task_events (
+               id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL, kind TEXT NOT NULL,
+               detail TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL)""",
+    ),
 ]
 
 
@@ -207,6 +221,73 @@ class History:
     def remove_google_connection(self, project, service):
         with self.transaction() as db:
             db.execute("DELETE FROM google_connections WHERE project=? AND service=?", (project or "", service))
+
+    def save_task(self, project, rule, page_key, *, action, title="", note="", criterion="",
+                  baseline_run="", baseline_fingerprint="", progress="accepted"):
+        """Accept a suggestion as a task. Repeating the submission updates the same row.
+
+        An empty note never overwrites a recorded one, so two operators editing concurrently
+        cannot lose each other's wording.
+        """
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.transaction() as db:
+            db.execute("""INSERT INTO tasks (project, rule, page_key, action, title, note, criterion,
+                          baseline_run, baseline_fingerprint, progress, verification, created_at, updated_at)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unassessed', ?, ?)
+                          ON CONFLICT(project, rule, page_key) DO UPDATE SET action=excluded.action,
+                          title=excluded.title,
+                          note=CASE WHEN excluded.note <> '' THEN excluded.note ELSE tasks.note END,
+                          criterion=CASE WHEN excluded.criterion <> '' THEN excluded.criterion
+                                         ELSE tasks.criterion END,
+                          updated_at=excluded.updated_at""",
+                       (project, rule, page_key, action, title, note, criterion, baseline_run,
+                        baseline_fingerprint, progress, now, now))
+            row = db.execute("SELECT * FROM tasks WHERE project=? AND rule=? AND page_key=?",
+                             (project, rule, page_key)).fetchone()
+            db.execute("""INSERT INTO task_events (task_id, kind, detail, created_at) VALUES (?, ?, ?, ?)""",
+                       (row["id"], "accepted", f"{action} · {progress}", now))
+            return dict(row)
+
+    def tasks(self, project):
+        with self.transaction() as db:
+            rows = db.execute("SELECT * FROM tasks WHERE project=? ORDER BY updated_at DESC", (project,))
+            return [dict(row) for row in rows]
+
+    def task(self, project, rule, page_key):
+        with self.transaction() as db:
+            row = db.execute("SELECT * FROM tasks WHERE project=? AND rule=? AND page_key=?",
+                             (project, rule, page_key)).fetchone()
+            return dict(row) if row else None
+
+    def task_events(self, task_id):
+        with self.transaction() as db:
+            rows = db.execute("SELECT * FROM task_events WHERE task_id=? ORDER BY id", (task_id,))
+            return [dict(row) for row in rows]
+
+    def set_task_progress(self, project, rule, page_key, progress, detail=""):
+        """Operator progress only. Technical verification is recorded separately and never implied."""
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.transaction() as db:
+            db.execute("UPDATE tasks SET progress=?, updated_at=? WHERE project=? AND rule=? AND page_key=?",
+                       (progress, now, project, rule, page_key))
+            row = db.execute("SELECT id FROM tasks WHERE project=? AND rule=? AND page_key=?",
+                             (project, rule, page_key)).fetchone()
+            if row:
+                db.execute("""INSERT INTO task_events (task_id, kind, detail, created_at)
+                              VALUES (?, 'progress', ?, ?)""", (row["id"], detail or progress, now))
+
+    def set_task_verification(self, project, rule, page_key, verification, verified_run="", detail=""):
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with self.transaction() as db:
+            db.execute("""UPDATE tasks SET verification=?, verified_run=?, updated_at=?
+                          WHERE project=? AND rule=? AND page_key=?""",
+                       (verification, verified_run, now, project, rule, page_key))
+            row = db.execute("SELECT id FROM tasks WHERE project=? AND rule=? AND page_key=?",
+                             (project, rule, page_key)).fetchone()
+            if row:
+                db.execute("""INSERT INTO task_events (task_id, kind, detail, created_at)
+                              VALUES (?, 'verification', ?, ?)""",
+                           (row["id"], detail or verification, now))
 
     def save_finding_review(self, project, rule, page_key, *, status, note, fingerprint, evidence_id="", run_id=""):
         """Record one decision per project, rule and page. A repeated save updates the same row."""
