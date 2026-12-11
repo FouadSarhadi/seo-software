@@ -19,6 +19,7 @@ from seo_analysis.core.artifacts import write_json
 from seo_analysis.core.tools import AUDIT
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
+from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
 from seo_analysis.ui.uploads import export_form
 
 MENU = (
@@ -115,13 +116,14 @@ def export_results(bundle, capture, rows):
                     headers={"Content-Disposition": 'attachment; filename="seo-results.csv"'})
 
 
-def register_reports(app, history, render, verify_token, detail, artifact_path):
+def register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary, finding_labels):
     @app.get("/seo")
     @app.get("/seo/{report}")
     def seo_report(report: str = "dashboard", project: str = "", dataset: str = "", capture: str = "",
                    kind: Literal["all", "organic", "feature", "paid"] = "all", q: str = "",
                    sort: Literal["rank", "rank-desc", "url"] = "rank", page: int = 1, evidence: str = "",
-                   tab: Literal["results", "coverage"] = "results", download: bool = False):
+                   tab: Literal["results", "coverage", "themes", "progress"] = "results", download: bool = False,
+                   audit: str = "", rule: str = "", source: str = "", landing_page: str = ""):
         if report not in LABELS:
             raise HTTPException(404, "Unknown SEO report.")
         projects = history.projects()
@@ -133,17 +135,34 @@ def register_reports(app, history, render, verify_token, detail, artifact_path):
             project = selected["name"]
         runs = history.list_runs(project=project, archived=False) if project else []
         datasets = [r for r in runs if r["tool"] == BUNDLE_TOOL and r["status"] == "succeeded"]
-        audits = [r for r in runs if r["tool"] == AUDIT.id][:10]
+        audits = [r for r in runs if r["tool"] == AUDIT.id]
         existing = EXISTING.get(report)
         if existing:
             existing += "?" + urlencode({"project": project}) if project else ""
         context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
-                       seo_url=report_url, audits=audits, datasets=datasets, existing=existing,
+                       seo_url=report_url, audits=audits[:10], datasets=datasets, existing=existing,
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
         if report not in SERP_REPORTS:
             if download:
                 raise HTTPException(404)
+            if report in {"dashboard", "site-audit"}:
+                audit_tab = tab if report == "site-audit" and tab in {"themes", "progress"} else "results"
+                context.update(audit_workspace(audits, audit, audit_tab, rule, project, detail, artifact_path),
+                               report_tab=audit_tab, audit_page_url=audit_page_url, finding_labels=finding_labels)
+                if audit and not any(r["id"] == audit for r in context["audits"]):
+                    context["audits"] = [next(r for r in audits if r["id"] == audit), *context["audits"]]
+            if project and report in {"dashboard", "organic-traffic-insights"}:
+                gsc = gsc_summary(project, source)
+                ga4 = ga4_summary(project)
+                if source and report == "organic-traffic-insights" and (not gsc or gsc["source"]["run_id"] != source):
+                    raise HTTPException(404, "Search Console source unavailable for this project.")
+                landing_queries = [row for row in gsc["source"]["rows"]
+                                   if landing_page and row.get("url") == landing_page and row.get("query")] if gsc else []
+                context.update(gsc=gsc, ga4=ga4, landing_page=landing_page, landing_queries=landing_queries[:100],
+                               landing_count=len(landing_queries))
             return render("seo_report", **context)
+        if tab not in {"results", "coverage"}:
+            raise HTTPException(404, "Unknown observation report tab.")
         if dataset and not any(r["id"] == dataset for r in datasets):
             raise HTTPException(404, "Dataset unavailable for this project.")
         if not datasets:

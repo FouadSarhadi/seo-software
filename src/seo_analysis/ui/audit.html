@@ -77,7 +77,7 @@
 {% for row in rules %}
 <tr><td><a href="?tab=findings&rule={{row.rule|urlencode}}">{{ finding_labels.get(row.rule, row.rule) }}</a></td>
 <td>{{ row.category or '—' }}</td>
-<td><a href="?tab=pages&rule={{row.rule|urlencode}}">{{ row.occurrences }}</a></td>
+<td><a href="?tab=findings&rule={{row.rule|urlencode}}">{{ row.occurrences }}</a></td>
 <td><a href="?tab=pages&rule={{row.rule|urlencode}}">{{ row.urls }}</a></td></tr>
 {% endfor %}
 </table></div>
@@ -139,6 +139,7 @@
 </form>
 
 {% if page_query.rows %}
+<p><a class="button ghost" href="{{ export_href }}">Download CSV</a></p>
 <div class="table"><table>
 <tr><th>Path</th><th>Status</th><th>Indexability</th><th>Findings</th></tr>
 {% for page in page_query.rows %}

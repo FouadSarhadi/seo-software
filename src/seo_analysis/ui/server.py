@@ -1903,5 +1903,5 @@ def create_app(workspace, port=8765):
         if not back.startswith(prefix):
             back = prefix
         return render("evidence", rid=rid, observation=read_observation(data, row), back=back)
-    register_reports(app, history, render, verify_token, detail, artifact_path)
+    register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary, FINDING_LABELS)
     return app

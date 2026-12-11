@@ -1,0 +1,28 @@
+{% if report == 'organic-traffic-insights' %}
+<p><a href="{{ existing }}">Manage Search Console and GA4 sources</a></p>
+<div class="grid seo-kpis">
+<article>Search Console clicks<strong>{{ gsc.clicks if gsc and gsc.rows else '—' }}</strong>{% if gsc %}<small>{{ gsc.source.period }}{% if gsc.source.observed and gsc.source.observed != gsc.source.period %} – {{ gsc.source.observed }}{% endif %}</small>{% endif %}</article>
+<article>GA4 sessions<strong>{{ ga4.sessions if ga4 and ga4.rows else '—' }}</strong>{% if ga4 %}<small>{{ ga4.source.period }}{% if ga4.source.observed and ga4.source.observed != ga4.source.period %} – {{ ga4.source.observed }}{% endif %}</small>{% endif %}</article>
+</div>
+{% if gsc and gsc.pages %}
+<h2>Search Console landing pages</h2>
+<div class="table"><table><thead><tr><th>Page</th><th>Clicks</th></tr></thead><tbody>
+{% for landing in gsc.pages %}<tr><td><a href="{{ seo_url(report, project=project, landing_page=landing.name, source=gsc.source.run_id) }}#landing-queries"><bdi dir="ltr">{{ landing.name }}</bdi></a></td><td>{{ landing.clicks }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% if landing_page %}
+<section id="landing-queries"><h2>Observed queries for this page</h2><p><bdi dir="ltr">{{ landing_page }}</bdi></p>
+{% if landing_queries %}{% if landing_count > landing_queries|length %}<p>Showing the first {{ landing_queries|length }} of {{ landing_count }} source rows.</p>{% endif %}<div class="table"><table><thead><tr><th>Query</th><th>Clicks</th><th>Impressions</th><th>Evidence</th></tr></thead><tbody>
+{% for row in landing_queries %}<tr><td dir="auto">{{ row.query }}</td><td>{{ row.clicks if row.clicks is not none else '—' }}</td><td>{{ row.impressions if row.impressions is not none else '—' }}</td><td>{% if row.row %}<a href="/runs/{{ gsc.source.run_id }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p>This source contains no query rows attributed to this page.</p>{% endif %}
+</section>
+{% endif %}
+{% if ga4 and ga4.pages %}
+<h2>GA4 landing pages</h2>
+<div class="table"><table><thead><tr><th>Page</th><th>Sessions</th><th>Key events</th></tr></thead><tbody>
+{% for landing in ga4.pages %}<tr><td><bdi dir="ltr">{{ landing.name }}</bdi></td><td>{{ landing.sessions }}</td><td>{{ landing.conversions }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+{% if not gsc and not ga4 %}<p>No owned traffic measurements are saved for this project.</p>{% endif %}
+{% endif %}

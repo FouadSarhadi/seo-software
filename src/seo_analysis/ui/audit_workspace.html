@@ -1,0 +1,97 @@
+{% macro display_count(value) %}{{ value if value is not none else '—' }}{% endmacro %}
+{% macro run_date(value) %}{{ value[:19]|replace('T',' ') }} UTC{% endmacro %}
+{% macro affected_link(run_id, rule, value) %}
+{% if value %}<a href="{{ audit_page_url(run_id, rule=rule) }}">{{ value }}</a>{% else %}{{ display_count(value) }}{% endif %}
+{% endmacro %}
+
+{% if report == 'site-audit' and selected_audit %}
+<nav class="tabs" aria-label="Site Audit views">
+{% for value,label in (('results','Overview'),('themes','Thematic reports'),('progress','Progress')) %}
+<a href="{{ seo_url(report, project=project, audit=selected_audit.id, tab=value) }}"{% if report_tab==value %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>
+<form class="seo-scope" action="{{ seo_url(report) }}" method="get">
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="tab" value="{{ report_tab }}">
+<label>Audit run <select name="audit" class="seo-picker">
+{% for run in audits %}<option value="{{ run.id }}"{% if run.id==selected_audit.id %} selected{% endif %}>{{ run_date(run.started) }} · {{ run.target or run.id[:8] }} · {{ run.status|replace('_',' ') }}</option>{% endfor %}
+</select></label><button class="secondary">Open run</button></form>
+{% endif %}
+
+{% if selected_audit %}
+<h2>{{ 'Latest site audit' if report == 'dashboard' else 'Selected site audit' }}</h2>
+<section class="seo-context" aria-label="Audit scope">
+<p><strong>{{ selected_audit.status|replace('_',' ')|capitalize }}</strong> · {{ run_date(selected_audit.started) }}{% if selected_audit.site %} · <bdi>{{ selected_audit.site }}</bdi>{% endif %}</p>
+{% if selected_audit.limit %}<p>Page limit {{ selected_audit.limit }}{% if selected_audit.unassessed %} · {{ selected_audit.unassessed }} discovered URLs unassessed{% endif %}</p>{% endif %}
+{% if selected_audit.warnings %}<details><summary>Run warnings</summary><ul>{% for warning in selected_audit.warnings %}<li>{{ warning }}</li>{% endfor %}</ul></details>{% endif %}
+<p class="links"><a href="/runs/{{ selected_audit.id }}">Open run evidence and exports</a><a href="/review-queue?project={{ project|urlencode }}">Review queue</a></p>
+</section>
+{% if report_tab != 'progress' %}
+<div class="grid seo-kpis">
+<article><a href="{{ audit_page_url(selected_audit.id) }}">URLs observed</a><strong>{{ display_count(selected_audit.observed) }}</strong></article>
+<article><a href="/runs/{{ selected_audit.id }}?tab=findings">Finding occurrences</a><strong>{{ display_count(selected_audit.findings) }}</strong></article>
+<article>URLs with findings<strong>{{ display_count(selected_audit.affected) }}</strong></article>
+<article>Discovered but unassessed<strong>{{ display_count(selected_audit.unassessed) }}</strong></article>
+</div>
+{% endif %}
+{% if report_tab == 'results' %}
+<h2>Affected URLs by issue</h2>
+{% if selected_audit.rules %}
+<div class="table"><table aria-label="Audit issues"><thead><tr><th>Issue</th><th>Occurrences</th><th>Affected URLs</th></tr></thead><tbody>
+{% for rule in selected_audit.rules %}<tr>
+<td><a href="/runs/{{ selected_audit.id }}?tab=findings&amp;rule={{ rule.rule|urlencode }}">{{ finding_labels.get(rule.rule, rule.rule) }}</a></td>
+<td>{{ rule.occurrences }}</td><td>{{ affected_link(selected_audit.id, rule.rule, rule.urls) }}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% elif selected_audit.rules is none %}<p>Findings are unavailable for this run. Open the run or start another audit.</p>
+{% else %}<p>No findings were recorded for the observed URLs.</p>{% endif %}
+{% endif %}
+{% if report_tab == 'themes' %}
+<h2>Findings by theme</h2>
+{% for theme, rules in themes %}<details open><summary>{{ theme }} · {{ rules|length }} rules</summary>
+<ul class="ruled">{% for rule in rules %}<li>{{ finding_labels.get(rule.rule, rule.rule) }} · {{ affected_link(selected_audit.id, rule.rule, rule.urls) }} affected URLs</li>{% endfor %}</ul></details>
+{% else %}<p>No thematic findings are available for the selected run.</p>{% endfor %}
+{% if selected_audit.observed is not none %}
+<h2>Checks on the saved snapshot</h2>
+<form class="seo-scope" method="post" action="/runs/{{ selected_audit.id }}/checks">
+{{ csrf() }}<label>Snapshot check <select name="check">{% for label, key in snapshot_checks %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<button class="secondary">Run check</button></form>
+{% endif %}
+{% endif %}
+{% if report_tab == 'progress' %}
+<h2>Audit progress</h2>
+{% if timeline %}
+<form class="seo-scope" action="{{ seo_url(report) }}" method="get">
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="tab" value="progress">
+<input type="hidden" name="audit" value="{{ selected_audit.id }}">
+<label>Issue <select name="rule" class="seo-picker"><option value="">All affected URLs</option>
+{% for rule in progress_rules %}<option value="{{ rule }}"{% if rule==progress_rule %} selected{% endif %}>{{ finding_labels.get(rule, rule) }}</option>{% endfor %}
+</select></label><button class="secondary">Show progress</button></form>
+<p>The latest matching runs are shown, up to 12. Counts describe each run’s sample. Use the comparison to determine which pages could be checked in both runs.</p>
+<div class="table"><table aria-label="Audit progress"><thead><tr><th>Run</th><th>Status</th><th>URLs observed</th><th>Unassessed</th><th>Affected URLs</th></tr></thead><tbody>
+{% for point in timeline %}<tr><td><a href="{{ seo_url(report, project=project, audit=point.id) }}">{{ run_date(point.started) }}</a></td>
+<td>{{ point.status|replace('_',' ') }}</td><td>{{ display_count(point.observed) }}</td><td>{{ display_count(point.unassessed) }}</td>
+<td>{% if point.value is not none %}<meter min="0" max="{{ progress_peak }}" value="{{ point.value }}" aria-label="Affected URLs"></meter> {% endif %}
+{% if progress_rule %}{{ affected_link(point.id, progress_rule, point.value) }}{% else %}{{ display_count(point.value) }}{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% if compare_href %}<p><a class="button primary" href="{{ compare_href }}">Compare the two latest measured runs</a></p>{% endif %}
+{% else %}<p>This run has no saved target to match across audits.</p>{% endif %}
+{% endif %}
+{% endif %}
+
+{% if report == 'dashboard' %}
+<h2>Project sources</h2>
+<div class="grid seo-kpis">
+<article><a href="{{ seo_url('keyword-overview', project=project) }}">Search observation bundles</a><strong>{{ datasets|length if datasets else '—' }}</strong></article>
+<article><a href="{{ seo_url('organic-traffic-insights', project=project) }}">Search Console clicks</a>
+<strong>{{ gsc.clicks if gsc and gsc.rows else '—' }}</strong>{% if gsc %}<small>{{ gsc.source.period }}{% if gsc.source.observed and gsc.source.observed != gsc.source.period %} – {{ gsc.source.observed }}{% endif %}</small>{% endif %}</article>
+<article><a href="{{ seo_url('organic-traffic-insights', project=project) }}">GA4 sessions</a>
+<strong>{{ ga4.sessions if ga4 and ga4.rows else '—' }}</strong>{% if ga4 %}<small>{{ ga4.source.period }}{% if ga4.source.observed and ga4.source.observed != ga4.source.period %} – {{ ga4.source.observed }}{% endif %}</small>{% endif %}</article>
+</div>
+<p><a href="{{ seo_url('site-audit', project=project) }}">Site Audit workspace</a></p>
+{% endif %}
+
+{% if report_tab == 'results' %}
+<h2>Recent audit runs</h2>
+{% if audits %}<div class="table"><table><thead><tr><th>Run</th><th>Started</th><th>Status</th></tr></thead>
+<tbody>{% for run in audits %}<tr><td><a href="{{ seo_url('site-audit', project=project, audit=run.id) }}">{{ run.target or 'Open audit' }}</a></td><td>{{ run_date(run.started) }}</td><td>{{ run.status|replace('_',' ') }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No saved audits for this project.</p>{% endif %}
+{% endif %}

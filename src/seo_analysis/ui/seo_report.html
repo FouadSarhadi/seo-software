@@ -15,20 +15,10 @@
 <div><p class="crumbs">SEO workspace{% if project %} / <bdi>{{ project }}</bdi>{% endif %}</p><h1>{{ title }}</h1></div>
 {% if report in ('dashboard','site-audit') and project %}<a class="button primary" href="/audit/new?project={{ project|urlencode }}">Start audit</a>{% endif %}
 </div>
-{% if report == 'dashboard' %}
-<div class="grid seo-kpis">
-<article><a href="{{ seo_url('site-audit', project=project) }}">Recent site audits</a><strong>{{ audits|length if audits else '—' }}</strong></article>
-<article><a href="{{ seo_url('keyword-overview', project=project) }}">Search observation bundles</a><strong>{{ datasets|length if datasets else '—' }}</strong></article>
-</div>
-{% endif %}
-{% if report in ('dashboard','site-audit') %}
-<h2>Recent audit runs</h2>
-{% if audits %}<div class="table"><table><thead><tr><th>Run</th><th>Started</th><th>Status</th></tr></thead>
-<tbody>{% for run in audits %}<tr><td><a href="/runs/{{ run.id }}?tab=overview">{{ run.target or 'Open audit' }}</a></td><td>{{ run.started }}</td><td>{{ run.status }}</td></tr>{% endfor %}</tbody></table></div>
-{% else %}<p>No saved audits for this project.</p>{% endif %}
-{% endif %}
-{% if existing %}<p><a class="button primary" href="{{ existing }}">Open existing workbench</a></p>{% endif %}
-{% if report not in ('dashboard','site-audit') and not is_serp %}
+{% if report in ('dashboard','site-audit') %}{% include 'audit_workspace.html' %}{% endif %}
+{% if report == 'organic-traffic-insights' %}{% include 'traffic_insights.html' %}{% endif %}
+{% if existing and report != 'organic-traffic-insights' %}<p><a class="button primary" href="{{ existing }}">Open existing workbench</a></p>{% endif %}
+{% if report not in ('dashboard','site-audit','organic-traffic-insights') and not is_serp %}
 <section><h2 style="margin-top:0">Report setup</h2><p>The {{ title }} report reader is scheduled for a later phase.</p>
 {% if not existing %}<a href="{{ seo_url('keyword-overview', project=project) }}">Inspect imported search observations</a>{% endif %}</section>
 {% endif %}

@@ -31,3 +31,5 @@ The first command checks screen assignment, navigation, control and metric contr
 [inventory.js](inventory.js) is the structured baseline; [reader.js](reader.js) renders it locally. Change the inventory and its scope notes together when new evidence changes a denominator. DS runtime operations are described in the [existing tool catalogue](../TOOL_CATALOGUE.md). The shared application shell and provider-free UI acceptance tests belong to Phase 2.
 
 [Phase 2 shared workspace and observation bundle format](PHASE_2.md)
+
+[Phase 3 Site Audit, Dashboard and Organic Traffic Insights](PHASE_3.md)
