@@ -1,5 +1,7 @@
 # SEO Analysis Software
 
+[SEO workspace · Phase 1 screen atlas and interaction contracts](docs/seo-workspace/README.md)
+
 A local SEO workbench. Enter a website URL to crawl its pages and flag issues such as missing titles, broken links to checked pages, and similar content across pages. The app shows which pages it reached, links findings to the pages it checked, and saves reports you can download or revisit in **History**.
 
 You can also compare saved audits, turn Search Console and GA4 exports into an Excel report, or check a local site build before publishing. A basic audit needs access to the site, with no API keys or accounts.

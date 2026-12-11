@@ -1,0 +1,31 @@
+# SEO workspace · Phase 1
+
+Open [the screen atlas](index.html) in a browser. It runs from the checkout without a server, account, external API or network connection. The sidebar navigates the specification; the shaded layouts are annotated wireframes. Start with [Dashboard](index.html#screen-40), [Site Audit](index.html#screen-42) and [Keyword Overview](index.html#screen-22). The report tabs in the atlas represent captured states; compare the “Layout and local tabs” field and observed controls before turning those tabs into production navigation.
+
+## What is frozen
+
+The baseline is the December 2026 archive of 42 primary HTML pages from the SEO toolkit and DS commit `affd6f1689558bda58919bf13a9eb338fc3060be`. The atlas assigns each file to one of 24 report families. The additional sidebar entries are Projects, Organic Rankings 2.0, SEOquake, Organic Traffic Insights and Link Building. The Projects entry is distinct from Dashboard. “Link Building” can be a group heading or an outreach destination. Keep these identities distinct when implementing routes.
+
+The source pages contain three sidebar variants. Variant 1 is the default DS reference because it is the most frequently captured and includes every destination in the observed union. The variant chooser lets a reviewer inspect the other arrangements. Preserve the selected project for project/campaign tools and the selected target and effective market for ad hoc tools.
+
+The atlas includes screen zones, example metrics on the three primary layouts, the captured table headings and a normalized list of named controls per screen. Some report bodies contain duplicate widget headings. Collapsed/gated states, unnamed icons and unobserved outcomes need a separate visual or manual witness. Repeated row actions and dynamic topic controls are grouped. The [coverage view](index.html#baseline) shows the denominators and uncertainty. A wireframe or proposed binding does not count as implemented product parity.
+
+## Use the contracts
+
+1. Choose the report and capture state. Read its evidence grade, analyst task, data requirements and acceptance example. The file reference is relative to the original archive; hashes allow later reconciliation without distributing the archived pages.
+2. Read the proposed DS handoff and its owning code. The [action and metric contracts](index.html#contracts) specify triggers, IDs, results, return context and failure behavior. Named controls are mapped to candidate operations; unresolved controls explicitly require observation.
+3. Walk [three analyst journeys](index.html#journeys). A transition opens the contract, the originating report or the destination. Job failures, market fallback and a capped crawl must remain distinguishable from a measured zero.
+4. Before awarding UI or functional parity, compare the actual DS implementation to each applicable reference at a recorded viewport, zoom and scope. Repeat on a second dataset and verify exports. Keep coverage and proprietary-score equivalence separate.
+
+## Validation
+
+From the repository root:
+
+```console
+python docs/seo-workspace/verify.py
+python docs/seo-workspace/verify.py --archive "C:/path/to/semrush"
+```
+
+The first command checks screen assignment, navigation, control and metric contracts, DS module paths, layouts and journey continuity. The optional archive run verifies the independent primary-file list, SHA-256 for each source and the six observed parameters of the Backlinks Best preset. No live queries are issued.
+
+[inventory.js](inventory.js) is the structured baseline; [reader.js](reader.js) renders it locally. Change the inventory and its scope notes together when new evidence changes a denominator. DS runtime operations are described in the [existing tool catalogue](../TOOL_CATALOGUE.md). The shared application shell and provider-free UI acceptance tests belong to Phase 2.
