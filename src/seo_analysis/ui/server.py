@@ -52,6 +52,7 @@ from seo_analysis.research.questions import (
 from seo_analysis.research.sources import FeedInput, redact_url
 from seo_analysis.storage.history import History, workspace_access_error
 from seo_analysis.storage.removal import RemovalConflict, pending_removals, remove_saved_data, retry_removals
+from seo_analysis.ui.seo_reports import register_reports
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
 from seo_analysis.ui.audit_read import load_audit, query_pages
 from seo_analysis.web.crawl import CrawlConfig
@@ -1902,4 +1903,5 @@ def create_app(workspace, port=8765):
         if not back.startswith(prefix):
             back = prefix
         return render("evidence", rid=rid, observation=read_observation(data, row), back=back)
+    register_reports(app, history, render, verify_token, detail, artifact_path)
     return app

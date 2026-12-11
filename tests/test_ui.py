@@ -343,7 +343,7 @@ def test_ui_overview_and_task_navigation_guide_a_first_session(tmp_path):
         assert home.select_one('form[action="/projects"]')
         assert home.select_one('a[href="/audit/new"]')
         tasks = {link.get_text(strip=True): link["href"] for link in home.select("nav.tasks a")}
-        assert tasks == {"Overview": "/", "Website audit": "/audit/new",
+        assert tasks == {"Overview": "/", "SEO workspace": "/seo", "Website audit": "/audit/new",
                          "Keyword and competitor research": "/tools/research",
                          "Search and traffic": "/tools/search-traffic", "Site QA": "/tools/site-qa",
                          "History": "/history", "Review queue": "/review-queue", "Content brief": "/brief",

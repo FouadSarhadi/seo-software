@@ -29,3 +29,5 @@ python docs/seo-workspace/verify.py --archive "C:/path/to/semrush"
 The first command checks screen assignment, navigation, control and metric contracts, DS module paths, layouts and journey continuity. The optional archive run verifies the independent primary-file list, SHA-256 for each source and the six observed parameters of the Backlinks Best preset. No live queries are issued.
 
 [inventory.js](inventory.js) is the structured baseline; [reader.js](reader.js) renders it locally. Change the inventory and its scope notes together when new evidence changes a denominator. DS runtime operations are described in the [existing tool catalogue](../TOOL_CATALOGUE.md). The shared application shell and provider-free UI acceptance tests belong to Phase 2.
+
+[Phase 2 shared workspace and observation bundle format](PHASE_2.md)

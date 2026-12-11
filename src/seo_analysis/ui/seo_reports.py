@@ -1,0 +1,196 @@
+"""Shared SEO report navigation, import and filtered read models."""
+from collections import Counter
+import csv
+from dataclasses import asdict
+from hashlib import sha256
+from io import StringIO
+import json
+from typing import Literal
+from urllib.parse import urlencode
+
+from fastapi import HTTPException, Request
+from fastapi.responses import RedirectResponse, Response
+from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+
+from seo_analysis.app.runner import ToolResult, timestamp
+from seo_analysis.core.artifacts import write_json
+from seo_analysis.core.tools import AUDIT
+from seo_analysis.reporting.report import csv_safe
+from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
+from seo_analysis.ui.uploads import export_form
+
+MENU = (
+    ("Workspace", ("Projects", "Dashboard")),
+    ("Site performance", ("Site Audit", "Position Tracking")),
+    ("Competitive analysis", ("Domain Overview", "Organic Rankings", "Organic Rankings 2.0",
+                              "Top Pages", "Compare Domains", "Keyword Gap", "Backlink Gap")),
+    ("Keyword research", ("Keyword Overview", "Keyword Magic Tool", "Keyword Magic Tool 2.0",
+                          "Keyword Strategy Builder", "Saved Keywords")),
+    ("Content ideas", ("SEO Writing Assistant", "Topic Research", "SEO Content Template")),
+    ("Off-page optimization", ("Sources Overview", "Backlinks", "Referring Domains", "Backlink Audit")),
+    ("Extras", ("Sensor", "SEOquake", "Semrush Rank")),
+    ("Other", ("On Page SEO Checker", "Organic Traffic Insights", "Link Building")),
+)
+NAV = tuple((section, tuple((label.lower().replace(" ", "-").replace(".", "-"), label)
+                           for label in labels)) for section, labels in MENU)
+LABELS = dict(item for _, items in NAV for item in items)
+EXISTING = {"projects": "/projects", "organic-traffic-insights": "/tools/search-traffic",
+            "seo-content-template": "/brief", "topic-research": "/tools/research"}
+SERP_REPORTS = {"keyword-overview", "position-tracking"}
+PAGE_SIZE = 25
+
+
+def save_bundle(history, project, bundle):
+    identity = json.dumps([project, bundle.collector, bundle.source_run_id], ensure_ascii=False)
+    run_id = sha256(identity.encode()).hexdigest()[:32]
+    root = history.workspace.runs_dir
+    directory = root / run_id
+    artifact = directory / BUNDLE_FILE
+    with history.run_storage_lock():
+        history.check_reset_complete()
+        history.selection(project, None)
+        if root.is_symlink() or root.is_junction() or directory.is_symlink() or directory.is_junction():
+            raise ValueError("The bundle storage folder cannot be a link.")
+        directory.mkdir(parents=True, exist_ok=True)
+        manifest = directory / "run.json"
+        if manifest.is_symlink() or artifact.is_symlink():
+            raise ValueError("Saved import files cannot be links.")
+        if manifest.is_file():
+            previous = json.loads(manifest.read_text(encoding="utf-8"))
+            if (previous.get("tool_id") != BUNDLE_TOOL or previous.get("project") != project
+                    or previous.get("parameters", {}).get("identity") != identity):
+                raise ValueError("Import identity conflicts with a saved run.")
+        data = bundle.model_dump(mode="json")
+        if artifact.is_file() and json.loads(artifact.read_text(encoding="utf-8")) != data:
+            raise ValueError("This source run was already imported with different content.")
+        if not artifact.is_file():
+            write_json(artifact, data)
+        if not manifest.is_file():
+            outcome = ToolResult(run_id, BUNDLE_TOOL, str(directory),
+                                 {"identity": identity, "collector": bundle.collector, "target": bundle.target},
+                                 project, None, finished_at=timestamp(), status="succeeded",
+                                 counts={"captures": len(bundle.captures)}, artifacts=[BUNDLE_FILE])
+            write_json(manifest, asdict(outcome))
+        history.index(directory)
+    return run_id
+
+
+def report_url(report, **params):
+    values = {key: value for key, value in params.items() if value not in (None, "")}
+    return "/seo/" + report + ("?" + urlencode(values) if values else "")
+
+
+def read_results(bundle, capture_id, kind, needle, sort, page, evidence_id):
+    capture = next((c for c in bundle.captures if c.id == capture_id), None)
+    if capture is None:
+        raise HTTPException(404, "Unknown observation.")
+    rows = [row for row in capture.results if (kind == "all" or row.kind == kind)
+            and any(needle.casefold() in value.casefold() for value in (row.url, row.title))]
+    if sort == "url":
+        rows.sort(key=lambda row: (row.url.casefold(), row.rank, row.id))
+    else:
+        rows.sort(key=lambda row: (row.rank, row.kind, row.id), reverse=sort == "rank-desc")
+    evidence = next((row for row in rows if row.id == evidence_id), None)
+    if evidence_id and evidence is None:
+        raise HTTPException(404, "This result is outside the selected view.")
+    pages = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
+    return capture, rows, min(max(1, page), pages), pages, evidence
+
+
+def export_results(bundle, capture, rows):
+    out = StringIO(newline="")
+    writer = csv.writer(out)
+    writer.writerow(("Result ID", "Type", "Rank", "URL", "Title", "Query", "Engine", "Language", "Device",
+                     "Requested market", "Effective market", "Observed at", "State", "Depth", "Collector",
+                     "Source run", "Capture ID", "Evidence"))
+    for row in rows:
+        writer.writerow(csv_safe(value) for value in
+                        (row.id, row.kind, row.rank, row.url, row.title, capture.query, capture.engine,
+                         capture.language, capture.device, capture.requested_market, capture.effective_market,
+                         capture.observed_at.isoformat(), capture.status, capture.depth, bundle.collector,
+                         bundle.source_run_id, capture.id, row.evidence))
+    return Response("\ufeff" + out.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="seo-results.csv"'})
+
+
+def register_reports(app, history, render, verify_token, detail, artifact_path):
+    @app.get("/seo")
+    @app.get("/seo/{report}")
+    def seo_report(report: str = "dashboard", project: str = "", dataset: str = "", capture: str = "",
+                   kind: Literal["all", "organic", "feature", "paid"] = "all", q: str = "",
+                   sort: Literal["rank", "rank-desc", "url"] = "rank", page: int = 1, evidence: str = "",
+                   tab: Literal["results", "coverage"] = "results", download: bool = False):
+        if report not in LABELS:
+            raise HTTPException(404, "Unknown SEO report.")
+        projects = history.projects()
+        selected = next((p for p in projects if p["name"] == project), None)
+        if project and selected is None:
+            raise HTTPException(404, "Unknown project.")
+        if not project and projects:
+            selected = projects[0]
+            project = selected["name"]
+        runs = history.list_runs(project=project, archived=False) if project else []
+        datasets = [r for r in runs if r["tool"] == BUNDLE_TOOL and r["status"] == "succeeded"]
+        audits = [r for r in runs if r["tool"] == AUDIT.id][:10]
+        existing = EXISTING.get(report)
+        if existing:
+            existing += "?" + urlencode({"project": project}) if project else ""
+        context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
+                       seo_url=report_url, audits=audits, datasets=datasets, existing=existing,
+                       project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
+        if report not in SERP_REPORTS:
+            if download:
+                raise HTTPException(404)
+            return render("seo_report", **context)
+        if dataset and not any(r["id"] == dataset for r in datasets):
+            raise HTTPException(404, "Dataset unavailable for this project.")
+        if not datasets:
+            if download or capture or evidence:
+                raise HTTPException(404)
+            return render("seo_report", **context)
+        dataset = dataset or datasets[0]["id"]
+        try:
+            bundle = ObservationBundle.model_validate_json(artifact_path(detail(dataset), BUNDLE_FILE).read_bytes())
+        except ValidationError:
+            raise HTTPException(409, "The saved observation bundle is invalid.") from None
+        capture = capture or bundle.captures[0].id
+        q = q.strip()[:256]
+        observation, rows, page, pages, item = read_results(bundle, capture, kind, q, sort, page, evidence)
+        if download:
+            if observation.status in {"failed", "unsupported"}:
+                raise HTTPException(404, "No measured results to export.")
+            return export_results(bundle, observation, rows)
+        state = dict(project=project, dataset=dataset, capture=capture, kind=kind, q=q, sort=sort,
+                     page=page, tab=tab)
+        def href(**changes):
+            return report_url(report, **(state | changes))
+        buckets = Counter((row.rank - 1) // 10 for row in rows if row.kind == "organic")
+        bars = [(f"{b * 10 + 1}–{min((b + 1) * 10, observation.depth)}", n) for b, n in sorted(buckets.items())]
+        context.update(bundle=bundle, dataset=dataset, observation=observation, kind=kind, q=q, sort=sort,
+                       results=rows[(page - 1) * PAGE_SIZE:page * PAGE_SIZE], matched=len(rows), page=page,
+                       total_pages=pages, href=href, item=item, bars=bars)
+        return render("seo_report", **context)
+
+    @app.post("/seo/import")
+    async def import_observations(request: Request):
+        async with export_form(request) as fields:
+            verify_token(fields.get("token"))
+            project = fields.get("project")
+            upload = fields.get("file")
+            if not isinstance(project, str) or not isinstance(upload, UploadFile):
+                raise HTTPException(400, "Choose a project and a JSON observation bundle.")
+            raw = await upload.read(5_000_001)
+            if len(raw) > 5_000_000:
+                raise HTTPException(413, "Observation bundle exceeds 5 MB.")
+            try:
+                bundle = ObservationBundle.model_validate_json(raw)
+                run_id = await run_in_threadpool(save_bundle, history, project, bundle)
+            except ValidationError as exc:
+                first = exc.errors(include_input=False)[0]
+                path = ".".join(map(str, first["loc"])) or "bundle"
+                raise HTTPException(400, f"{path}: {first['msg']}") from None
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from None
+        return RedirectResponse(report_url("keyword-overview", project=project, dataset=run_id), 303)
