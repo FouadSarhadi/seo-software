@@ -29,7 +29,7 @@ def verify(directory, archive=None):
     family_ids = unique((f["id"] for f in families), "report family")
     action_ids = unique((a["id"] for a in actions), "action contract")
     screen_ids = unique((s["id"] for s in screens), "capture ID")
-    require(screen_ids == set(range(1, 43)), "Expected the frozen 42 capture states")
+    require(screen_ids == set(range(1, 44)), "Expected the 42 baseline captures and Projects")
     unique((s["capture"] for s in screens), "capture path")
     assigned = unique((i for f in families for i in f["screens"]), "screen assignment")
     require(assigned == screen_ids, "Every capture must have exactly one report family")
@@ -85,7 +85,7 @@ def verify(directory, archive=None):
     print(f"{len(controls)} per-state control labels; {controls.count('inspect-control')} need further binding evidence")
     print(f"{len(actions)} action contracts; {sum(len(j['steps']) for j in data['journeys'])} connected journey steps")
     if archive:
-        print("Archive membership, 42 SHA-256 digests and six Best filter parameters verified.")
+        print("Archive membership, 43 SHA-256 digests and six Best filter parameters verified.")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
 # SEO workspace · Phase 1
 
-Open [the screen atlas](index.html) in a browser. It runs from the checkout without a server, account, external API or network connection. The sidebar navigates the specification; the shaded layouts are annotated wireframes. Start with [Dashboard](index.html#screen-40), [Site Audit](index.html#screen-42) and [Keyword Overview](index.html#screen-22). The report tabs in the atlas represent captured states; compare the “Layout and local tabs” field and observed controls before turning those tabs into production navigation.
+Open [the screen atlas](index.html) in a browser. It runs from the checkout without a server, account, external API or network connection. The sidebar navigates the specification; the shaded layouts are annotated wireframes. Start with [Projects](index.html#screen-43), [Dashboard](index.html#screen-40), [Site Audit](index.html#screen-42) and [Keyword Overview](index.html#screen-22). The report tabs in the atlas represent captured states; compare the “Layout and local tabs” field and observed controls before turning those tabs into production navigation.
 
 ## What is frozen
 
-The baseline is the December 2026 archive of 42 primary HTML pages from the SEO toolkit and DS commit `affd6f1689558bda58919bf13a9eb338fc3060be`. The atlas assigns each file to one of 24 report families. The additional sidebar entries are Projects, Organic Rankings 2.0, SEOquake, Organic Traffic Insights and Link Building. The Projects entry is distinct from Dashboard. “Link Building” can be a group heading or an outreach destination. Keep these identities distinct when implementing routes.
+The baseline is the December 2026 archive of 43 primary HTML pages from the SEO toolkit and DS commit `affd6f1689558bda58919bf13a9eb338fc3060be`. The atlas assigns each file to one of 25 captured report families. The additional sidebar entries are Organic Rankings 2.0, SEOquake, Organic Traffic Insights and Link Building. The Projects entry is distinct from Dashboard. “Link Building” can be a group heading or an outreach destination. Keep these identities distinct when implementing routes.
 
 The source pages contain three sidebar variants. Variant 1 is the default DS reference because it is the most frequently captured and includes every destination in the observed union. The variant chooser lets a reviewer inspect the other arrangements. Preserve the selected project for project/campaign tools and the selected target and effective market for ad hoc tools.
 

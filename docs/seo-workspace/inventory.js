@@ -655,7 +655,7 @@ const SEO_INVENTORY = {
       "sources": [
         "src/seo_analysis/storage/history.py"
       ],
-      "screens": [],
+      "screens": [43],
       "manuals": [],
       "actions": [
         "open-workspace",
@@ -5429,6 +5429,54 @@ const SEO_INVENTORY = {
         "Project chooser and create action",
         "Last audit, pages and health columns",
         "Project row with unavailable data; DS run explorer proposed"
+      ]
+    },
+    {
+      "id": 43,
+      "title": "Projects",
+      "capture": "seo/projects/Semrush Projects_ Take control of your data.html",
+      "sha256": "ba916ff42477471dacbd0cbe1404b37a0e39be6dd667592b19e90a55016560c4",
+      "grade": "Observed portfolio with mixed source states",
+      "witness": "Create Project, Connect GSC and Site Health Reload visible together",
+      "job": "Choose a site, check data freshness and open its Dashboard.",
+      "data": "Project identity and domain, independent dated metrics, connection and refresh states.",
+      "test": "Create a second project and switch between sites. A missing connection or failed health check must not erase other metrics or appear as zero. Keep estimates separate from GSC clicks.",
+      "columns": [],
+      "controls": [
+        [
+          "Create Project",
+          "project"
+        ],
+        [
+          "Share",
+          "inspect-control"
+        ],
+        [
+          "Connect GSC",
+          "access"
+        ],
+        [
+          "Reload",
+          "refresh"
+        ],
+        [
+          "Close notification",
+          "local-ui"
+        ],
+        [
+          "Close recommendation card",
+          "local-ui"
+        ],
+        [
+          "Scroll right",
+          "local-ui"
+        ]
+      ],
+      "navVariant": 1,
+      "zones": [
+        "Recommendation strip above Projects, Share and Create Project",
+        "Google connection prompt with Organic Traffic and Clicks (GSC)",
+        "Project cards with domain, AI visibility, mentions, Site Health, visibility, organic traffic, organic keywords, backlinks, changes and freshness"
       ]
     }
   ],
