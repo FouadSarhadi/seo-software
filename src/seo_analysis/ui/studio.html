@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ title }} | SEO Studio</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#162941;--blue:#1659bc;--line:#d8e0eb;--display:"Bahnschrift","Segoe UI",sans-serif}
+body{margin:0;background:#f3f6fb;color:var(--ink);font:14px/1.5 "Segoe UI",Tahoma,sans-serif}
+a{color:var(--blue);text-underline-offset:3px}
+header,.page-head,.links,.tabs,form.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.page-head{justify-content:space-between}
+header{background:#112843;color:white;padding:12px 24px}
+header a{color:white;text-decoration:none;font:600 20px var(--display)}
+header a span{color:#62e3cf}
+.layout{display:grid;grid-template-columns:238px minmax(0,1fr)}
+aside{background:white;border-right:1px solid var(--line);padding:10px 12px 32px;position:sticky;top:0;max-height:100vh;overflow:auto}
+aside strong,.crumbs{color:#576d86;font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+aside strong,aside a{display:block;padding:5px 10px}
+aside strong{margin-top:12px}
+aside a{text-decoration:none;color:var(--ink);border-radius:5px}
+aside a:hover,aside a[aria-current]{background:#e6efff;color:#134fa9}
+aside a[aria-current]{box-shadow:inset 3px 0 var(--blue);font-weight:650}
+main{min-width:0;padding:24px clamp(14px,3vw,54px);overflow-wrap:anywhere}
+h1,h2,h3{font-family:var(--display);line-height:1.2;margin:0 0 14px}
+h1{font-size:30px}h2{font-size:19px}h3{font-size:16px}
+section,details,.table{background:white;border:1px solid var(--line);padding:18px;margin:16px 0;border-radius:9px}
+summary{cursor:pointer;font-weight:650}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+main .seo-kpis article{background:white;border-color:#15887b}
+.table,.tabs{overflow:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f3f6fb;font-size:13px}
+input,select,textarea,button,.button{border:1px solid #afbed1;padding:8px 12px;border-radius:6px;max-width:100%;font:inherit;background:white;color:var(--ink)}
+button,.button{display:inline-block;text-decoration:none;background:var(--blue);border-color:transparent;color:white;font-weight:600;cursor:pointer}
+button:hover,.button:hover{filter:brightness(.92)}
+.switch select{max-width:min(50vw,320px)}
+.tabs{border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs a{padding:10px;text-decoration:none}
+.tabs [aria-current]{border-bottom:3px solid var(--blue);font-weight:650}
+.create{display:flex;align-items:end;gap:16px;flex-wrap:wrap}
+.create label{flex:1 1 220px;min-width:0}
+.create input{display:block;margin-top:5px;width:100%}
+[role=alert]{color:#a22416}
+aside a[aria-current]{scroll-margin:60px}
+@media(max-width:760px){.layout{display:block}aside{position:static;max-height:220px;border-bottom:1px solid var(--line);padding:4px 12px}
+header{padding:12px}.switch{max-width:100%}main{padding:14px}section,.table{padding:10px}}
+</style></head><body>
+{% macro csrf() %}<input type="hidden" name="token" value="{{ token }}">{% endmacro %}
+<header><a href="{{ seo_url('dashboard',project=project) if project else '/' }}"><span>&#9701;</span> SEO Studio</a>
+{% if nav_projects %}<form class="switch" action="{{ seo_url(report) }}">
+<label for="project">Project</label><select id="project" name="project">{% for p in nav_projects %}
+<option value="{{ p.name }}"{% if p.name==project %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+<button>Switch</button></form>{% endif %}</header>
+<div class="layout"><aside><nav aria-label="SEO">
+{% for section,items in seo_nav %}<div><strong>{{ section }}</strong>
+{% for slug,label in items %}<a href="{{ seo_url(slug,project=project) }}"{% if slug==report %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</div>{% endfor %}</nav></aside>
+<main>
+{% if report=='projects' %}
+<p class="crumbs">SEO / Workspace</p><h1>Projects</h1>
+<section><h2>Create a project</h2>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+<form class="create" action="/seo/projects" method="post">{{ csrf() }}
+<label>Project name<input name="name" required maxlength="120" value="{{ name }}" dir="auto"></label>
+<label>Website (optional)<input type="url" name="website" maxlength="2048" placeholder="https://example.com" value="{{ website }}"></label>
+<button>Create project</button></form></section>
+{% if portfolio %}<div class="table"><table><thead><tr><th>Project</th><th>Targets</th><th>Reports</th></tr></thead><tbody>
+{% for key,targets in portfolio %}<tr><td><bdi>{{ key }}</bdi></td><td>{% for target in targets %}<div>{{ target.url }}</div>{% else %}&mdash;{% endfor %}</td>
+<td><div class="links">{% for slug,label in [('dashboard','Dashboard'),('site-audit','Site Audit'),('keyword-overview','Keyword Overview')] %}
+<a href="{{ seo_url(slug,project=key) }}">{{ label }}</a>{% endfor %}</div></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>Create your first project to run a site audit or import search results.</p>{% endif %}
+{% else %}{% include "seo_report.html" %}{% endif %}
+</main></div></body></html>

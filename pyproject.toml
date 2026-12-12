@@ -32,6 +32,7 @@ wordpress = ["keyring>=25,<26"]
 browser = ["playwright>=1.48,<2"]
 
 [project.scripts]
+seo-studio = "seo_analysis.ui.studio:main"
 seo-analysis = "seo_analysis.cli:main"
 
 [dependency-groups]

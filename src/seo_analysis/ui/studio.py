@@ -1,0 +1,69 @@
+"""Atlas-led local product. The shared host supplies transitional tool endpoints."""
+from pathlib import Path
+import sqlite3
+
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+from platformdirs import PlatformDirs
+import uvicorn
+
+from seo_analysis.core.workspace import Workspace
+from seo_analysis.ui.seo_reports import NAV, register_reports, report_url
+from seo_analysis.ui.server import build_host
+
+PORT = 8766
+SECTIONS = ("Projects", "Site Performance", "Competitive Analysis", "Keyword Research",
+            "Content Ideas", "Off-Page Optimization", "Extras", "Other")
+SIDEBAR = tuple(zip(SECTIONS, (items for _, items in NAV), strict=True))
+
+
+def studio_workspace(root: Path | None = None):
+    root = root or PlatformDirs("SEOStudio", appauthor=False).user_data_path
+    return Workspace(root / "config.toml", root / "data", root / "exports")
+
+
+def install_studio(app, history, render_template, verify_token, detail, artifact_path, gsc_summary,
+                   ga4_summary, finding_labels, form):
+
+    @app.get("/")
+    def start(project: str = ""):
+        destination = "dashboard" if project or history.projects() else "projects"
+        return RedirectResponse(report_url(destination, project=project), 303)
+
+    @app.post("/seo/projects")
+    async def create_project(request: Request):
+        fields = await form(request)
+        name = fields.get("name", "").strip()
+        website = fields.get("website", "").strip()
+        try:
+            if len(name) > 120 or len(website) > 2048:
+                raise ValueError("Project name or website is too long.")
+            history.add_project(name, website=website)
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            message = "Project name already in use." if isinstance(exc, sqlite3.IntegrityError) else str(exc)
+            return render("seo_report", report="projects", title="Projects", project="",
+                          error=message, name=name, website=website, status_code=400)
+        return RedirectResponse(report_url("dashboard", project=name), 303)
+
+    def render(view, *, status_code=200, **fields):
+        if fields["report"] == "projects":
+            fields["portfolio"] = [(p["name"], history.targets(p["name"])) for p in history.projects()]
+        fields.update(seo_nav=SIDEBAR, seo_url=report_url,
+                      projects_url="/seo/projects", existing_label="Open supporting tool")
+        return render_template(view, template="studio.html", status_code=status_code, **fields)
+
+    register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary,
+                     ga4_summary, finding_labels, form)
+
+
+def create_studio(workspace=None, port=PORT):
+    return build_host(workspace or studio_workspace(), port, "/workbench", install_studio)
+
+
+def main():
+    print(f"Open http://127.0.0.1:{PORT}/")
+    uvicorn.run(create_studio(), host="127.0.0.1", port=PORT)
+
+
+if __name__ == "__main__":
+    main()

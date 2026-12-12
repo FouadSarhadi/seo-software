@@ -1,5 +1,15 @@
 # SEO Analysis Software
 
+## SEO Studio (SR)
+
+[Current roadmap and implementation status](docs/seo-workspace/roadmap.md)
+
+After installing the current checkout, run `seo-studio` and open http://127.0.0.1:8766/.
+From a source checkout with dependencies installed, use `python -m seo_analysis.ui.studio` with `src` on PYTHONPATH.
+Studio uses a separate local data directory. The existing desktop launcher still starts the legacy workbench.
+
+## Legacy workbench
+
 [SEO workspace · Phase 1 screen atlas and interaction contracts](docs/seo-workspace/README.md)
 
 A local SEO workbench. Enter a website URL to crawl its pages and flag issues such as missing titles, broken links to checked pages, and similar content across pages. The app shows which pages it reached, links findings to the pages it checked, and saves reports you can download or revisit in **History**.

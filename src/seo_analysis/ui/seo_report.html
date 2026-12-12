@@ -24,7 +24,7 @@
 {% if is_discovery %}{% include 'keyword_discovery.html' %}{% endif %}
 {% if is_saved_list %}{% include 'saved_keywords.html' %}{% endif %}
 {% if report == 'position-tracking' %}{% include 'tracking_campaign.html' %}{% endif %}
-{% if existing and report != 'organic-traffic-insights' %}<p><a class="button primary" href="{{ existing }}">Open existing workbench</a></p>{% endif %}
+{% if existing and report != 'organic-traffic-insights' %}<p><a class="button primary" href="{{ existing }}">{{ existing_label|default('Open existing workbench') }}</a></p>{% endif %}
 {% if report not in ('dashboard','site-audit','organic-traffic-insights') and not is_serp and not is_discovery and not is_saved_list %}
 <section><h2 style="margin-top:0">Report setup</h2><p>The {{ title }} report reader is scheduled for a later phase.</p>
 {% if not existing %}<a href="{{ seo_url('keyword-overview', project=project) }}">Inspect imported search observations</a>{% endif %}</section>
@@ -36,7 +36,7 @@
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
 <label for="seo-file">Observation bundle (JSON)</label><input id="seo-file" name="file" type="file" accept="application/json,.json" required>
 <button>Import</button></form></details>
-{% else %}<p><a href="/projects">Create a project</a> to import local observations.</p>{% endif %}
+{% else %}<p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to import local observations.</p>{% endif %}
 {% if datasets %}
 <form class="seo-scope" action="{{ seo_url(report) }}" method="get">
 <input type="hidden" name="project" value="{{ project }}">

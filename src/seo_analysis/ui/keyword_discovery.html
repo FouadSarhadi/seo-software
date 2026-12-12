@@ -1,5 +1,5 @@
 {% if not project %}
-<p><a href="/projects">Create a project</a> to use a keyword catalog.</p>
+<p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to use a keyword catalog.</p>
 {% else %}
 <p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>
 {% if catalogs %}

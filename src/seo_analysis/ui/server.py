@@ -212,6 +212,10 @@ def alignment_note(item: dict, crawl: dict) -> str:
 
 
 def create_app(workspace, port=8765):
+    return build_host(workspace, port, "/", register_reports)
+
+
+def build_host(workspace, port, workbench_path, install_reports):
     host = f"127.0.0.1:{port}"
     origin = "http://" + host
     token = token_urlsafe()
@@ -265,8 +269,8 @@ def create_app(workspace, port=8765):
         except (sqlite3.Error, OSError):
             return []
 
-    def render(view, *, status_code=200, **fields):
-        return HTMLResponse(templates.get_template("workbench.html").render(
+    def render(view, *, status_code=200, template="workbench.html", **fields):
+        return HTMLResponse(templates.get_template(template).render(
             view=view, token=token, nav_projects=nav_projects(), tool_labels=TOOL_LABELS, **fields),
             status_code=status_code)
 
@@ -316,7 +320,7 @@ def create_app(workspace, port=8765):
             raise HTTPException(404, "Page evidence unavailable")
         return json.loads(path.read_text(encoding="utf-8"))
 
-    @app.get("/")
+    @app.get(workbench_path)
     def home(project: str = ""):
         projects = history.projects()
         selected = next((item for item in projects if item["name"] == project), None)
@@ -1903,6 +1907,6 @@ def create_app(workspace, port=8765):
         if not back.startswith(prefix):
             back = prefix
         return render("evidence", rid=rid, observation=read_observation(data, row), back=back)
-    register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
+    install_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
                      FINDING_LABELS, form)
     return app

@@ -1,4 +1,4 @@
-{% if not project %}<p><a href="/projects">Create a project</a> to save keywords.</p>{% else %}
+{% if not project %}<p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to save keywords.</p>{% else %}
 {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
 <details{% if not keyword_lists %} open{% endif %}><summary>Create a keyword list</summary>
 <form class="seo-scope" method="post" action="/seo/keywords/create-list">
