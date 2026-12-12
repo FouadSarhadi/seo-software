@@ -1,40 +1,133 @@
 # SEO Studio | SR delivery roadmap
 
-This supersedes the sequencing and architecture in DS-implementation-plan.html. Keep that research, its metric definitions and supplier evaluations as evidence. DS remains the legacy product. SR at 749aabf records the end of the first four phases. All new product work belongs in Studio.
+Reviewed 12 December 2026 against SR `d32517c`. This is the active plan. Keep the DS implementation plan as research, DS as the legacy product, and SR as the new product. [Screen atlas](index.html) · [GSC and GA4 design, evidence and code changes](owned-search.md) · [Verification](#verification)
 
-## What decides a feature
+**The next release should let an analyst find a page losing Google clicks, understand the queries involved, check the page, take action and measure what happened.** It must also work with a crawl alone, GSC alone or imported observations. GA4 adds on-site outcomes. No paid supplier or Iran VPS is required for this release.
 
-Start with the [atlas](index.html), sidebar variant 1 and the applicable screen state. Record capture ID, zones, tab order, control, action contract, inputs, expected result, failure and return path before choosing a service. Treat alternative menus as evidence, not additional destinations. The archive contains 42 states across 24 families and 29 destinations. The 28 action contracts and nine journey steps are the workflow baseline. The 143 unresolved control labels among 900 need runtime or manual evidence before assigning behavior.
+## Baseline and product rules
 
-For each report keep separate counts for navigation, layout, confirmed interactions, verified calculations and available data. Aim for full coverage of observable behavior. A route, placeholder or link to an older tool earns no report completion credit. Compare screenshots at recorded widths, zoom and scope, run each journey with two datasets, and reconcile filtered exports against raw rows independently. Test empty, unavailable, partial, failed and measured zero separately.
+The verified archive has 42 states in 24 captured families. Five additional destinations have menu evidence only. An offline request to every Studio destination returned HTTP 200, but **20 of 29** rendered the explicit future-reader message. The remaining nine have some dedicated UI, including Projects. None earns full workflow credit from this test. The 900 control labels include 143 needing more evidence. These are counts of structural evidence, not distinct features.
 
-## Review of delivered work
-
-| Phase | Retain | Change |
+| Delivered | What survives | What must change |
 | --- | --- | --- |
-| 1 | Versioned inventory, hashes, verifier, journeys and action contracts | Treat DS handoffs as proposals. Link each implementation test to an observed state. |
-| 2 | Report URLs, validated bundles, checksums, evidence links and safe exports | Replace nested task navigation. Split report-specific queries from the shared HTTP dispatcher. |
-| 3 | Crawl runner, saved audits, evidence, comparisons, GSC and GA4 summary readers | Rebuild setup, job status, findings, page detail and traffic connections inside Studio. Keep query and landing-page grain explicit. |
-| 4 | Persian normalization, keyword catalogs, lists, tags and dated campaign observations | Add shared scope, drill-down return state and explicit coverage. Imported checks do not establish live tracking. |
+| 1 | Inventory, three menu variants, 28 contracts, nine journey transitions, hashes, metric definitions | Variant 1 drives default navigation. Record observed, documented, inferred or unresolved per interaction. Verify high-impact unknowns before specifying their effects. |
+| 2 | Report URLs, Pydantic imports, checksums, evidence links, CSV and workbook code | Split report dispatch, request state and query services. Replace the separate implementations of filtering and pagination with shared behavior. |
+| 3 | Crawl jobs, audit evidence, review history, comparison, Google clients | Rebuild summaries and connectors around source selection. Replace links to legacy setup, run and evidence pages in each delivered workflow. |
+| 4 | Persian normalization, catalog filters, lists, tags, campaign memberships and dated observations | Accept GSC terms with evidence and explicit tracking scope. Keep average positions out of actual rank history. Finish modes and campaign landscape. |
+| 4A | Studio launcher, isolated paths, Projects, sidebar and switcher | Keep the shell independent. Shared host still registers legacy routes. Only retire each dependency after its native replacement passes. |
 
-## Architecture and storage decisions
+## Delivery order and release gates
 
-Studio owns its launcher, root route, shell, project creation and portfolio. It currently uses the shared FastAPI host for local request checks, jobs, storage and auxiliary tools. The original launcher still renders the workbench. Its routes remain reachable in Studio during migration and use the Studio workspace. Avoid adding product features to workbench.html. Extract host services behind report-specific interfaces, then register only Studio routes in its process. Keep the CLI and collectors usable without UI dependencies.
+Stage numbers describe dependencies. Each stage ships a working path from input to decision, including drill-down, return and export where applicable. Later reports can populate earlier dashboard cards without delaying the earlier release.
 
-Keep SQLite for local project/target relationships, indexed run history, lists and campaigns. Keep immutable artifacts for raw evidence and versioned imports. Studio defaults to the SEOStudio user data folder with separate data and exports. No copying, deletion or compatibility migration of legacy test data. Existing schema initialization is shared for now. Before changing shared tables, split Studio migrations and test fresh initialization, interrupted imports and restart. Account credentials require a separate namespace review before live connectors.
+| Stage | Build and reuse | Required data and exit check |
+| --- | --- | --- |
+| 4B1 | Correct the shared traffic read path first. Deliver project setup, source selection and a GSC-only Dashboard trend and Pages table using saved imports. Extract the report context and table controls in that slice. | Stable IDs, source manifests, daily property baseline and separate page rows. Reproduce and close the [traffic findings](owned-search.md#offline-evidence). Two projects, property switch, missing days, reload and scoped CSV must agree. |
+| 4B2 | Native Connections and Organic Traffic Insights. Add read-only GSC first, then optional GA4. Follow a decline from chart to page to query, save selected queries and open a campaign. | Daily sync and backfill, pinned versions, comparable windows, explicit page matching. Run the owned-search journey below with GSC alone and both sources. Compare a small authorized sample to provider UI when connected. |
+| 4B3 | Complete the native audit journey. Build the Site Audit project list first, then setup, queue, status, cancel/retry, issues, themes, affected pages, dated evidence, review and comparison. Reuse crawl, checks, indexed URL inspection and performance services. | Two sites, mixed depths, redirects, canonical conflicts, interrupted and capped runs. A page outside the second crawl is unassessed. Preserve review identity and show crawl time next to Google observation date. |
+| 4B4 | Complete Keyword Overview, both Magic experiences, Saved Keywords and Position Tracking. Reuse catalogs, bundles and membership history. Add native import, bulk selection, local tabs, trend and dated SERP drill-down. | Exercise the keyword journey with Persian variants, two markets, duplicate submission, fallback and missing dates. A saved GSC term with no capture stays unmeasured. All 4B workflows must now stay in Studio. |
+| 5 | Domain Overview, Organic Rankings and its variants, Top Pages, Compare Domains and Keyword Gap. Reuse research/intelligence.py and observation bundles. Enable dashboard and keyword competitor links as readers become available. | Index comparable captures by corpus, date, engine, locale, device, measured depth and target rules. Reconcile intersections and distinct keywords by hand. Pass the competitor journey here. |
+| 6 | Backlink Analytics, Referring Domains, Backlink Gap, Backlink Audit and Link Building. Reuse crawl links, imports and review tasks. | Source and destination URLs, anchors, attributes, domain grouping, dated retrieval and provenance. Reconcile edge and domain counts separately. Owned outbound links do not establish a competitor inbound graph. Incomplete recrawls cannot prove loss. |
+| 7 | Strategy Builder, Topic Research, Content Template, Writing Assistant and On Page SEO Checker. Reuse clusters, question trees, brief sources, page checks, WordPress reader and tasks. | Trace a query cluster to a target page, editor version, recommendation, rerun and post-change comparison. Test Persian and English. Require explicit action for publishing. |
+| 8 | AI Sources Overview, Sensor, Domain Rank, SEOquake boundary and offline release rehearsal. Finish cross-report navigation, saved reports and scheduled local exports. | Separate answer/citation evidence from Google performance. Freeze panel and formulas before comparisons. Replay every supported contract with sources disconnected. Publish unresolved behavior and remove remaining workbench UI dependencies from Studio. |
+| 9 | Iran VPS collection and calibration last. Keep the same versioned handoff used by local fixtures. | Validate allowed sources, duplicate delivery, outages, locale, depth, freshness and fallback against dated manual samples before scheduling. Retain local replay. |
 
-Introduce stable project and target IDs before rename or multi-target comparisons. Current names are keys. Add indexed facts only when a report needs them. Each observation must identify source run and row, collection time, requested and effective market, engine, language, device and sample depth where applicable. Preserve original query and normalized key. Deduplicate within source and scope. Store derived measures with formula version and coverage. A partial sample cannot establish global absence.
+### Journey gates
 
-## Delivery order
+| Gate | Journey | Pass condition |
+| --- | --- | --- |
+| 4B2 | Additional owned-search journey | Select a finalized window and comparison, open losing pages, inspect a query trend, check GA4 context if present, save terms and transfer to a scoped campaign. Back restores the exact rows. Export identifies both periods, sources and any suppressed values. |
+| 4B3 | Atlas audit journey | Dashboard → Site Audit → affected URL → review → rerun. Inspect evidence and distinguish fixed, persistent, new and unassessed. |
+| 4B4 | Atlas keyword journey | Keyword → saved list → campaign → dated SERP. Preserve two organic positions for the same host and keep features separate. |
+| 5 | Atlas competitor journey | Domain → Keyword Gap → competing page. Use the same corpus and depth on both sides, preserve filters on return and disclose missing crawl evidence. |
 
-| Stage | Workflow and reuse | Data and architecture needed | Exit evidence |
+The previous plan required all three atlas journeys in 4B, although Domain Overview and Keyword Gap first ship in 5. Keep the full journey replay in 8. Do not block 4B on unavailable competitor data.
+
+## Interface specification
+
+Use atlas geometry and information order for each captured state. Keep the familiar report names, groups, local tabs, defaults and routes between reports. Use the product's own assets. Semrush is primary. Where the archive has gaps, use documented workflows and record the evidence grade. The [Semrush manual](https://www.semrush.com/knowledge-base/en/articles/18179588-organic-traffic-insights-manual) informs the landing-page drill-down, filters, tracking transfer and exports. [Ahrefs GSC reporting](https://help.ahrefs.com/en/articles/5311821-how-do-i-see-my-google-search-console-performance-in-ahrefs) informs period filters and opportunity exploration.
+
+1. **Entry.** Persistent toolkit navigation, collapsible groups, active item visible, recent projects and a domain, URL or keyword search with explicit mode. Ad hoc research accepts a target without creating a project. Ask for project context when saving, connecting or tracking. A project switch clears incompatible IDs. Never silently substitute the first project.
+2. **Scope.** Above the local tabs show target mode, market, device, dates and comparison as applicable. Separate project properties from research databases. An unavailable filter explains which source would enable it. Pin scope in the URL or an opaque saved-view ID. Do not put credentials or sensitive query strings into shareable links.
+3. **Overview.** Prioritize date, current value, delta, trend and drill-down. Every tile opens its own filtered evidence with the same date and source. Dashboard 40 uses separate owned traffic, audit, campaign, competitive, link and AI panels. Show a compact setup action for missing data. Never fill a competitive tile from GSC.
+4. **Investigation.** Reuse a trend chart, sortable and resizable table, column chooser, segments, visible filter chips, search, pagination, row expansion and evidence panel. Show selection count and distinguish page selection from all filtered rows. Stable sort includes a unique tie-break. CSV and XLSX use the exact pinned filter, order and columns. Expose units and methodology beside metrics.
+5. **Return.** Restore tab, filters, sorting, page, scroll, focused row and compatible selection after a drill-down. A refreshed dataset offers an explicit switch. Save views per project. Confirm transfers with counts for added, skipped and conflicting records.
+6. **Recovery and access.** Specify loading, first use, permission lost, empty, stale, partial, failed and unsupported states. Keep the last good snapshot visible with its timestamp. Keyboard focus, chart text equivalents, readable contrast, bidi isolation for Persian queries and LTR URLs, zoom and mobile table overflow are release checks.
+
+### Interaction gates
+
+The stage is the first place to exercise the shared contract. Repeat the check on each applicable report. For unresolved controls the gate requires an evidence log only.
+
+| Contract IDs | Stage | Acceptance example |
+| --- | --- | --- |
+| open-workspace,change-scope,project | 4B1 | Switch properties and navigate Back without leaking another project's selections. |
+| filter,paginate,select,columns,export | 4B1 | Sort tied rows, change columns, select across pages and compare the export to the independent filtered IDs. |
+| detail,access,preferences,local-ui | 4B1 | Open a metric, cancel a settings change and dismiss a panel without changing observations. An unavailable metric explains why. |
+| import,refresh,inspect-control | 4B1 | Repeat an import, interrupt a refresh and confirm the prior version and unresolved control log remain intact. |
+| copy,saved-list,transfer,campaign | 4B2 | Copy and save selected GSC queries. Choosing a destination cannot start collection. Repeating a transfer cannot duplicate membership. |
+| audit-open,affected-url,finding,rerun | 4B3 | Preserve the selected audit, evidence and review state through a second crawl. |
+| serp | 4B4 | Show dated organic slots separately from paid and feature placements. |
+| gap,competing-page | 5 | Return to the exact competitor set after inspecting a rival page. |
+| link-review | 6 | Keep one decision per prospect through repeated observations. |
+| editor | 7 | Recover the last saved revision and its evidence after closing the editor. |
+
+### Screen ownership
+
+Each atlas family has a primary acceptance stage. Use its captured columns, zones and control bindings from inventory.js alongside the following additions. A dash means no captured body. For those five, get a documented or manual witness before claiming visual parity.
+
+| Atlas family | Screens | Stage | Required behavior |
 | --- | --- | --- | --- |
-| 4A launched | Projects, Dashboard and first-level report navigation using shared readers | Fresh Studio workspace, separate render template, scoped project links | Installed app matches all variant 1 groups and labels, creates a target, reopens and imports a fixture |
-| 4B next | Finish the three atlas journeys starting with Dashboard 40, Site Audit 42 and Keyword Overview 22. Reuse runner, history, keyword store and traffic readers | Native setup, job progress, cancel/retry, evidence, project/target selection, market context and return URLs. Extract reusable host services. Replace transitional tool links | Complete each journey without entering the workbench. Check two projects, scope switches, capped runs, failed jobs, back navigation and exported rows |
-| 5 | Domain Overview, both Organic Rankings views, Top Pages, Compare Domains and Keyword Gap | Index verified observation bundles by scoped query, date, domain and URL. Define host/subdomain rules and common sample denominator | Hand-count intersections, missing ranks, duplicate URLs, page totals and changes on two dated samples. Reject mixed scopes |
-| 6 | Sources Overview, Backlinks, Referring Domains, Backlink Gap, Backlink Audit and Link Building | Reuse crawler and imports. Add source-target edges, anchor, attributes, retrieval status and dated snapshots | Reconcile page and domain totals, redirects, duplicates and gap sets. Never infer lost links from incomplete recrawls |
-| 7 | Strategy, Topic Research, Content Template, Writing Assistant and On Page SEO Checker | Reuse clusters, brief sources, checks and task history. Persist draft revisions, target pages and evidence | Trace Persian and English terms to briefs, edits and rechecks. Verify task state and exports across restarts |
-| 8 | Sensor, rank and extension-related workflows, final coverage review | Define repeatable panel, volatility formula and supported browser boundaries. Run offline fixture packs | Replay every supported contract. Publish per-screen gaps, screenshot comparisons and export checks. Keep unsupported proprietary metrics unavailable |
-| 9 last | Iran VPS collection and calibration | Versioned collector handoff, allowed sources, schedule, quotas, retries, market validation and dated raw captures | Compare matched live samples with manual observations. Test outages, localization fallback, stale results, duplicate delivery and offline replay before scheduling |
+| projects | - | 4B1 | Create, find, switch and manage projects, targets and source health. |
+| family0 | 40 | 4B1 | Dashboard trend and scoped card drill-down. Add each later card when its owning stage passes. |
+| family26 | - | 4B2 | Organic Traffic Insights page table, GSC query expansion, GA4 context, campaign transfer. |
+| family1 | 42 | 4B3 | Site Audit project table with last update, coverage, health methodology and issue links, then audit detail. |
+| family9 | 22,23 | 4B4 | Single and bulk lookup, regional coverage, features and SERP evidence. |
+| family10 | 17,18,19 | 4B4 | All, broad and exact match states with explicit grouping and exclusions. |
+| family11 | 20,21 | 4B4 | Bulk and topics states, selection across groups. |
+| family13 | 26 | 4B4 | Lists, tags, evidence, duplicate handling and transfer. |
+| family2 | 41 | 4B4 | Landscape by campaign, date, competitor and device. Distinguish missing checks and out-of-depth results. |
+| family3 | 3 | 5 | Domain, subdomain, prefix and exact URL modes with clear sample coverage. |
+| family4 | 5,6,7 | 5 | Overview, positions and competitors share one snapshot and scope. |
+| family24 | - | 5 | Validate Organic Rankings 2.0 differences before building a second presentation. |
+| family5 | 8 | 5 | Unique ranking queries per page and dated keyword detail. |
+| family6 | 2 | 5 | Matched target comparison and history. |
+| family7 | 4 | 5 | Shared, unique, missing and weaker terms under common observation coverage. |
+| family18 | 30,31,32,33,34,35,36,37 | 6 | Entry, overview, all and best presets, anchors, bulk, network and outbound views. Verify captured preset parameters. |
+| family19 | 38 | 6 | Referring domain to individual source links. |
+| family8 | 1 | 6 | Target overlap by referring domain and actionable prospects. |
+| family20 | 27,28,29 | 6 | Setup, overview, audit, evidence and review disposition. No automatic disavow. |
+| family27 | - | 6 | Link Building prospect pipeline, manual outreach state and history. |
+| family12 | 24,25 | 7 | Strategy table and page map share cluster membership. |
+| family14 | 12,13 | 7 | Topic entry, results and brief selection. |
+| family15 | 9 | 7 | Trace recommendations to the selected SERP and competitor text. |
+| family16 | 10,11 | 7 | Entry and editor, autosave, version comparison and explainable checks. |
+| family21 | 14 | 7 | Prioritized page and keyword ideas with evidence and recheck. |
+| family17 | 39 | 8 | AI Sources Overview uses answers, platforms, prompts, citations and mention counts. |
+| family22 | 16 | 8 | Sensor trends on a stable panel with sample size. |
+| family23 | 15 | 8 | Regional domain ranking and movers with a named local formula. |
+| family25 | - | 8 | Confirm external extension handoff and supported local equivalents. |
 
-No required paid data service. Evaluate optional providers against observed coverage, terms and cost before enabling them. Keep owned traffic separate from sampled competitor visibility. Do not equate a local score or a sampled link graph with a proprietary index.
+## Architecture boundaries
+
+Keep a modular Python application and SQLite until measured workloads justify a different store. Build the first complete report before generalizing widgets. Keep collectors independent of FastAPI and HTML.
+
+- **Shell and report registry.** Studio owns routes, templates and navigation. Map family, scope, tabs, required datasets, actions and evidence status once. Replace the parallel headings in studio.py and seo_reports.py. Move run and source handlers from server.py into shared application services. Keep DS frozen.
+- **Report context.** Validate project and target IDs, ad hoc scope, filters, periods, market, language, device, source versions, sorting, selected rows and return context on every request. One report query serves cards, charts, table, details and exports. Pin row selection to its snapshot. Isolate per-user presentation settings from measurement data.
+- **Identity and storage.** Split Studio migrations before changing shared tables. Existing project names and paths remain bridge keys only. Use immutable project, target, connection, campaign and dataset IDs, scoped foreign keys and reversible display-name changes. Preserve raw artifacts privately with checksums, source rows and retention controls. Keep a normalized index that can be rebuilt offline. Test fresh initialization, replay, rollback, deletion, reconnect and restart. No legacy data migration required.
+- **Jobs.** Wrap ToolRunner and history in a durable queue with checkpoints, single-writer publication, cancel/retry, quotas and structured errors. Publish only validated snapshots atomically. Keep failed attempts visible. Drive CLI, UI and future VPS handoffs through the same contracts.
+- **Measurement families.** Owned performance, crawl evidence, SERP observations, keyword catalogs, backlink edges and AI answer samples have separate identities and denominators. Distinguish measured, imported, estimated and unavailable in UI and exports. Never call GSC impressions market volume or infer backlink authority from outbound crawl edges. Keep Brave and other providers optional and labeled by engine.
+
+## Verification
+
+Run the atlas verifier, the roadmap check and the offline traffic probe from the repository root with the development environment and src on PYTHONPATH. The probe reports current observations, not a pass verdict.
+
+~~~powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+python docs/seo-workspace/verify.py
+python docs/seo-workspace/check_roadmap.py
+python docs/seo-workspace/probe_traffic.py
+~~~
+
+For each stage record fixture, viewport, expected and actual result, source, build and unresolved controls. Compare the original capture and Studio at the same viewport and zoom. Check desktop 1440 and 1280, mobile 390 and keyboard navigation at 200% zoom. Compare zone order, table density, visible actions, interaction outcomes and state recovery. Test with Persian and English sites, a new project, and a returning analyst. Ask a user to locate a decline, identify its source and save a query without coaching. Record wrong turns and failures before claiming usability.
+
+Track separate denominators for menu destinations, captured states, verified actions, journey transitions, calculated metrics and data availability. Keep unresolved controls visible. A planned page earns navigation credit only. Run snapshot reconciliation and cross-project tests at every stage. Proposed performance budget on a recorded reference laptop with 100,000 facts is p95 under one second for a warm filtered table over 30 runs. Measure a cold start separately. Never scan every historical JSON file on a dashboard request.
