@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "kind": "serp",
+  "collector": "Editorial fixture",
+  "collector_version": "1",
+  "source_run_id": "editorial",
+  "target": "example.test",
+  "captures_sha256": "4550901a98178623e37c7d3f71082b6c5f1b4afb97112f44b377b4076becd7ae",
+  "captures": [
+    {
+      "id": "car",
+      "query": "red car",
+      "engine": "Google",
+      "language": "en",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T10:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://alpha.test/post",
+          "title": "alpha article",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://beta.test/post",
+          "title": "beta article",
+          "evidence": null
+        },
+        {
+          "id": "r3",
+          "kind": "organic",
+          "rank": 3,
+          "url": "https://gamma.test/post",
+          "title": "gamma article",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "guide",
+      "query": "red car guide",
+      "engine": "Google",
+      "language": "en",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T10:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://beta.test/post",
+          "title": "beta article",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://alpha.test/post",
+          "title": "alpha article",
+          "evidence": null
+        },
+        {
+          "id": "r3",
+          "kind": "organic",
+          "rank": 3,
+          "url": "https://delta.test/post",
+          "title": "delta article",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "bike",
+      "query": "blue bike",
+      "engine": "Google",
+      "language": "en",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T10:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://gamma.test/post",
+          "title": "gamma article",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://omega.test/post",
+          "title": "omega article",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "book",
+      "query": "خرید کتاب",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T10:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://shop.test/post",
+          "title": "shop article",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://books.test/post",
+          "title": "books article",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

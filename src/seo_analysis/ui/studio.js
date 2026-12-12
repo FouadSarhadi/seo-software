@@ -82,3 +82,71 @@ if (basket && byId('basket-size')) {
     picked.forEach(id => event.formData.append('row', id));
   });
 }
+
+const draftForm = byId('draft-form');
+if (draftForm && !draftForm.querySelector('fieldset').disabled) {
+  const status = byId('save-status');
+  const base = draftForm.elements.namedItem('base');
+  let timer, dirty = false, saving = false, blocked = false, submit = false;
+  const persist = async () => {
+    if (!dirty || saving || blocked) return;
+    saving = true;
+    dirty = false;
+    const fields = new URLSearchParams(new FormData(draftForm));
+    fields.set('op', 'auto');
+    status.textContent = 'Saving…';
+    try {
+      const response = await fetch(draftForm.action, {method:'POST', body:fields});
+      if (!response.ok) {
+        blocked = response.status === 409;
+        throw new Error(blocked ? 'Conflict. Copy your edits before reloading.' : 'Save failed. Retry or copy your text.');
+      }
+      const {version, checks} = await response.json();
+      if (Number(base.value) !== version) {
+        const compare = byId('compare-versions');
+        for (const name of ['version','before']) {
+          const menu = compare.elements.namedItem(name);
+          menu.add(new Option('v'+version+' (autosaved)',version),0);
+          menu.value = name === 'version' ? version : base.value;
+        }
+      }
+      base.value = version;
+      const download = new URL(byId('draft-download').href);
+      download.searchParams.set('version', version);
+      byId('draft-download').href = download.href;
+      byId('draft-score').textContent = checks.words + ' tokens · ' + checks.covered.length + ' phrases covered';
+      byId('draft-ideas').replaceChildren(...checks.ideas.map(text => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }));
+      status.textContent = dirty ? 'Unsaved changes' : 'Saved · v' + version;
+    } catch (error) {
+      status.textContent = error.message;
+      dirty = true;
+      submit = false;
+      saving = false;
+      return;
+    }
+    saving = false;
+    if (dirty) return persist();
+    if (submit) draftForm.requestSubmit();
+  };
+  draftForm.addEventListener('input', () => {
+    dirty = true;
+    if (blocked) return;
+    status.textContent = 'Unsaved changes';
+    clearTimeout(timer);
+    timer = setTimeout(persist, 900);
+  });
+  draftForm.addEventListener('submit', event => {
+    if (saving || blocked || dirty) {
+      event.preventDefault();
+      submit = true;
+      persist();
+    }
+  });
+  window.addEventListener('beforeunload', event => {
+    if (dirty || saving) { event.preventDefault(); event.returnValue = true; }
+  });
+}

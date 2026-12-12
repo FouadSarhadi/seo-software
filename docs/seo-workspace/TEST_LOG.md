@@ -32,6 +32,16 @@ Use a separate project for real data. Only run checks with the relevant site and
 - [ ] **11 · Google.** Follow [4B2](PHASE_4B2.md). Test GSC alone, then GA4 with a confirmed origin and stream. Compare a finalized window against each Google interface with matching property, channel, dates and time zone. Inspect a losing page, expand queries, save a term, export the comparison and repeat the sync. No GA4 sessions should be attributed to individual queries. Inspect a URL and compare Google last crawl, retrieval and local crawl dates.
 - [ ] **12 · Local market evidence.** With authorized Iran captures, verify the recorded market, date, engine, device, language, organic depth and fallback status before importing. Manually compare several results and related-search paths with the original captures. Record the files and any mismatches. Missing captures remain unmeasured.
 
+## Phase 7 · Editorial workflow
+
+Use the QA project from case 01. The editor saves locally. These checks do not publish anything.
+
+- [ ] **13 · Research and assignment.** In Keyword Overview import [editorial observations](example-editorial.json). Open Keyword Strategy Builder, choose that bundle and the English snapshot. Expect red car and red car guide together, with two shared organic URLs, and blue bike alone. Switch between the table and page map. Open the two-query group, enter https://example.test/red, preview and create a draft. The same assignment must appear in both strategy views. Without a matching reference crawl expect SERP titles and URLs only.
+- [ ] **14 · Topic selection.** Use the [discovery sample](example-discovery.csv) from case 03. In Topic Research choose car. Check the return to car is marked as a cycle. Select car price, add it to the brief twice and verify a single brief item. Open the template from the brief and confirm the selected terms. Changing projects must hide the QA brief and drafts.
+- [ ] **15 · Editor and recovery.** Open the red car draft. Type “A red car.” and wait for the Saved indicator. Close and reopen the editor. Add “Read this red car guide.” and save. Compare the revisions. Coverage should gain red car guide. Download the earlier text and check it has not changed. Open the same revision in two tabs, edit one and wait for save, then edit the other. The stale tab must display a conflict and retain your unsaved text.
+- [ ] **16 · Persian.** Choose the Persian snapshot. Create a draft for خرید کتاب. Enter خريد كتاب in the body and wait for save. Check the Arabic letter variants match the Persian term and the text reads right to left. Add a sentence longer than 30 tokens and check the clarity suggestion. No plagiarism or AI score should appear.
+- [ ] **17 · Observed page check.** On an authorized test site, create a draft for a real page with two query targets. Crawl the page in Site Audit. Choose the crawl in On Page SEO Checker, inspect evidence and accept an idea. Editing a draft must leave the observed result unchanged. After a separate authorized site change, rerun Site Audit. Select both snapshots and compare phrase coverage and findings. An omitted or truncated page must remain unassessed. Optional checks require a saved WordPress inventory or reference crawl in this project. Verify the suggested URL against WordPress and the cited excerpt against its crawl record.
+
 ## Developer verification record
 
 | Phase | Checks completed | Still to verify |
@@ -39,5 +49,6 @@ Use a separate project for real data. Only run checks with the relevant site and
 | 4B1–4B4 | Local fixtures, Studio routes, cancellation, review identity, keyword and discovery replay | Real property reconciliation and site checks |
 | 5 | Synthetic corpus counts, competitor return path, Edge desktop and narrow widths | Representative local-market corpus |
 | 6 | Fixture counts, repeated and omitted prospects, Edge at 1440 and 390 pixels, launcher and dependency checks | Real provider column mappings and production-scale snapshots |
+| [7](PHASE_7.md) | English and Persian fixtures, clustering threshold, answer cycles, project isolation, revision recovery and conflicts, three local crawls, Edge at 1440 and 390 pixels | Saved WordPress inventory and a real reference crawl |
 
 Append new cases and developer results here as the roadmap continues.

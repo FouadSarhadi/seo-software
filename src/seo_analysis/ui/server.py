@@ -224,7 +224,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         from base64 import b64encode
         from hashlib import sha256
         digest = b64encode(sha256(studio_script.encode()).digest()).decode()
-        script_policy = f"; script-src 'sha256-{digest}'"
+        script_policy = f"; connect-src 'self'; script-src 'sha256-{digest}'"
     host = f"127.0.0.1:{port}"
     origin = "http://" + host
     token = token_urlsafe()

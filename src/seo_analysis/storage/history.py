@@ -103,6 +103,13 @@ MIGRATIONS = [
                PRIMARY KEY(project, campaign, term),
                FOREIGN KEY(project, campaign) REFERENCES tracking_campaigns(project, name) ON DELETE CASCADE)""",
     ),
+    (
+        """CREATE TABLE editorial_versions (
+               project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+               document TEXT NOT NULL, version INTEGER NOT NULL, saved TEXT NOT NULL,
+               target TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, evidence TEXT NOT NULL,
+               PRIMARY KEY(project, document, version))""",
+    ),
 ]
 
 

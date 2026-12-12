@@ -1,0 +1,95 @@
+{% macro field(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
+{% macro action(op) %}{{ csrf() }}{{ field('project',project) }}{{ field('op',op) }}{% endmacro %}
+{% macro crawl_picker(k,label,value) %}<label>{{ label }}<select name="{{ k }}"><option value="">None</option>{% for r in crawls %}<option value="{{ r.id }}" {% if value==r.id %}selected{% endif %}>{{ r.started }} · {{ r.data.manifest.parameters.source or r.data.manifest.parameters.sitemap }} · {{ r.status }}</option>{% endfor %}</select></label>{% endmacro %}
+{% macro evidence(e) %}
+<section><h2>Brief evidence</h2><p>{{ e.label }} · {{ e.terms|join(' · ') }}</p>
+{% if e.crawl %}<p>Reference crawl {{ e.crawl_date }} · {{ e.crawl }}</p>{% endif %}
+{% for b in e.brief %}<p>{{ b.query }} · Brief source {{ b.run_id }} · Row {{ b.row_ref }}</p>{% endfor %}
+{% for term in e.terms %}{% if term not in e.captures %}<p>{{ term }} · No matching search observation.</p>{% endif %}{% endfor %}
+{% for r in e.refs %}<details><summary>{{ r.term }} · #{{ r.rank }} · {{ r.title or r.url }}</summary>
+<a href="{{ seo_url('keyword-overview',project=project,dataset=e.dataset,capture=r.capture) }}">SERP {{ r.date }}</a><p>{{ r.url }}</p>
+{% if r.excerpt %}<blockquote dir="auto">{{ r.excerpt }}</blockquote><p>{{ r.words }} tokens · Evidence {{ r.evidence }}</p>
+<p>{% if r.present %}The reference uses the phrase. Check whether your draft addresses the same need.{% else %}The exact phrase was absent from extracted text. Review how the page answers the query in other words.{% endif %}</p>
+{% else %}<p>No matching crawl text. Only the search result is available.</p>{% endif %}</details>{% endfor %}</section>
+{% endmacro %}
+{% macro delta_view(d) %}<p>Word count change {{ '%+d'|format(d.words) }} · Long sentences {{ '%+d'|format(d.long) }}</p>
+<p>Gained phrases · {{ d.gained|join(' · ') or 'None' }}</p><p>Lost phrases · {{ d.lost|join(' · ') or 'None' }}</p>{% endmacro %}
+<style>
+.editorial textarea{display:block;width:100%;margin:8px 0;padding:12px;border:1px solid var(--line);border-radius:7px;font:inherit;line-height:1.75;resize:vertical}
+.editorial :is(pre,blockquote,summary,p){overflow-wrap:anywhere;white-space:pre-wrap}
+.editorial .workspace{display:grid;grid-template-columns:minmax(0,2fr) minmax(230px,1fr);gap:20px}
+.editorial .draft{min-height:330px}.editorial .draft-title{width:100%;font-size:20px}
+.editorial .branch{padding-inline-start:18px;border-inline-start:2px solid #d5e5fb;margin:8px 0}
+@media(max-width:1050px){.editorial .workspace{display:block}}
+</style>
+<div class="editorial">
+<p class="crumbs">SEO / Content ideas / {{ project }}</p><div class="page-head"><h1>{{ title }}</h1></div>
+{% if not project %}<a href="/seo/projects">Create a project to begin</a>{% else %}
+<nav class="tabs">{% for slug,name in content_reports.items() %}<a href="{{ seo_url(slug,project=project,doc=doc if slug in ['seo-writing-assistant','on-page-seo-checker'] else '') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+{% if report in ['keyword-strategy-builder','seo-content-template'] %}
+<form class="controls">{{ field('project',project) }}<label>Search corpus<select name="dataset">{% if report=='seo-content-template' %}<option value="">Manual brief</option>{% endif %}
+{% for r in datasets %}<option value="{{ r.id }}" {% if state.dataset==r.id %}selected{% endif %}>{{ r.started[:19] }} · {{ r.id[:8] }}</option>{% endfor %}</select></label><button>Open corpus</button>
+<a href="{{ seo_url('keyword-overview',project=project) }}">Import observations</a></form>
+{% if scopes %}<form class="controls">{{ field('project',project) }}{{ field('dataset',state.dataset) }}
+<label>Date UTC / engine / market / language / device / depth<select name="scope">{% for k,v in scopes.items() %}<option value="{{ k }}" {% if k==state.scope %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label><button>Use snapshot</button></form>
+{% elif state.dataset %}<p>No complete comparable observations in this corpus.</p>{% endif %}
+{% endif %}
+{% if report=='keyword-strategy-builder' %}
+<nav class="tabs"><a href="{{ seo_url(report,**state) }}">Strategy table</a><a href="{{ seo_url(report,layout='map',**state) }}">Page map</a><a href="{{ seo_url(report,download=1,**state) }}">Export membership</a></nav>
+<p>{{ captures|length }} exact queries · {{ groups|length }} groups. Connected queries share at least two organic URLs and at least half the combined URL set. Assignments require an editor decision.</p>
+{% macro group_card(g,i) %}{% for q in g.queries %}<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=captures[q].id) }}"><bdi>{{ q }}</bdi></a> {% endfor %}
+{% for o in g.overlaps %}<details><summary>{{ o.queries|join(' / ') }} · {{ o.shared_urls|length }} shared URLs · {{ (100*o.jaccard)|round(1) }}%</summary>{% for url in o.shared_urls %}<p>{{ url }}</p>{% endfor %}</details>{% endfor %}{% endmacro %}
+{% macro assigned(g,i) %}{% for d in assignments.get(as_tuple(g.queries),[]) %}<p><a href="{{ seo_url('seo-writing-assistant',project=project,doc=d.document) }}">{{ d.target }}</a></p>{% else %}<p>Unassigned</p>{% endfor %}
+<a href="{{ seo_url('seo-content-template',group=i,**state) }}">Build template</a>{% endmacro %}
+{% if map_view %}<div class="tiles">{% for g in groups %}<article><strong>Group {{ loop.index }}</strong>{{ group_card(g,loop.index) }}{{ assigned(g,loop.index) }}</article>{% endfor %}</div>
+{% else %}<div class="table"><table><tr><th>Group</th><th>Queries and evidence</th><th>Target pages</th></tr>
+{% for g in groups %}<tr><td>{{ loop.index }}</td><td>{{ group_card(g,loop.index) }}</td><td>{{ assigned(g,loop.index) }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% elif report=='topic-research' %}
+<a href="{{ seo_url('search-discovery',project=project) }}">Import related searches or questions</a>
+{% if options %}<form class="controls">{{ field('project',project) }}<label>Source<select name="source">{% for r in options %}<option value="{{ r.id }}" {% if source==r.id %}selected{% endif %}>{{ r.started }} · {{ r.id[:8] }}</option>{% endfor %}</select></label><button>Load</button></form>
+<form class="controls">{{ field('project',project) }}{{ field('source',source) }}<label>Topic<input dir="auto" list="seeds" name="seed" value="{{ seed }}"></label><datalist id="seeds">{% for s in seeds %}<option value="{{ s }}">{% endfor %}</datalist><button>Research</button></form>{% endif %}
+{% macro branch(node) %}<div class="branch">{% for n in node.children %}<label><input type="checkbox" name="pick" value="{{ n.row }}" {% if n.cycle or not n.row %}disabled{% endif %}> <bdi>{{ n.question }}</bdi> · Row {{ n.row }} {% if n.cycle %}· Cycle{% endif %}</label>{{ branch(n) }}{% endfor %}{% if node.hidden or node.truncated %}<p>Additional branches omitted by display limits.</p>{% endif %}</div>{% endmacro %}
+<div class="workspace"><section><h2>{{ seed or 'Choose a topic' }}</h2>{% if tree %}<form method="post" action="/seo/content/action">{{ action('collect') }}{{ field('source',source) }}{{ field('seed',seed) }}{{ branch(tree) }}<button>Add selected to brief</button></form>{% else %}<p>No matching observations.</p>{% endif %}</section>
+<section><h2>Project brief</h2>{% for b in brief %}<p dir="auto">{{ b.query }}</p>{% endfor %}{% if brief %}<a href="{{ seo_url('seo-content-template',project=project,terms=brief[:50]|map(attribute='query')|join('\n')) }}">Build template from latest 50</a>{% endif %}</section></div>
+{% elif report=='seo-content-template' %}
+<form method="get">{% for k,v in state.items() %}{{ field(k,v) }}{% endfor %}
+<label>Target page<input required name="target" list="wp" type="url" value="{{ target }}" placeholder="https://example.test/page"></label>
+<datalist id="wp">{% for url,name,date in wp %}<option value="{{ url }}">{{ name }} · WordPress {{ date }}</option>{% endfor %}</datalist>
+<label>Target phrases · primary first, one per line<textarea name="terms" dir="auto" required rows="5">{{ terms }}</textarea></label>
+<div class="controls">{{ crawl_picker('crawl','Reference crawl',crawl) }}<button name="preview" value="1">Preview recommendations</button></div></form>
+{% if ev %}<form action="/seo/content/action" method="post">{{ action('create') }}{% for k,v in state.items() if k!='project' %}{{ field(k,v) }}{% endfor %}
+{{ field('target',target) }}{{ field('terms',terms) }}{{ field('crawl',crawl) }}
+<p>Confirm assignment of {{ ev.terms|length }} phrases to {{ target }}.</p><button>Create local draft</button></form>{{ evidence(ev) }}{% endif %}
+{% else %}
+<form class="controls">{{ field('project',project) }}<label>Saved assignment<select name="doc">{% for d in docs %}<option value="{{ d.document }}" {% if doc==d.document %}selected{% endif %}>{{ d.title }} · {{ d.target }} · v{{ d.version }}</option>{% endfor %}</select></label>{% if docs %}<button>Open</button>{% endif %}<a href="{{ seo_url('seo-content-template',project=project) }}">New draft</a></form>
+{% if doc %}<h2>{{ current.target }}</h2>
+{% if report=='seo-writing-assistant' %}
+<div class="workspace"><section>
+<form method="post" action="/seo/content/action" id="draft-form">{{ action('save') }}{{ field('doc',doc) }}{{ field('base',current.version) }}
+<fieldset {% if current.version!=saved[0].version %}disabled{% endif %} style="border:0;padding:0;min-width:0">
+<label>Title<input name="title" value="{{ current.title }}" class="draft-title" maxlength="500" dir="auto"></label>
+<label>Draft<textarea name="body" class="draft" maxlength="150000" dir="auto">{{ current.body }}</textarea></label>
+<button>Save and compare</button> <span id="save-status" role="status">{{ 'Saved' if current.version==saved[0].version else 'Read-only revision' }} · v{{ current.version }}</span></fieldset></form>
+<p>Wait for Saved before closing. Local draft only. Downloading does not publish to WordPress.</p>
+<a id="draft-download" href="{{ seo_url(report,project=project,doc=doc,version=current.version,download=1) }}">Download saved text</a></section>
+<section><h2>Writing checks</h2><p id="draft-score">{{ score.words }} tokens · {{ score.covered|length }} phrases covered</p>
+<ul id="draft-ideas">{% for idea in score.ideas %}<li>{{ idea }}</li>{% endfor %}</ul>
+<p>Checks use normalized phrase matches, including Persian letter variants. Long sentences exceed 30 tokens. Originality and tone are unmeasured.</p></section></div>
+<form class="controls" id="compare-versions">{{ field('project',project) }}{{ field('doc',doc) }}
+{% for k,label in [('version','Revision'),('before','Compare with')] %}<label>{{ label }}<select name="{{ k }}">{% for r in saved %}<option value="{{ r.version }}" {% if (k=='version' and r.version==current.version) or (k=='before' and r.version|string==before) %}selected{% endif %}>v{{ r.version }} · {{ r.saved }}</option>{% endfor %}</select></label>{% endfor %}<button>Compare</button></form>
+{% if delta %}{{ delta_view(delta) }}<pre dir="auto">{{ diff }}</pre>{% endif %}{{ evidence(ev) }}
+{% else %}
+<form class="controls">{{ field('project',project) }}{{ field('doc',doc) }}{{ crawl_picker('crawl','Current crawl',crawl) }}{{ crawl_picker('baseline','Earlier crawl',baseline) }}<button>Recheck</button>
+<a href="{{ seo_url('site-audit',project=project,setup=1) }}">Start a new crawl</a></form>
+{% if crawl and not now %}<p>Unassessed · no complete response for this target.</p>{% endif %}
+{% if baseline and not old %}<p>Earlier page unassessed. No change inferred.</p>{% endif %}
+{% if now %}<p>Observed {{ now.run.started }} · {{ now.page.evidence_id }} · {{ now.checks.words }} tokens</p>
+{% if now.run.tool=='seo.audit' %}<a href="{{ seo_url('site-audit',project=project,audit=crawl,url=now.page.url) }}">Audit evidence</a>{% endif %}
+{% if comparison %}<h2>Matched organic pages</h2>
+<p>{{ ev.label }} &middot; Reference text observed {{ ev.crawl_date }}. Word counts are descriptive, not ranking targets.</p>
+{% for pair in comparison %}<p>{{ pair.query }} &middot; Target #{{ pair.owned.rank }} ({{ pair.owned.words }} tokens) &middot; {{ pair.competitor.url }} #{{ pair.competitor.rank }} ({{ pair.competitor.words }} tokens)</p>{% endfor %}{% endif %}
+{% if delta %}{{ delta_view(delta) }}{% for idea,status in changes %}<p>{{ status }} &middot; {{ idea }}</p>{% endfor %}<p>Earlier ideas · {{ old.ideas|length }} · Current ideas · {{ now.ideas|length }}</p>{% endif %}
+{% for priority,idea in now.ideas %}<form class="controls" method="post" action="/seo/content/action">{{ action('task') }}{{ field('doc',doc) }}{{ field('crawl',crawl) }}{{ field('idea',idea) }}<b>{{ priority }}</b> {{ idea }} <button>Accept task</button></form>{% else %}<p>No issues from these checks.</p>{% endfor %}{% endif %}
+<details><summary>Assignment and reference observations</summary>{{ evidence(ev) }}</details>
+<h2>Accepted tasks</h2>{% for t in tasks %}<p>{{ t.action }} · {{ t.baseline_run }}</p>{% endfor %}
+{% endif %}{% endif %}{% endif %}{% endif %}</div>

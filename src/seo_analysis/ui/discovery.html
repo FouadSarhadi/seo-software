@@ -1,5 +1,6 @@
 <p class="crumbs">SEO / Extras</p><div class="page-head"><h1>Search Discovery</h1>
-<a href="{{ seo_url('saved-keywords',project=project) }}">Saved Keywords</a></div>
+<a href="{{ seo_url('topic-research',project=project) }}">Topic Research and brief</a>
+<a href="{{ seo_url('saved-keywords' ,project=project) }}">Saved Keywords</a></div>
 {% if not project %}<p>Temporary research · the last five imports are available until Studio closes. Choose a project for persistent history.</p>{% endif %}
 <details {% if not rid %}open{% endif %}><summary>Import search observations</summary>
 <p>Use UTF-8 CSV with parent, child, surface and state columns. Surface defaults to related. For empty, missing, failed or unsupported blocks leave child blank. One market and date per file.</p>
