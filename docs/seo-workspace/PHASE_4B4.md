@@ -1,0 +1,11 @@
+# Studio keyword research and Search Discovery
+
+Open SEO > Extras > Search Discovery. Try example-discovery.csv with the seed car. The fixture is invented. Supply a single engine, market, language, device and observation date per import. The first two UTF-8 CSV headers must describe parent and child. Optional surface values are related (default), paa, autocomplete and refinement. Use state observed with a phrase, or empty, missing, failed or unsupported with a blank child. An absent parent is uncollected. Imports accept up to 5,000 rows.
+
+Guided mode starts at one level. Select Keep to approve uncertain meanings, Expand to follow the exact phrase and Prune to remove one edge. Apply changes before exporting. Uncheck to undo. Automatic mode follows approved or word-matched phrases breadth first, rotating parent groups. Initial limits are three levels, 16 offline lookups and 30 distinct accepted new phrases. Returning to the seed, cycles and terms already saved in that project's market do not advance the count. Persian letter variants are grouped for display. Inspect source links for the original wording, including other parents from the same snapshot. Word overlap is only a heuristic. No live search requests are sent.
+
+Save exploration freezes the scope, decisions and baseline list terms. Start a fresh seed to use current list membership. A project retains snapshots and saved views. Without a project the latest five imports are held in memory. Filter by decision, export visible or selected evidence, or export pending branches. Each output row represents a source link, so a keyword can appear multiple times. Optional Search Console comparisons use exact query text for the selected property window independently of discovery geography.
+
+Use the Magic reports to import a Keyword,Volume catalog. Select up to 250 rows across groups in the same browser tab and clear the selection before starting a new batch. Use Saved Keywords to assign terms to campaigns. Keyword Overview uses exact query text for dated SERP history. Position Tracking compares exact hostnames using compatible dated organic results from imported bundles. Missing checks never count as completed checks.
+
+Run tests/test_discovery.py and tests/test_keyword_workspace.py to replay the fixtures.

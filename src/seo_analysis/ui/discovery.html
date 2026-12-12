@@ -1,0 +1,48 @@
+<p class="crumbs">SEO / Extras</p><div class="page-head"><h1>Search Discovery</h1>
+<a href="{{ seo_url('saved-keywords',project=project) }}">Saved Keywords</a></div>
+{% if not project %}<p>Temporary research · the last five imports are available until Studio closes. Choose a project for persistent history.</p>{% endif %}
+<details {% if not rid %}open{% endif %}><summary>Import search observations</summary>
+<p>Use UTF-8 CSV with parent, child, surface and state columns. Surface defaults to related. For empty, missing, failed or unsupported blocks leave child blank. One market and date per file.</p>
+<form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<label>CSV<input required name="file" type="file" accept=".csv"></label>
+<label>Seed<input name="seed" value="{{ seed }}" placeholder="First parent"></label>
+<label>Engine<input name="engine" value="Google" required></label><label>Market<input name="market" value="IR" required></label>
+<label>Language<input name="language" value="fa" required></label><label>Device<select name="device"><option>mobile</option><option>desktop</option></select></label>
+<label>Observed<input type="date" name="observed" required></label><button>Import</button></form></details>
+{% if saved %}<details><summary>Saved explorations</summary>{% for id,s in saved.items() %}<p><a href="{{ seo_url(report,project=project,revision=id) }}">{{ s.seed }} &middot; {{ id[:8] }}</a></p>{% endfor %}</details>{% endif %}
+{% if rid %}
+<form class="controls"><input type="hidden" name="project" value="{{ project }}">
+<label>Snapshot<select name="source">{% for k,s in sources.items() %}<option value="{{ k }}" {% if k==rid %}selected{% endif %}>{{ s.engine }} · {{ s.market }} · {{ s.language }} · {{ s.device }} · {{ s.observed }} · {{ k[:7] }}</option>{% endfor %}</select></label>
+<label>Seed<input name="seed" value="{{ seed }}" dir="auto" required></label><button>Explore from seed</button></form>
+<form method="post" action="/seo/search-discovery">{{ csrf() }}
+{% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+{% for k,v in [('project',project),('source',rid),('seed',seed)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<div class="controls">
+{% for name,options in [('mode',['guided','auto']),('surface',['all']+surfaces|list)] %}<label>{{ name|capitalize }}<select name="{{ name }}">{% for value in options %}<option {% if scope[name]==value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% endfor %}
+{% for name,label,limit in [('goal','Unique goal',500),('depth','Levels',6),('budget','Lookup cap',200)] %}<label>{{ label }}<input type="number" min="1" max="{{ limit }}" name="{{ name }}" value="{{ scope[name] }}" required></label>{% endfor %}
+<label>Required words<input name="include" value="{{ scope.include }}"></label><label>Exclude words<input name="exclude" value="{{ scope.exclude }}"></label>
+{% if choices_gsc %}<label>Search Console<select name="gsc"><option value="">Off</option>{% for id,s in choices_gsc.items() %}<option value="{{ id }}" {% if id==gsc %}selected{% endif %}>{{ s.label }}</option>{% endfor %}</select></label>{% endif %}
+<button>Apply &amp; expand</button>{% if project %}<button name="op" value="bookmark">Save exploration</button>{% endif %}<button name="reset" value="1">Clear decisions</button></div>
+<div class="tiles"><article>New ideas<strong>{{ accepted }} / {{ scope.goal }}</strong>{{ reason }}</article>
+<article>Offline lookups<strong>{{ trail|length }} / {{ scope.budget }}</strong>No live requests</article>
+<article>Needs review<strong>{{ ideas|selectattr('status','equalto','Review')|list|length }}</strong>Confirm intent before expanding</article></div>
+{% if gsc %}<p>Exact query matches &middot; GSC {{ gsc_meta.property }} &middot; {{ gsc_meta.period_start }} to {{ gsc_meta.observed }} &middot; independent of discovery market and device.</p>{% endif %}
+<details><summary>Exploration path</summary>{% for term,state in trail %}<p><bdi>{{ term }}</bdi> · {{ state }}</p>{% endfor %}</details>
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+<div class="controls"><label>Show<select name="view">{% for v in ['All','Included','Review','Excluded','Existing','Deferred'] %}<option {% if decision_filter==v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><button>Filter</button>
+<button name="op" value="export">Export visible</button><button name="op" value="pending">Export pending</button></div>
+{% for name,ids in choices.items() %}{% for id in ids if id not in visible_ids %}<input type="hidden" name="{{ name }}" value="{{ id }}" class="prior-choice">{% endfor %}{% endfor %}
+<div class="table"><table><thead><tr><th><input type="checkbox" data-bulk="pick" aria-label="Select visible"></th><th>Idea</th><th>Level</th><th>Relevance</th>{% if gsc %}<th>GSC clicks / impressions</th>{% endif %}<th>Next block</th><th>Branch decisions</th></tr></thead>
+<tbody>{% for i in shown %}<tr><td><input type="checkbox" name="pick" value="{{ i.row }}" aria-label="Select {{ i.term }}"></td>
+<td><bdi>{{ i.term }}</bdi><details><summary>{{ i.parents|length }} source links</summary>{% for r in i.parents %}<p>#{{ r.row }} · {{ r.surface }} · <bdi>{{ r.parent }}</bdi> → <bdi>{{ r.child }}</bdi></p>{% endfor %}</details></td>
+<td>{{ i.level }}</td><td><b>{{ i.status }}</b><br>{{ i.why }}</td>{% if gsc %}<td>{% if i.measures.clicks is not none %}<a href="{{ seo_url('organic-traffic-insights',project=project,source=gsc,view='queries',q=i.term) }}">{{ i.measures.clicks }} / {{ i.measures.impressions }}</a>
+{% for page in i.pages %}<p>{{ page }}</p>{% endfor %}{% else %}Unobserved{% endif %}</td>{% endif %}
+<td>{{ i.coverage }}</td><td>
+{% for r,status,why in i.edges %}<div title="{{ why }}">#{{ r.row }} {{ status }}
+{% for name in ['keep','prune','expand'] %}<label><input type="checkbox" name="{{ name }}" value="{{ r.row }}" {% if r.row|string in choices[name] %}checked{% endif %}>{{ name|capitalize }}</label>{% endfor %}</div>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="6">No ideas in this view. Check the seed, surface and exploration path.</td></tr>{% endfor %}</tbody></table></div>
+<div class="controls"><button>Apply &amp; expand</button><button name="op" value="selected">Export selected</button>
+{% if project %}<button name="op" value="brief">Add to brief</button>{% endif %}
+{% if lists %}<label>List<select name="list">{% for l in lists %}<option>{{ l.name }}</option>{% endfor %}</select></label><button name="op" value="save">Save selected</button>
+{% elif project %}<a href="{{ seo_url('saved-keywords',project=project) }}">Create a {{ source.market }} list</a>{% endif %}</div></form>
+{% endif %}

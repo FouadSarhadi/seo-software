@@ -11,13 +11,15 @@ from seo_analysis.core.workspace import Workspace
 from seo_analysis.ui.seo_reports import NAV, register_reports, report_url
 from seo_analysis.ui.server import build_host
 from seo_analysis.ui.site_audit import register_audits
+from seo_analysis.ui.discovery import register_discovery
 from seo_analysis.ui.insights import register_insights
 from seo_analysis.ui.dashboard import portfolio, register_dashboard
 
 PORT = 8766
 SECTIONS = ("Projects", "Site Performance", "Competitive Analysis", "Keyword Research",
             "Content Ideas", "Off-Page Optimization", "Extras", "Other")
-SIDEBAR = tuple(zip(SECTIONS, (items for _, items in NAV), strict=True))
+SIDEBAR = tuple((name, items + ((("search-discovery", "Search Discovery"),) if name == "Extras" else ()))
+                for name, (_, items) in zip(SECTIONS, NAV, strict=True))
 
 
 def studio_workspace(root: Path | None = None):
@@ -55,6 +57,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)
 
+    register_discovery(app, history, render, detail, artifact_path, verify_token, form)
     register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary,
                      ga4_summary, finding_labels, form,
                      audits_view=register_audits(app, history, render, detail, artifact_path, form, finding_labels),

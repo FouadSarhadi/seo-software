@@ -1,7 +1,13 @@
 {% if not project %}
 <p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to use a keyword catalog.</p>
 {% else %}
-<p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>
+{% if studio_script %}
+<details {% if not catalogs %}open{% endif %}><summary>Import keyword catalog</summary>
+<form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="report" value="{{ report }}">
+<label>CSV, TSV or Excel<input type="file" name="file" required></label><label>Provider<input name="provider" required></label>
+<label>Locale<input name="locale" placeholder="IR"></label><label>Observed<input type="date" name="observed"></label><button>Import</button></form></details>
+{% else %}<p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>{% endif %}
 {% if catalogs %}
 <form class="seo-scope" action="{{ seo_url(report) }}" method="get">
 <input type="hidden" name="project" value="{{ project }}">
@@ -21,19 +27,20 @@
 <p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.provider or 'Imported keyword catalog' }}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
 {% if bulk_missing %}<p>Absent from the filtered source:
 {% for term in bulk_missing %}<bdi>{{ term }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-{% if report == 'keyword-magic-tool-2-0' and topics %}
+{% if (studio_script or report == 'keyword-magic-tool-2-0') and topics %}
 <h2>Topic groups</h2>
 <p>Grouped by the first normalized token outside the seed.</p>
 <p class="links"><a href="{{ catalog_href(topic='', page=1) }}">All groups</a>
 {% for name,count in topics %}<a href="{{ catalog_href(topic=name, page=1) }}"{% if name==criteria.topic %} aria-current="page"{% endif %}><bdi>{{ name }}</bdi> ({{ count }})</a>{% endfor %}</p>
 {% endif %}
 {% if keyword_rows %}
-<form method="post" action="/seo/keywords/save-catalog">
+<form method="post" action="/seo/keywords/save-catalog" data-basket="{{ project|e }}:{{ catalog }}">
+{% if studio_script and keyword_lists %}<label><input type="checkbox" data-bulk="row"> Select page</label> <span id="basket-size"></span> <button type="button" id="clear-basket">Clear selection</button>{% endif %}
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}">
 <div class="table"><table><thead><tr>{% if keyword_lists %}<th>Select</th>{% endif %}<th>Keyword</th>{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th><th>Evidence</th></tr></thead><tbody>
 {% for row in keyword_rows %}<tr>{% if keyword_lists %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
 <td><bdi>{{ row.term }}</bdi></td>{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
-<td>{{ row.volume if row.volume is not none else '—' }}</td><td><a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a></td></tr>{% endfor %}
+<td>{{ row.volume if row.volume is not none else '—' }}</td><td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term) }}">SERP history</a> &middot; Row {{ row.row }} &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% if keyword_lists %}<div class="seo-scope"><label>Keyword list <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label><button>Save selected rows</button></div>
 {% else %}<p><a href="{{ seo_url('saved-keywords', project=project) }}">Create a saved list</a> to collect keywords.</p>{% endif %}

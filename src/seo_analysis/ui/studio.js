@@ -48,3 +48,37 @@ document.getElementById('copy-queries')?.addEventListener('click', async functio
     this.textContent = 'Clipboard unavailable';
   }
 });
+
+document.querySelectorAll('[data-bulk]').forEach(toggle => {
+  toggle.addEventListener('change', () => {
+    toggle.form.querySelectorAll('input[type=checkbox][name="'+toggle.dataset.bulk+'"]').forEach(box => {
+      box.checked = toggle.checked;
+    });
+    toggle.form.dispatchEvent(new Event('change'));
+  });
+});
+
+const basket = document.querySelector('form[data-basket]');
+if (basket && byId('basket-size')) {
+  const key = 'catalog:' + basket.dataset.basket;
+  const rows = Array.from(basket.querySelectorAll('input[name=row]'));
+  const picked = new Set(JSON.parse(sessionStorage.getItem(key) || '[]'));
+  const update = () => {
+    rows.forEach(box => box.checked ? picked.add(box.value) : picked.delete(box.value));
+    sessionStorage.setItem(key, JSON.stringify([...picked]));
+    byId('basket-size').textContent = picked.size + ' selected across groups (max 250)';
+    basket.querySelector('button:not([type=button])').disabled = picked.size > 250;
+  };
+  rows.forEach(box => box.checked = picked.has(box.value));
+  update();
+  basket.addEventListener('change', update);
+  byId('clear-basket').onclick = () => {
+    picked.clear();
+    rows.forEach(box => box.checked = false);
+    update();
+  };
+  basket.addEventListener('formdata', event => {
+    event.formData.delete('row');
+    picked.forEach(id => event.formData.append('row', id));
+  });
+}

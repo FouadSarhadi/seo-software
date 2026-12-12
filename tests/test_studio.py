@@ -13,6 +13,7 @@ def test_atlas_product(tmp_path):
     ws = studio_workspace(tmp_path / "studio")
     atlas = (Path(__file__).parents[1] / "docs/seo-workspace/inventory.js").read_text("utf8")
     groups = json.loads(atlas.split("=", 1)[1].strip().rstrip(";"))["navVariants"][0]
+    next(items for name, items in groups if name == "Extras").append("Search Discovery")
     with TestClient(create_studio(ws, 8972), base_url=ORIGIN) as client:
         home = client.get("/")
         assert home.url.path == "/seo/projects"

@@ -58,7 +58,7 @@
 <p>{{ rows|length }} results · {{ start }} – {{ end }}{% if previous %} · Click change vs equal period from {{ previous }}{% endif %}. Missing observations are unknown.</p>
 <form method="post" action="/seo/insights/save">{{ context() }}<input type="hidden" name="source" value="{{ state.source }}">
 <div class="table"><table><thead><tr><th>{{ 'Query' if mode else 'Page' }}</th><th>Clicks</th><th>Change</th><th>Impressions</th><th>CTR %</th><th>Position</th>{% if not mode %}<th>Sessions</th><th>Key events</th>{% endif %}</tr></thead>
-<tbody>{% for r in rows[(n-1)*25:n*25] %}<tr><td>{% if mode %}<label><input type="checkbox" name="terms" value="{{ r.name }}"> <bdi>{{ r.name }}</bdi></label>
+<tbody>{% for r in rows[(n-1)*25:n*25] %}<tr><td>{% if mode %}<label><input type="checkbox" name="terms" value="{{ r.name }}"> <bdi>{{ r.name }}</bdi></label> <a href="{{ seo_url('search-discovery',project=project,seed=r.name) }}">Explore</a>
 {% else %}<a href="{{ link(landing_page=r.name,view='queries',q='',back_q=state.q,back_p=n) }}"><bdi>{{ r.name }}</bdi></a>{% endif %}
 <details><summary>Daily trend and evidence</summary>{% for e in r.evidence %}<p>{{ e.date or 'Period' }} &middot; {{ num(e.clicks) }} clicks / {{ num(e.impressions) }} impressions · {{ e.run or state.source }} · Row {{ e.row }}</p>{% endfor %}</details></td>
 {% for k in ['clicks','change','impressions','ctr','position'] %}<td>{{ num(r[k]) }}</td>{% endfor %}

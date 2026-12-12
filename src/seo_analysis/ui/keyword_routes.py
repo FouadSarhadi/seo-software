@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from seo_analysis.core.tools import IMPORT
+from seo_analysis.core.network import HttpOrigin
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.keyword_views import MODES, campaign_report, catalog_rows
 from seo_analysis.storage.keyword_store import KeywordStore, csv_terms, keyword_key, market
@@ -135,8 +136,29 @@ def tracker_context(request, store, project, bundles):
             through = date.fromisoformat(args["through"]) if args.get("through") else datetime.now(timezone.utc).date()
         except ValueError:
             raise HTTPException(400, "Enter an ISO date for the tracking window.") from None
-        result.update(through=through, rank_report=campaign_report(
-            campaign, store.tracked(project, campaign["name"]), bundles, through))
+        rival = args.get("competitor", "").strip()
+        if rival:
+            try:
+                host = HttpOrigin.from_url("https://" + rival).host
+                if any(c in rival for c in "/?#@:"):
+                    raise ValueError
+            except ValueError:
+                raise HTTPException(400, "Enter a competitor hostname.") from None
+            bundles = list(bundles)
+        members = store.tracked(project, campaign["name"])
+        ranks = campaign_report(campaign, members, bundles, through)
+        result.update(through=through, rank_report=ranks, competitor=rival)
+        if rival:
+            other = campaign_report(campaign | {"host": host}, members, bundles, through)
+            for row, comparison in zip(ranks["rows"], other["rows"]):
+                for cell, target in zip(row["cells"], comparison["cells"]):
+                    cell["rival"] = target
+        trend = []
+        for index, day in enumerate(ranks["days"]):
+            cells = [row["cells"][index] for row in ranks["rows"]]
+            checked = [c for c in cells if c["status"] in ("Ranked", "Outside depth")]
+            trend.append((day, len(checked), sum(c["status"]=="Ranked" for c in checked)))
+        result["trend"] = trend
     return result
 
 

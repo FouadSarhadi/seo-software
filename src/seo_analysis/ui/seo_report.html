@@ -21,6 +21,13 @@
 <nav class="tabs" aria-label="Keyword Overview modes"><a href="{{ seo_url(report, project=project) }}"{% if not is_discovery %} aria-current="page"{% endif %}>Observation</a>
 <a href="{{ seo_url(report, project=project, tab='bulk') }}"{% if is_discovery %} aria-current="page"{% endif %}>Bulk lookup</a></nav>
 {% endif %}
+{% if studio_script and report=='keyword-overview' and not is_discovery and project %}
+<form class="controls"><input type="hidden" name="project" value="{{ project }}"><label>Exact query<input name="term" value="{{ lookup }}" required></label>
+<label>Requested market<input name="market" value="{{ location }}" placeholder="All"></label><button>Look up</button></form>
+{% if lookup %}<h2>Capture history &middot; <bdi>{{ lookup }}</bdi></h2>
+{% for run,c in observations %}<p><a href="{{ seo_url(report,project=project,term=lookup,market=location,dataset=run,capture=c.id) }}">{{ c.observed_at.isoformat() }}</a> &middot; {{ c.engine }} &middot; {{ c.device }} &middot; {{ c.requested_market }} &rarr; {{ c.effective_market or 'Unknown' }} &middot; {{ c.status }}</p>
+{% else %}<p>Unmeasured. No exact capture in this scope.</p>{% endfor %}{% endif %}
+{% endif %}
 {% if is_discovery %}{% include 'keyword_discovery.html' %}{% endif %}
 {% if is_saved_list %}{% include 'saved_keywords.html' %}{% endif %}
 {% if report == 'position-tracking' %}{% include 'tracking_campaign.html' %}{% endif %}

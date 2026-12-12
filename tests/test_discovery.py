@@ -1,0 +1,98 @@
+import csv
+from io import StringIO
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+import pytest
+
+from seo_analysis.research.discovery import parse, replay
+from seo_analysis.storage.history import History
+from seo_analysis.storage.keyword_store import KeywordStore
+from seo_analysis.ui.studio import create_studio, studio_workspace
+from seo_analysis.ui.seo_reports import save_bundle, publish
+from seo_analysis.ui.dashboard import TOOL, FILE
+from test_keyword_workspace import make_bundle, TERM
+
+CSV = """parent,child,surface,state
+car,car red,related,observed
+car,car blue,related,observed
+car red,car,related,observed
+car blue,car red,related,observed
+car red,car price,related,observed
+car blue,car price,related,observed
+car price,car price today,related,observed
+car price today,,related,empty
+car,jaguar,related,observed
+other,car price,related,observed
+car,car questions,paa,observed
+"""
+
+
+def test_graph_replay():
+    rows = parse(CSV)
+    result = replay(rows,"car",mode="auto")
+    ideas = {i["term"]:i for i in result["ideas"]}
+    assert result["accepted"] == 4
+    assert len(ideas["car price"]["parents"]) == 3
+    assert ideas["car price today"]["coverage"] == "empty"
+    assert ideas["jaguar"]["status"] == "Review"
+    assert ideas["jaguar"]["coverage"] == "uncollected"
+    assert len(result["trail"]) == 4
+    assert replay(rows,"car",surface="paa")["accepted"] == 1
+    assert replay(rows,"car",keep={"10"})["accepted"] == 3
+    assert replay(rows,"car",mode="auto",goal=2)["accepted"] == 2
+    assert replay(rows,"car",mode="auto",budget=1)["reason"] == "Lookup cap"
+    assert replay(rows,"car",mode="auto",prune={"2","5"})["accepted"] == 3
+    assert replay(rows,"car",existing=["car red"])["accepted"] == 1
+    assert replay(parse("parent,child\nخرید,خريد كتاب\nخرید,خرید کتاب"),"خرید")["accepted"] == 1
+    with pytest.raises(ValueError):
+        parse("parent,child,state\na,b,empty")
+
+
+def test_discovery_ui(tmp_path):
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("A")
+    history.add_project("B")
+    store = KeywordStore(history)
+    store.create_list("A","Ideas","IR")
+    save_bundle(history,"A",make_bundle())
+    origin = "http://127.0.0.1:8766"
+    with TestClient(create_studio(ws),base_url=origin,headers={"Origin":origin}) as c:
+        path = "/seo/search-discovery"
+        first = BeautifulSoup(c.get(path+"?project=A").text,"html.parser")
+        token = first.select_one("[name=token]")["value"]
+        fields = dict(project="A",token=token,observed="2026-01-01",engine="Google",language="fa",device="mobile",market="IR")
+        result = c.post("/seo/discovery/import",data=fields,files={"file":("a.csv",CSV)})
+        assert result.status_code==200, result.text[:300]
+        rid = result.url.params["source"]
+        assert c.get(path+"?project=B&source="+rid).status_code==404
+        args = dict(token=token,project="A",source=rid,mode="auto",seed="car",pick="6")
+        meta = dict(property="example.ir", period_start="2026-01-01", observed="2026-01-02")
+        gsc = publish(history,"A","sample",TOOL,FILE,dict(source=meta,queries=[
+                      dict(query="car price", clicks=0, impressions=16)]),meta,{})
+        bookmark = c.post(path,data=dict(args,op="bookmark",gsc=gsc,keep="10"))
+        assert "0 / 16" in bookmark.text and "Analyst approved" in bookmark.text
+        assert c.get(str(bookmark.url).replace("project=A","project=B")).status_code == 404
+        assert "added to the project brief" in c.post(path,data=dict(args,op="brief")).text
+        assert history.brief_items("A")[0]["query"] == "car price"
+        exported = c.post(path,data=dict(args,op="selected"))
+        rows = list(csv.DictReader(StringIO(exported.content.decode("utf-8-sig"))))
+        assert {r["Parent"] for r in rows} == {"car red","car blue","other"}
+        assert "1 added" in c.post(path,data=dict(args,op="save",list="Ideas")).text
+        assert store.members("A","Ideas")[0]["term"]=="car price"
+        pinned = c.post(path,data=dict(args,revision=bookmark.url.params["revision"],op="selected"))
+        assert "Included" in pinned.text
+        assert "Unmeasured" in c.get("/seo/keyword-overview?project=A&term=car").text
+        response = c.get("/seo/keyword-overview",params=dict(project="A",term=TERM,market="IR"))
+        assert "Capture history" in response.text and "WORLDWIDE" in response.text
+        store.add("A","Ideas",[(TERM,"")])
+        store.create_campaign("A",dict(name="Test",host="example.ir",engine="Google",language="fa",
+                              collector="Fixture",market="IR",device="desktop",start="2026-12-01"))
+        store.track("A","Ideas","Test",[TERM,"car price"],"2026-12-01")
+        result = c.get("/seo/position-tracking?project=A&through=2026-12-07&competitor=www.example.ir")
+        assert "www.example.ir" in result.text and "Different market" in result.text
+        assert "Missing" in result.text and "Outside depth" in result.text
+        fields.update(report="keyword-magic-tool-2-0",provider="Local fixture",locale="fa-IR")
+        result = c.post("/seo/discovery/import",data=fields,files={"file":("b.csv","Keyword,Volume\ncar price,12\n")})
+        assert result.status_code==200 and "car price" in result.text, result.text[:300]

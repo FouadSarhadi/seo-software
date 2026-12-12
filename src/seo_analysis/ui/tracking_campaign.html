@@ -16,6 +16,7 @@
 <form class="seo-scope" method="get" action="/seo/position-tracking">
 <input type="hidden" name="project" value="{{ project }}">
 <label>Campaign <select name="campaign" class="seo-picker">{% for item in all_campaigns %}<option value="{{ item.name }}"{% if item.name==campaign.name %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+{% if studio_script %}<label>Compare host<input name="competitor" value="{{ competitor }}" placeholder="example.org"></label>{% endif %}
 <label>Through date (UTC) <input name="through" type="date" value="{{ through }}"></label><button class="secondary">Show history</button></form>
 <p><bdi>{{ campaign.host }}</bdi> · {{ campaign.engine }} · {{ campaign.market }} · {{ campaign.language }} · {{ campaign.device }} · {{ campaign.collector }}</p>
 {% if rank_report.days %}
@@ -27,14 +28,20 @@
 {% if rank_report.buckets %}
 <h3>Organic rank distribution on {{ through }}</h3><p class="links">{% for label,count in rank_report.buckets %}<span>{{ label }} · {{ count }}</span>{% endfor %}</p>
 {% endif %}
+{% if studio_script and rank_report.rows %}
+<h3>Ranked terms / completed checks</h3><div class="seo-chart">
+{% for day,checked,ranked in trend %}<a href="{{ seo_url(report,project=project,campaign=campaign.name,through=day,competitor=competitor) }}">{{ day }}</a>
+{% if checked %}<meter value="{{ ranked }}" max="{{ checked }}"></meter><span>{{ ranked }}/{{ checked }}</span>{% else %}<span>Unmeasured</span><span>&mdash;</span>{% endif %}{% endfor %}</div>
+{% endif %}
 {% if rank_report.rows %}
 <p><a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, campaign_export=1) }}">Export campaign checks CSV</a></p>
 <div class="table"><table aria-label="Daily organic rankings"><thead><tr><th>Keyword</th>{% for day in rank_report.days %}<th>{{ day }}</th>{% endfor %}</tr></thead><tbody>
 {% for row in rank_report.rows %}<tr><td><bdi>{{ row.term }}</bdi></td>
 {% for point in row.cells %}<td data-state="{{ point.status }}">
-{% if point.dataset %}<a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, dataset=point.dataset, capture=point.capture) }}#observations">
+{% if point.dataset %}<a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, competitor=competitor, dataset=point.dataset, capture=point.capture) }}#observations">
 {% endif %}{% if point.rank is not none %}{{ point.rank }}{% if point.status != 'Ranked' %} · {{ point.status }}{% endif %}{% else %}{{ point.status }}{% endif %}{% if point.dataset %}</a>{% endif %}
 {% if point.status=='Outside depth' %}<small> · {{ point.depth }}</small>{% endif %}
+{% if competitor %}<small>{{ competitor }} &middot; {{ point.rival.rank if point.rival.rank is not none else point.rival.status }}</small>{% endif %}
 {% if point.delta is defined %}<small> · {{ '%+d'|format(point.delta) }} places</small>{% endif %}
 </td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 {% else %}<p><a href="{{ seo_url('saved-keywords', project=project) }}">Select saved keywords</a> to begin tracking this campaign.</p>{% endif %}

@@ -253,6 +253,23 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             raise HTTPException(404, "Unknown observation report tab.")
         if dataset and not any(r["id"] == dataset for r in datasets):
             raise HTTPException(404, "Dataset unavailable for this project.")
+        if audits_view and report == "keyword-overview":
+            term = request.query_params.get("term","").strip()
+            location = request.query_params.get("market","").upper()
+            context.update(lookup=term, location=location)
+            if term:
+                observations = [(r["id"], c) for r in datasets for c in load_bundle(project,r["id"]).captures
+                                if c.query == term and (not location or location == c.requested_market)]
+                observations.sort(key=lambda pair: pair[1].observed_at, reverse=True)
+                context.update(observations=observations)
+                if not observations:
+                    context.update(datasets=[])
+                    return render("seo_report", **context)
+                if not dataset:
+                    dataset, current = observations[0]
+                    capture = current.id
+                elif not any(run == dataset and c.id == capture for run,c in observations):
+                    raise HTTPException(404,"Unknown scoped observation.")
         if not datasets:
             if download or capture or evidence:
                 raise HTTPException(404)
@@ -268,6 +285,9 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             return export_results(bundle, observation, rows)
         state = dict(project=project, dataset=dataset, capture=capture, kind=kind, q=q, sort=sort,
                      page=page, tab=tab, campaign=request.query_params.get("campaign"), through=request.query_params.get("through"))
+        for key in ("competitor","term","market"):
+            if request.query_params.get(key):
+                state[key] = request.query_params[key]
         def href(**changes):
             return report_url(report, **(state | changes))
         buckets = Counter((row.rank - 1) // 10 for row in rows if row.kind == "organic")

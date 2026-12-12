@@ -1,0 +1,12 @@
+parent,child,surface,state
+car,car red,related,observed
+car,car blue,related,observed
+car red,car,related,observed
+car blue,car red,related,observed
+car red,car price,related,observed
+car blue,car price,related,observed
+car price,car price today,related,observed
+car price today,,related,empty
+car,jaguar,related,observed
+other,car price,related,observed
+car,car questions,paa,observed

@@ -1,0 +1,161 @@
+"""Project-scoped, offline discovery and catalog imports."""
+from collections import defaultdict
+import csv
+from datetime import date
+from hashlib import sha256
+import json
+
+from fastapi import HTTPException, Request
+from fastapi.responses import RedirectResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+
+from seo_analysis.ui.dashboard import catalog, FILE as PERFORMANCE
+from seo_analysis.research.performance import metrics
+from seo_analysis.research.discovery import parse, replay, SURFACES
+from seo_analysis.storage.keyword_store import KeywordStore, market, text
+from seo_analysis.ui.keyword_routes import table_export, DISCOVERY
+from seo_analysis.ui.seo_reports import report_url, publish
+from seo_analysis.ui.uploads import export_form, export_input, import_upload
+
+REPORT = "search-discovery"
+TOOL = "studio.discovery"
+FILE = "discovery.json"
+
+
+def register_discovery(app, history, render, detail, artifact, verify, form):
+    store = KeywordStore(history)
+    scratch = {}
+
+    @app.post("/seo/discovery/import")
+    async def upload(request: Request):
+        async with export_form(request) as f:
+            verify(f.get("token"))
+            project, file = f.get("project",""), f.get("file")
+            if project and project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            if not isinstance(file, UploadFile):
+                raise HTTPException(400,"Choose a file.")
+            try:
+                dest = f.get("report")
+                if dest in DISCOVERY | {"keyword-overview"} and project:
+                    result = await run_in_threadpool(import_upload, history.workspace, file,
+                                                     export_input(f,"keywords"), project=project)
+                    if "dataset.json" not in result.artifacts:
+                        raise ValueError(next(iter(result.warnings),"Import failed."))
+                    return RedirectResponse(report_url(dest, project=project, catalog=result.run_id,
+                                            tab="bulk" if dest=="keyword-overview" else ""),303)
+                source = dict(market=market(f.get("market","")), observed=date.fromisoformat(f.get("observed","")).isoformat(),
+                              engine=text(f.get("engine",""),"engine"), language=text(f.get("language",""),"language"),
+                              device=text(f.get("device",""),"device"))
+                rows = parse((await file.read()).decode("utf-8-sig"))
+                data = dict(source=source, rows=rows)
+                identity = sha256(json.dumps([TOOL,project,data]).encode()).hexdigest()
+                if project:
+                    rid = await run_in_threadpool(publish,history,project,identity,TOOL,FILE,data,source,{"rows":len(rows)})
+                else:
+                    if len(scratch) >= 5:
+                        scratch.pop(next(iter(scratch)))
+                    rid = identity
+                    scratch[rid] = data
+            except (ValueError,csv.Error) as exc:
+                raise HTTPException(400,str(exc)) from exc
+        return RedirectResponse(report_url(REPORT, project=project, source=rid, seed=f.get("seed") or rows[0]["parent"]),303)
+
+    @app.api_route("/seo/search-discovery", methods=["GET","POST"])
+    async def explore(request: Request):
+        post = request.method == "POST"
+        args = await form(request,repeated=("keep","prune","expand","pick"),max_bytes=500000) if post else request.query_params
+        project = args.get("project","")
+        if project and project not in {p["name"] for p in history.projects()}:
+            raise HTTPException(404)
+        sources = ({r["id"]:detail(r["id"])["manifest"]["parameters"]
+                    for r in history.list_runs(project,archived=False) if r["tool"]==TOOL}
+                   if project else {k:v["source"] for k,v in scratch.items()})
+        saved = {r["id"]:detail(r["id"])["manifest"]["parameters"]
+                 for r in history.list_runs(project,archived=False) if r["tool"]=="studio.exploration"} if project else {}
+        revision = args.get("revision")
+        if revision:
+            if revision not in saved:
+                raise HTTPException(404)
+            frozen = json.loads(artifact(detail(revision),"scope.json").read_text("utf8"))
+            if not post:
+                args = frozen
+            elif (args.get("source"),args.get("seed")) != (frozen["source"],frozen["seed"]):
+                raise HTTPException(400,"Exploration scope changed.")
+        rid = args.get("source",next(iter(sources),""))
+        if rid and rid not in sources:
+            raise HTTPException(404)
+        ctx = dict(report=REPORT, title="Search Discovery", project=project, selected={"name":project},
+                   saved=saved, sources=sources, rid=rid, seed=args.get("seed",""), surfaces=SURFACES)
+        if rid:
+            data = json.loads(artifact(detail(rid),FILE).read_text("utf8")) if project else scratch[rid]
+            source = data["source"]
+            seed = args.get("seed") or data["rows"][0]["parent"]
+            lists = [l for l in store.lists(project) if l["market"]==source["market"]] if project else []
+            choices = {k:set(args.get(k,[])) if post or revision else set() for k in ("keep","prune","expand")}
+            if args.get("reset"):
+                choices = dict.fromkeys(choices, ())
+            try:
+                scope = dict(surface=args.get("surface","related"),mode=args.get("mode","guided"),
+                             include=args.get("include",""),exclude=args.get("exclude",""),
+                             depth=int(args.get("depth",3)), goal=int(args.get("goal",30)), budget=int(args.get("budget",16)))
+                existing = [m["term"] for l in lists for m in store.members(project,l["name"])]
+                if revision:
+                    existing = frozen["existing"]
+                gsc = args.get("gsc","")
+                choices_gsc = catalog(history, project) if project else {}
+                if gsc and gsc not in choices_gsc:
+                    raise HTTPException(404,"Unknown Search Console snapshot.")
+                result = replay(data["rows"], seed, existing=existing, **scope, **choices)
+                if post and project and args.get("op") == "bookmark":
+                    state = dict(scope, project=project, source=rid, seed=seed, existing=existing,
+                                 gsc=gsc, view=args.get("view","All"), **{k:sorted(v) for k,v in choices.items()})
+                    identity = sha256(json.dumps(["studio.exploration",state],sort_keys=True).encode()).hexdigest()
+                    version = await run_in_threadpool(publish,history,project,identity,"studio.exploration",
+                                                      "scope.json",state,{"seed":seed,"source":rid},{})
+                    return RedirectResponse(report_url(REPORT,project=project,revision=version),303)
+                ideas = result["ideas"]
+                ctx.update(gsc=gsc, choices_gsc=choices_gsc)
+                if gsc:
+                    filename = PERFORMANCE if choices_gsc[gsc]["native"] else "dataset.json"
+                    sample = json.loads(artifact(detail(gsc),filename).read_text("utf8"))
+                    terms, pages = defaultdict(list), defaultdict(set)
+                    for r in sample.get("queries",sample.get("rows",[])):
+                        terms[r.get("query")].append(r)
+                    for r in sample.get("pairs",[]):
+                        pages[r.get("query")].add(r["url"])
+                    ctx.update(gsc_meta=sample["source"])
+                    for i in ideas:
+                        i.update(measures=metrics(terms[i["term"]]), pages=sorted(pages[i["term"]]))
+                view = args.get("view","All")
+                shown = [i for i in ideas if view=="All" or i["status"]==view]
+                op = args.get("op") if post else ""
+                picked = [i for i in shown if i["row"] in args.get("pick",[])]
+                if op in ("export","selected","pending"):
+                    output = picked if op=="selected" else shown
+                    if op=="pending":
+                        output = [i for i in shown if i["coverage"]=="uncollected" and i["counted"]]
+                    return table_export("discovery", ["Seed","Keyword","Decision","Reason","Depth","Next block",
+                                        "Parent","Observed phrase","Surface","Row","Run",*source.keys()],
+                                        ([seed,i["term"],i["status"],i["why"],i["level"],i["coverage"],
+                                          r["parent"],r["child"],r["surface"],r["row"],rid,*source.values()]
+                                         for i in output for r in i["parents"]))
+                if op=="brief" and project:
+                    if not picked or len(picked)>250:
+                        raise ValueError("Select 1-250 terms.")
+                    for i in picked:
+                        history.collect_brief_item(project,i["term"],source_run=rid,row_ref=i["row"])
+                    ctx.update(notice="Selected terms added to the project brief.")
+                if op=="save":
+                    if not project or not picked or len(picked)>250:
+                        raise ValueError("Select 1-250 terms and a project list.")
+                    refs = {i["term"]: ",".join(str(r["row"]) for r in i["parents"]) for i in picked}
+                    count = store.add(project,args.get("list",""),[(t,"") for t in refs],source_run=rid,
+                                      source_refs=refs,location=source["market"])
+                    ctx.update(notice=f"{count} added, {len(refs)-count} already saved.")
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from exc
+            ctx.update(result, revision=revision, seed=seed, choices=choices, source=source, scope=scope, lists=lists,
+                       shown=shown, decision_filter=view, visible_ids={str(r["row"]) for i in shown for r,_,_ in i["edges"]})
+        return render("seo_report", **ctx)
