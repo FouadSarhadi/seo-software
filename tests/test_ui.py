@@ -986,7 +986,7 @@ def test_ui_search_traffic_shows_totals_trend_and_rankings(tmp_path):
         assert any("20" in value and "clicks" in value for value in values)
         assert any("200" in value and "impressions" in value for value in values)
         assert any("10.0%" in value for value in values)          # 20 clicks / 200 impressions
-        assert any("4.7" in value for value in values)            # decimal mean, not rounded to 5
+        assert any("4.4" in value for value in values)            # impression-weighted mean, 4.375
         assert dom.select_one(".chart") is not None
         assert "2026-11-01 to 2026-11-02" in dom.get_text(" ", strip=True)
         assert dom.find("td", string="alpha") is not None and dom.find("td", string="beta") is not None

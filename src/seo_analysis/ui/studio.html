@@ -44,6 +44,28 @@ button:hover,.button:hover{filter:brightness(.92)}
 aside a[aria-current]{scroll-margin:60px}
 @media(max-width:760px){.layout{display:block}aside{position:static;max-height:220px;border-bottom:1px solid var(--line);padding:4px 12px}
 header{padding:12px}.switch{max-width:100%}main{padding:14px}section,.table{padding:10px}}
+.layout{grid-template-columns:76px 224px minmax(0,1fr)}
+.tools{background:#112843;color:#bacce2;padding:6px}
+.tools span{display:grid;justify-items:center;text-align:center;font-size:11px;margin:5px 0;padding:9px 0;border-radius:7px}
+.tools [aria-current]{background:#245ccd;color:white}
+.tools svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;margin-bottom:4px}
+aside details,td details{border:0;margin:0;padding:0}
+aside summary{padding:9px 5px;color:#4a6080;font-size:13px}
+aside a{padding-left:15px;font-size:13px}
+.controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:14px 0}
+.controls label{min-width:0;font-size:13px;font-weight:600}
+.controls input:not([type=checkbox]),.controls select{display:block;margin-top:4px;font-weight:400}
+.controls details{margin:0;padding:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:9px;margin:16px 0}
+.tiles>a{background:white;border:1px solid var(--line);border-radius:7px;padding:14px;text-decoration:none;color:#426082}
+.tiles strong{display:block;color:var(--ink);font:600 21px var(--display);margin-top:7px}
+.tiles [aria-current],.tiles a:hover{background:#ebf3ff;border-color:#3680de}
+.trend{height:146px;display:flex;align-items:end;gap:2px;background:repeating-linear-gradient(#e0e8f2 0 1px,transparent 1px 36px)}
+.trend span{background:#377ad6;flex:1;border-radius:3px 3px 0 0;max-width:80px}
+.trend span:hover{background:#1453a6}.trend .gap{background:repeating-linear-gradient(45deg,#e3e8ef 0 3px,transparent 3px 6px)}
+#pages th{resize:horizontal;overflow:auto;white-space:nowrap}
+#pages td:nth-child(2){min-width:185px;max-width:480px}
+@media(max-width:940px){.layout{display:block}.tools{display:flex;overflow:auto}.tools span{min-width:66px;padding:4px}aside{position:static;max-height:175px}}
 </style></head><body>
 {% macro csrf() %}<input type="hidden" name="token" value="{{ token }}">{% endmacro %}
 <header><a href="{{ seo_url('dashboard',project=project) if project else '/' }}"><span>&#9701;</span> SEO Studio</a>
@@ -51,10 +73,20 @@ header{padding:12px}.switch{max-width:100%}main{padding:14px}section,.table{padd
 <label for="project">Project</label><select id="project" name="project">{% for p in nav_projects %}
 <option value="{{ p.name }}"{% if p.name==project %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
 <button>Switch</button></form>{% endif %}</header>
-<div class="layout"><aside><nav aria-label="SEO">
-{% for section,items in seo_nav %}<div><strong>{{ section }}</strong>
+<div class="layout"><nav class="tools" aria-label="Toolkits">
+<span aria-current="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21"/></svg>SEO</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 3L13 10L20 12L13 14L11 21L9 14L2 12L9 10ZM19 2V6M17 4H21"/></svg>AI</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20V12M9 20V6M15 20V10M21 20V3"/></svg>Traffic &amp; Market</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22Q-3 6 12 2Q27 6 12 22ZM15 9A3 3 0 1 1 9 9A3 3 0 1 1 15 9"/></svg>Local</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16L17 3L21 7L8 20L3 21ZM14 6L18 10"/></svg>Content</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9H8L20 4V18L8 13H3ZM7 14L9 21H12L10 14"/></svg>Ad</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12H6L10 3L14 21L18 12H22"/></svg>AI PR</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H21V17H11L6 21V17H3Z"/></svg>Social</span>
+<span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"/></svg>Apps</span>
+</nav><aside><nav aria-label="SEO">
+{% for section,items in seo_nav %}<div><details open><summary>{{ section }}</summary>
 {% for slug,label in items %}<a href="{{ seo_url(slug,project=project) }}"{% if slug==report %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
-</div>{% endfor %}</nav></aside>
+</details></div>{% endfor %}</nav></aside>
 <main>
 {% if report=='projects' %}
 <p class="crumbs">SEO / Workspace</p><h1>Projects</h1>
@@ -64,10 +96,20 @@ header{padding:12px}.switch{max-width:100%}main{padding:14px}section,.table{padd
 <label>Project name<input name="name" required maxlength="120" value="{{ name }}" dir="auto"></label>
 <label>Website (optional)<input type="url" name="website" maxlength="2048" placeholder="https://example.com" value="{{ website }}"></label>
 <button>Create project</button></form></section>
-{% if portfolio %}<div class="table"><table><thead><tr><th>Project</th><th>Targets</th><th>Reports</th></tr></thead><tbody>
-{% for key,targets in portfolio %}<tr><td><bdi>{{ key }}</bdi></td><td>{% for target in targets %}<div>{{ target.url }}</div>{% else %}&mdash;{% endfor %}</td>
-<td><div class="links">{% for slug,label in [('dashboard','Dashboard'),('site-audit','Site Audit'),('keyword-overview','Keyword Overview')] %}
-<a href="{{ seo_url(slug,project=key) }}">{{ label }}</a>{% endfor %}</div></td></tr>{% endfor %}
-</tbody></table></div>{% else %}<p>Create your first project to run a site audit or import search results.</p>{% endif %}
+{% for item in portfolio %}
+<section data-id="{{ item.uid }}"><div class="page-head"><h2><a href="{{ seo_url('dashboard',project=item.project) }}"><bdi>{{ item.project }}</bdi></a></h2>
+<a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a></div>
+{% for t in item.targets %}<bdi data-target="{{ t.uid }}">{{ t.url }}</bdi>{% endfor %}
+<div class="tiles">
+{% set stats = item.source.params.get('summary', {}) if item.source else {} %}
+<a href="{{ seo_url('dashboard',project=item.project,source=item.source.id if item.source else '') }}">Clicks (GSC)
+<strong>{{ stats.clicks if stats.get('clicks') is not none else ('View snapshot' if item.source else 'Import data') }}</strong>
+{% if item.source %}{{ item.source.params.get('property','') }} · {{ item.source.params.get('observed') or item.source.finished[:10] }}{% endif %}</a>
+<a href="{{ seo_url('site-audit',project=item.project,audit=item.audit.id if item.audit else '') }}">Site Audit
+<strong>{{ item.audit.status if item.audit else 'Set up' }}</strong>
+{% if item.audit %}{{ item.audit.finished[:10] if item.audit.finished }} · {{ item.audit.counts.get('findings','—') }} findings{% endif %}</a>
+<a href="{{ seo_url('position-tracking',project=item.project) }}">Visibility<strong>Tracking &rarr;</strong></a>
+</div></section>{% else %}<p>Create a project to begin.</p>{% endfor %}
+{% elif report=='dashboard' %}{% include "dashboard.html" %}
 {% else %}{% include "seo_report.html" %}{% endif %}
-</main></div></body></html>
+</main></div><script>{{ studio_script|safe }}</script></body></html>

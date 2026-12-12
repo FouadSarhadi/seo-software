@@ -24,6 +24,7 @@ from threading import Thread
 from starlette.concurrency import run_in_threadpool
 
 from seo_analysis.analysis import review
+from seo_analysis.research.performance import metrics
 from seo_analysis.analysis.browserqa import BrowserQAInput
 from seo_analysis.analysis.checks import CHECKS
 from seo_analysis.analysis.siteqa import SiteQAInput
@@ -215,7 +216,13 @@ def create_app(workspace, port=8765):
     return build_host(workspace, port, "/", register_reports)
 
 
-def build_host(workspace, port, workbench_path, install_reports):
+def build_host(workspace, port, workbench_path, install_reports, *, studio_script=""):
+    script_policy = ""
+    if studio_script:
+        from base64 import b64encode
+        from hashlib import sha256
+        digest = b64encode(sha256(studio_script.encode()).digest()).decode()
+        script_policy = f"; script-src 'sha256-{digest}'"
     host = f"127.0.0.1:{port}"
     origin = "http://" + host
     token = token_urlsafe()
@@ -244,7 +251,7 @@ def build_host(workspace, port, workbench_path, install_reports):
             return PlainTextResponse("Unknown origin", status_code=403)
         response = await next_handler(request)
         response.headers.update({"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store",
-                                 "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"})
+                                 "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" + script_policy})
         return response
 
     def verify_token(value):
@@ -271,7 +278,7 @@ def build_host(workspace, port, workbench_path, install_reports):
 
     def render(view, *, status_code=200, template="workbench.html", **fields):
         return HTMLResponse(templates.get_template(template).render(
-            view=view, token=token, nav_projects=nav_projects(), tool_labels=TOOL_LABELS, **fields),
+            view=view, token=token, studio_script=studio_script, nav_projects=nav_projects(), tool_labels=TOOL_LABELS, **fields),
             status_code=status_code)
 
     async def storage_error(request: Request, exc: Exception):
@@ -505,7 +512,7 @@ def build_host(workspace, port, workbench_path, install_reports):
         if selected is None and projects:
             selected = projects[0]
         name = selected["name"] if selected else None
-        datasets = list(saved_datasets(REPORT_PROVIDERS, CONNECTED_REPORT_TOOLS))
+        datasets = list(saved_datasets(REPORT_PROVIDERS, CONNECTED_REPORT_TOOLS, name)) if name else []
         audits = history.list_runs(name, limit=5, archived=False) if name else []
         summary = gsc_summary(name, source)
         against = gsc_summary(name, compare) if compare else None
@@ -751,23 +758,19 @@ def build_host(workspace, port, workbench_path, install_reports):
         """Totals, a daily trend and period rankings from one chosen Search Console dataset.
 
         Metrics are never summed across datasets: overlapping pulls would double count. Average
-        position stays a decimal mean and CTR is derived only where impressions exist.
+        position is weighted by impressions and CTR is derived only where impressions exist.
         """
         datasets = traffic_datasets(project)
+        if source and not any(item["run_id"] == source for item in datasets):
+            raise HTTPException(404, "Unknown project source")
         if not datasets:
             return None
         newest = next((item for item in datasets if item["run_id"] == source), datasets[0])
         rows = newest["rows"]
-        clicks = impressions = 0
-        positions = []
         trend, queries, pages = {}, {}, {}
         for row in rows:
             item_clicks = row.get("clicks") or 0
             item_impressions = row.get("impressions") or 0
-            clicks += item_clicks
-            impressions += item_impressions
-            if isinstance(row.get("rank"), (int, float)):
-                positions.append(float(row["rank"]))
             date = str(row.get("date") or "")
             if date:
                 entry = trend.setdefault(date, [0, 0])
@@ -779,9 +782,8 @@ def build_host(workspace, port, workbench_path, install_reports):
                 pages[row["url"]] = pages.get(row["url"], 0) + item_clicks
         peak = max((value[0] for value in trend.values()), default=0) or 1
         return {
-            "source": newest, "rows": len(rows), "clicks": clicks, "impressions": impressions,
-            "ctr": (clicks / impressions * 100) if impressions else None,
-            "position": (sum(positions) / len(positions)) if positions else None,
+            "source": newest, "rows": len(rows),
+            **metrics(rows),
             "trend": [{"date": date, "clicks": value[0], "impressions": value[1],
                        "height": max(2, round(value[0] / peak * 100))}
                       for date, value in sorted(trend.items())],
@@ -825,7 +827,7 @@ def build_host(workspace, port, workbench_path, install_reports):
         """Side-by-side totals and the queries that moved most between two chosen datasets."""
 
         def change(current, previous):
-            return current - previous
+            return current - previous if current is not None and previous is not None else None
 
         deltas = {
             "clicks": change(now["clicks"], before["clicks"]),
@@ -851,7 +853,7 @@ def build_host(workspace, port, workbench_path, install_reports):
             except (HTTPException, ValueError, OSError):
                 continue
             source = payload.get("source") or {}
-            found.append({"run_id": run["run_id"], "rows": payload.get("rows") or [],
+            found.append({"metadata": source, "run_id": run["run_id"], "rows": payload.get("rows") or [],
                           "observed": source.get("observed") or "",
                           "period": source.get("period_start") or source.get("observed") or "undated"})
         return found
@@ -1239,8 +1241,10 @@ def build_host(workspace, port, workbench_path, install_reports):
             return run["parameters"].get("kind")
         return sources.get(run["tool_id"])
 
-    def saved_datasets(kinds, sources):
+    def saved_datasets(kinds, sources, project=None):
         for run in history.runs_with_artifact("dataset.json"):
+            if project is not None and (run.get("project") != project or run.get("archived")):
+                continue
             tool = run["tool_id"]
             kind = dataset_kind(run, sources)
             if kind not in kinds:

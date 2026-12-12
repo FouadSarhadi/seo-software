@@ -1,7 +1,9 @@
 {% if report == 'organic-traffic-insights' %}
 <p><a href="{{ existing }}">Manage Search Console and GA4 sources</a></p>
+{% if gsc and ga4 %}<p>Independent sources. GA4 channel: {{ ga4.source.metadata.channel or 'All or unspecified' }}.
+{% if (gsc.source.period,gsc.source.observed) != (ga4.source.period,ga4.source.observed) %}Different reporting periods. Do not compare these totals.{% endif %}</p>{% endif %}
 <div class="grid seo-kpis">
-<article>Search Console clicks<strong>{{ gsc.clicks if gsc and gsc.rows else '—' }}</strong>{% if gsc %}<small>{{ gsc.source.period }}{% if gsc.source.observed and gsc.source.observed != gsc.source.period %} – {{ gsc.source.observed }}{% endif %}</small>{% endif %}</article>
+<article>Search Console clicks<strong>{{ gsc.clicks if gsc and gsc.rows and gsc.clicks is not none else '—' }}</strong>{% if gsc %}<small>{{ gsc.source.period }}{% if gsc.source.observed and gsc.source.observed != gsc.source.period %} – {{ gsc.source.observed }}{% endif %}</small>{% endif %}</article>
 <article>GA4 sessions<strong>{{ ga4.sessions if ga4 and ga4.rows else '—' }}</strong>{% if ga4 %}<small>{{ ga4.source.period }}{% if ga4.source.observed and ga4.source.observed != ga4.source.period %} – {{ ga4.source.observed }}{% endif %}</small>{% endif %}</article>
 </div>
 {% if gsc and gsc.pages %}

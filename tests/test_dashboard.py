@@ -1,0 +1,87 @@
+import csv
+from io import StringIO
+from urllib.parse import parse_qs, urlsplit
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+from seo_analysis.ui.dashboard import portfolio
+from seo_analysis.ui.studio import create_studio, studio_workspace
+from seo_analysis.storage.history import History
+
+
+def test_pinned_dashboard(tmp_path):
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("A", website="https://site.test")
+    history.add_project("B")
+    first = portfolio(history)
+    assert first["A"]["targets"] == portfolio(History(ws))["A"]["targets"]
+    origin = "http://127.0.0.1:8766"
+    with TestClient(create_studio(ws), base_url=origin) as c:
+        def dom(response):
+            assert response.status_code == 200, response.text
+            return BeautifulSoup(response.content, "html.parser")
+
+        assert c.get("/").url.path == "/seo/projects"
+        path = "/seo/dashboard"
+        token = dom(c.get(path+"?project=A")).select_one('[name=token]')["value"]
+        params = dict(project="A", property="sc-domain:site.test", start="2026-01-01", end="2026-01-03", token=token)
+        daily = "Date,Clicks,Impressions,Position\n2026-01-01,10,99,2\n2026-01-03,0,1,40\n"
+        pages = "Top pages,Clicks,Impressions,Position\n"+"".join(
+            f"https://site.test/{i:02},{i},100,2\n" for i in range(30))
+
+        def upload(data, text=daily):
+            return c.post(path+"/import", data=data, headers={"Origin": origin}, follow_redirects=False,
+                          files=[("file", ("chart.csv", text)), ("file", ("pages.csv", pages))])
+
+        saved = upload(params)
+        assert saved.status_code == 303, saved.text
+        url = saved.headers["location"]
+        assert upload(params).headers["location"] == url
+        assert len(history.list_runs("A")) == 1
+        assert upload(params, daily+"2026-01-01,1,5,2\n").status_code == 400
+        assert upload(params | {"token":"bad"}).status_code == 403
+        assert upload(params | {"property":"https://site.test/blog/"}).headers["location"] != url
+        doc = dom(c.get(url))
+        assert dom(c.get(doc.select_one("[data-metric]")["href"])).select_one("#pages")
+        assert "2.38" in doc.text and "1 missing day" in doc.text
+        assert len(doc.select(".gap")) == 1
+        assert len(doc.select("#pages tbody tr")) == 25
+        assert "sc-domain:site.test" in doc.select_one("[name=source] [selected]").text
+        assert c.get(url.replace("project=A","project=B")).status_code == 404
+        picked = doc.select_one("[name=pick]")["value"]
+        later = dom(c.get(url+"&pick="+picked+"&page=2"))
+        assert len(later.select("#pages tbody tr")) == 5
+        assert later.select_one("[name=pick]")["value"] == picked
+        exported = c.get(url+"&pick="+picked+"&export=csv&col=clicks&subset=selected")
+        rows = list(csv.reader(StringIO(exported.content.decode("utf-8-sig"))))
+        assert len(rows) == 2 and rows[1][:3] == ["https://site.test/29","29","sc-domain:site.test"]
+        assert rows[1][-1] == parse_qs(urlsplit(url).query)["source"][0]
+        assert c.get(url+"&export=xlsx").content.startswith(b"PK")
+        assert "restore the full dates" in dom(c.get(url+"&start=2026-01-02")).text.lower()
+        assert len(dom(c.get(url+"&q=/02")).select("#pages tbody tr")) == 1
+
+
+def test_daily_fixture_and_missing_values(tmp_path):
+    from pathlib import Path
+    from seo_analysis.research.performance import metrics
+    from seo_analysis.ui.dashboard import save
+
+    assert metrics([{"clicks": None, "impressions": 100}])["clicks"] is None
+    assert metrics([{"clicks": 0, "impressions": 0}])["ctr"] is None
+    assert metrics([{"impressions": 99, "rank": 2}, {"impressions": 1, "rank": 40}])["position"] == 2.38
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("Sample")
+    folder = Path(__file__).parents[1] / "docs/seo-workspace"
+    files = [(folder / f"example-{key}.csv").read_bytes() for key in ("chart", "pages")]
+    source = save(history, "Sample", dict(property="example.test", start="2026-01-01", end="2026-01-28"), files)
+    with TestClient(create_studio(ws), base_url="http://127.0.0.1:8766") as c:
+        res = c.get("/seo/dashboard?project=Sample")
+        assert res.url.params["source"] == source
+        assert "207" in res.text and "1 missing day" in res.text
+        assert "207" in c.get("/seo/projects").text
+        assert "Compared with" in c.get(str(res.url)+"&start=2026-01-22").text
+        history.set_archived(source, True)
+        assert c.get(res.url).status_code == 404

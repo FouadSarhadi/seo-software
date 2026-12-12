@@ -49,10 +49,15 @@ PAGE_SIZE = 25
 
 def save_bundle(history, project, bundle):
     identity = json.dumps([project, bundle.collector, bundle.source_run_id], ensure_ascii=False)
+    return publish(history, project, identity, BUNDLE_TOOL, BUNDLE_FILE, bundle.model_dump(mode="json"),
+                   {"collector": bundle.collector, "target": bundle.target}, {"captures": len(bundle.captures)})
+
+
+def publish(history, project, identity, tool, filename, data, parameters, counts):
     run_id = sha256(identity.encode()).hexdigest()[:32]
     root = history.workspace.runs_dir
     directory = root / run_id
-    artifact = directory / BUNDLE_FILE
+    artifact = directory / filename
     with history.run_storage_lock():
         history.check_reset_complete()
         history.selection(project, None)
@@ -64,19 +69,18 @@ def save_bundle(history, project, bundle):
             raise ValueError("Saved import files cannot be links.")
         if manifest.is_file():
             previous = json.loads(manifest.read_text(encoding="utf-8"))
-            if (previous.get("tool_id") != BUNDLE_TOOL or previous.get("project") != project
+            if (previous.get("tool_id") != tool or previous.get("project") != project
                     or previous.get("parameters", {}).get("identity") != identity):
                 raise ValueError("Import identity conflicts with a saved run.")
-        data = bundle.model_dump(mode="json")
         if artifact.is_file() and json.loads(artifact.read_text(encoding="utf-8")) != data:
             raise ValueError("This source run was already imported with different content.")
         if not artifact.is_file():
             write_json(artifact, data)
         if not manifest.is_file():
-            outcome = ToolResult(run_id, BUNDLE_TOOL, str(directory),
-                                 {"identity": identity, "collector": bundle.collector, "target": bundle.target},
+            outcome = ToolResult(run_id, tool, str(directory),
+                                 {"identity": identity, **parameters},
                                  project, None, finished_at=timestamp(), status="succeeded",
-                                 counts={"captures": len(bundle.captures)}, artifacts=[BUNDLE_FILE])
+                                 counts=counts, artifacts=[filename])
             write_json(manifest, asdict(outcome))
         history.index(directory)
     return run_id
@@ -121,7 +125,7 @@ def export_results(bundle, capture, rows):
 
 
 def register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
-                     finding_labels, form):
+                     finding_labels, form, *, dashboard=None):
     store = KeywordStore(history)
 
     def load_bundle(project, run_id):
@@ -149,7 +153,9 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         selected = next((p for p in projects if p["name"] == project), None)
         if project and selected is None:
             raise HTTPException(404, "Unknown project.")
-        if not project and projects:
+        if dashboard and report == "dashboard":
+            return dashboard(request, project)
+        if not project and projects and not (dashboard and report == "projects"):
             selected = projects[0]
             project = selected["name"]
         runs = history.list_runs(project=project, archived=False) if project else []

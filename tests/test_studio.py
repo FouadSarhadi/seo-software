@@ -26,7 +26,7 @@ def test_atlas_product(tmp_path):
         assert client.post("/seo/projects", data=fields, headers=headers).status_code == 400
         assert History(ws).targets("Persian")[0]["url"] == fields["website"]
         page = BeautifulSoup(client.get("/").text, "html.parser")
-        assert [[g.strong.text, [a.text for a in g.select("a")]] for g in page.select("aside nav div")] == groups
+        assert [[g.summary.text, [a.text for a in g.select("a")]] for g in page.select("aside nav div")] == groups
         for link in page.select("aside nav a"):
             response = client.get(link["href"])
             assert response.status_code == 200

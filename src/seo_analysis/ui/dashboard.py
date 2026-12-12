@@ -1,0 +1,220 @@
+"""Studio project identities, pinned GSC snapshots and dashboard report queries."""
+from collections import defaultdict
+import csv
+from datetime import date, timedelta
+from hashlib import sha256
+import json
+from threading import Lock
+from urllib.parse import urlencode
+
+from fastapi import HTTPException, Request
+from fastapi.responses import RedirectResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+
+from seo_analysis.core import tools
+from seo_analysis.research.performance import metrics, snapshot
+from seo_analysis.ui.keyword_routes import table_export
+from seo_analysis.ui.seo_reports import publish, report_url
+from seo_analysis.ui.uploads import export_form
+
+TOOL = "studio.gsc"
+FILE = "performance.json"
+LABELS = {"clicks": "Clicks", "impressions": "Impressions", "ctr": "CTR (%)", "position": "Avg. position"}
+
+
+def portfolio(history):
+    # Additive Studio namespace. Existing history remains the owner of project deletion.
+    with history.transaction() as db:
+        db.execute("""CREATE TABLE IF NOT EXISTS studio_projects (
+            project TEXT PRIMARY KEY REFERENCES projects(name) ON DELETE CASCADE ON UPDATE CASCADE,
+            uid TEXT UNIQUE NOT NULL)""")
+        db.execute("""CREATE TABLE IF NOT EXISTS studio_targets (
+            project TEXT, target TEXT, uid TEXT UNIQUE NOT NULL, PRIMARY KEY(project,target),
+            FOREIGN KEY(project,target) REFERENCES targets(project,name) ON DELETE CASCADE ON UPDATE CASCADE)""")
+        db.execute("INSERT OR IGNORE INTO studio_projects SELECT name, lower(hex(randomblob(16))) FROM projects")
+        db.execute("INSERT OR IGNORE INTO studio_targets SELECT project,name,lower(hex(randomblob(16))) FROM targets")
+        projects = {r["project"]: dict(r, targets=[], audit=None, source=None) for r in db.execute(
+            "SELECT * FROM studio_projects ORDER BY project")}
+        for r in db.execute("SELECT targets.project,uid,url FROM targets JOIN studio_targets ON name=target "
+                            "AND targets.project=studio_targets.project"):
+            projects[r["project"]]["targets"].append(dict(r))
+        for r in db.execute("""SELECT project,tool,id,finished,status,manifest FROM runs
+                WHERE archived=0 AND tool IN (?,?,?) ORDER BY started DESC,id""",
+                            (tools.AUDIT.id, TOOL, tools.SEARCH_ANALYTICS.id)):
+            if r["project"] in projects:
+                kind = "audit" if r["tool"] == tools.AUDIT.id else "source"
+                card = projects[r["project"]]
+                run = json.loads(r["manifest"])
+                if kind == "source" and r["status"] not in ("succeeded", "partial"):
+                    continue
+                if card[kind] is None:
+                    card[kind] = dict(r, counts=run["counts"], params=run["parameters"])
+        return projects
+
+
+def catalog(history, project):
+    with history.transaction() as db:
+        records = db.execute("""SELECT id,manifest,status,started,tool FROM runs
+            WHERE project=? AND archived=0 AND status IN ('succeeded','partial') AND tool IN (?,?,?)
+            ORDER BY started DESC,id""", (project, TOOL, tools.IMPORT.id, tools.SEARCH_ANALYTICS.id)).fetchall()
+    choices = {}
+    for r in records:
+        params = json.loads(r["manifest"])["parameters"]
+        if r["tool"] == tools.IMPORT.id and params.get("kind") != "gsc":
+            continue
+        label = params.get("property") or params.get("provider") or "Search Console"
+        choices[r["id"]] = dict(native=r["tool"] == TOOL, status=r["status"],
+                                label=f"{label} · {params.get('observed') or r['started'][:10]} · {r['id'][:7]}")
+    return choices
+
+
+def save(history, project, fields, files):
+    data = snapshot(fields.get("property", "").strip(), fields.get("start", ""), fields.get("end", ""), files)
+    meta = data["source"]
+    identity = json.dumps([TOOL, project, meta], sort_keys=True)
+    counts = {key: len(data.get(key, [])) for key in ("daily", "pages")}
+    summary = metrics(data.get("daily", []))
+    return publish(history, project, identity, TOOL, FILE, data, meta | {"summary": summary}, counts)
+
+
+def build_view(project, source, data, args):
+    meta = data["source"]
+    daily, pages = data.get("daily", []), data.get("pages", [])
+    # Older API/CSV detail is never used as a property total.
+    legacy = data.get("rows", [])
+    if legacy:
+        pages = [r for r in legacy if r.get("url")]
+    def parse(value):
+        try:
+            return date.fromisoformat(value)
+        except (ValueError, TypeError):
+            raise HTTPException(400, "Invalid reporting date.") from None
+
+    end = meta.get("observed") or ""
+    start = meta.get("period_start") or end
+    left, right = args.get("start") or start, args.get("end") or end
+    if not start or not end:
+        raise HTTPException(422, "This source needs reporting dates. Import a dated CSV.")
+    if not parse(start) <= parse(left) <= parse(right) <= parse(end) or (parse(right)-parse(left)).days > 3660:
+        raise HTTPException(400, "Choose dates inside this snapshot, up to ten years.")
+    if not meta.get("period_start") and legacy:
+        left = start
+    metric = args.get("metric", "clicks")
+    order = args.get("order_by", "clicks")
+    direction = args.get("direction", "desc")
+    columns = [k for k in LABELS if k in args.getlist("col")] or list(LABELS)
+    if metric not in LABELS or order not in [*LABELS, "url"] or direction not in ("asc", "desc"):
+        raise HTTPException(400, "Unknown measurement or sort.")
+    dates = {r["date"]: r for r in daily}
+    days = [(parse(left)+timedelta(days=i)).isoformat() for i in range((parse(right)-parse(left)).days+1)]
+    samples = [dates[d] for d in days if d in dates]
+    trend = [(d, metrics([dates[d]])[metric] if d in dates else None) for d in days] if daily else []
+    peak = max((v for d, v in trend if v is not None), default=0) or 1
+    before = [(parse(d)-timedelta(days=len(days))).isoformat() for d in days]
+    comparison = None
+    if len(samples) == len(days) and all(d in dates for d in before):
+        comparison = metrics([dates[d] for d in before])
+    term = args.get("q", "").strip()
+    window_only = bool(pages and not pages[0].get("date") and (left, right) != (start, end))
+    groups = defaultdict(list)
+    for row in pages:
+        if not window_only and left <= (row.get("date") or left) <= right and term.casefold() in row["url"].casefold():
+            groups[row["url"]].append(row)
+    rows = [dict(url=url, key=sha256(url.encode()).hexdigest()[:20], evidence=group,
+                 **metrics(group)) for url, group in sorted(groups.items())]
+    rows.sort(key=lambda r: r[order] if r[order] is not None else 0, reverse=direction == "desc")
+    rows.sort(key=lambda r: r[order] is None)
+    selected = {r["key"] for r in rows}.intersection(args.getlist("pick"))
+    try:
+        page = max(1, min(int(args.get("page", 1)), (len(rows)+24)//25))
+    except ValueError:
+        raise HTTPException(400, "Invalid page.") from None
+    shown = rows[(page-1)*25:page*25]
+    state = dict(project=project, source=source, start=left, end=right, metric=metric, q=term,
+                 order_by=order, direction=direction, col=columns, pick=sorted(selected), page=page)
+    def link(**changes):
+        return "/seo/dashboard?" + urlencode(state | changes, doseq=True)
+    return dict(meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
+                previous=comparison, prior=before[0], trend=trend, peak=peak, missing=len(days)-len(samples),
+                columns=columns, labels=LABELS, rows=rows, shown=shown, picked=selected,
+                carried=selected.difference(r["key"] for r in shown), window_only=window_only,
+                href=link, legacy=bool(legacy), has_pages=bool(pages))
+
+
+def register_dashboard(app, history, render, detail, artifact_path, verify_token):
+    # Keep at most one parsed snapshot per local server. Check the project and file
+    # on every request so deletion, replacement and archive changes take effect.
+    cache_lock = Lock()
+    cached = {}
+
+    def read_snapshot(project, source, path):
+        raw = path.read_bytes()
+        key = (project, source, sha256(raw).digest())
+        with cache_lock:
+            if key not in cached:
+                parsed = json.loads(raw)
+                cached.clear()
+                cached[key] = parsed
+            data = cached[key]
+            return dict(data, source=dict(data["source"]))
+
+    @app.post("/seo/dashboard/import")
+    async def upload(request: Request):
+        async with export_form(request, max_files=2) as fields:
+            verify_token(fields.get("token"))
+            project = fields.get("project")
+            if not isinstance(project, str) or project not in portfolio(history):
+                raise HTTPException(404, "Unknown project.")
+            files = [await f.read() for f in fields.getlist("file") if isinstance(f, UploadFile) and f.filename]
+            try:
+                values = {k: str(fields.get(k, "")) for k in ("property", "start", "end")}
+                source = await run_in_threadpool(save, history, project, values, files)
+            except (ValueError, csv.Error) as exc:
+                return render("seo_report", report="dashboard", title="SEO Dashboard",
+                              project=project, selected={"name": project}, choices={},
+                              card=portfolio(history)[project], import_error=str(exc), status_code=400)
+        return RedirectResponse(report_url("dashboard", project=project, source=source), 303)
+
+    def dashboard(request, project):
+        args = request.query_params
+        projects = portfolio(history)
+        if not project:
+            if len(projects) != 1:
+                if args.get("source"):
+                    raise HTTPException(404, "Select the owning project.")
+                return RedirectResponse("/seo/projects", 303)
+            project = next(iter(projects))
+        choices = catalog(history, project)
+        source = args.get("source") or next((k for k, v in choices.items() if v["status"] == "succeeded"),
+                                            next(iter(choices), ""))
+        view = {}
+        if source:
+            if source not in choices:
+                raise HTTPException(404, "Unknown project snapshot.")
+            if not args.get("source") or not args.get("project"):
+                params = args.multi_items()
+                params = [(k, v) for k, v in params if k not in ("project", "source")]
+                return RedirectResponse("/seo/dashboard?" + urlencode(
+                    [("project", project), ("source", source), *params]), 303)
+            path = artifact_path(detail(source), FILE if choices[source]["native"] else "dataset.json")
+            data = read_snapshot(project, source, path)
+            if not data["source"].get("observed"):
+                params = detail(source)["manifest"]["parameters"]
+                data["source"].update(period_start=params.get("start"), observed=params.get("end"))
+            view = build_view(project, source, data, args)
+            if args.get("export"):
+                state = view["state"]
+                rows = view["rows"]
+                if args.get("subset") == "selected":
+                    rows = [r for r in rows if r["key"] in view["picked"]]
+                    if not rows:
+                        raise HTTPException(400, "Select at least one page.")
+                cols = view["columns"]
+                return table_export("gsc-pages", ["Page", *[LABELS[k] for k in cols],
+                                    "Property", "From", "To", "Snapshot"],
+                                    ([r["url"], *[r[k] for k in cols], view["meta"].get("property"),
+                                      state["start"], state["end"], source] for r in rows), args["export"])
+        return render("seo_report", report="dashboard", title="SEO Dashboard", project=project,
+                      selected={"name": project}, card=projects[project], choices=choices, **view)
+    return dashboard

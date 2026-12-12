@@ -10,6 +10,7 @@ import uvicorn
 from seo_analysis.core.workspace import Workspace
 from seo_analysis.ui.seo_reports import NAV, register_reports, report_url
 from seo_analysis.ui.server import build_host
+from seo_analysis.ui.dashboard import portfolio, register_dashboard
 
 PORT = 8766
 SECTIONS = ("Projects", "Site Performance", "Competitive Analysis", "Keyword Research",
@@ -27,7 +28,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
     @app.get("/")
     def start(project: str = ""):
-        destination = "dashboard" if project or history.projects() else "projects"
+        destination = "dashboard" if project or len(history.projects()) == 1 else "projects"
         return RedirectResponse(report_url(destination, project=project), 303)
 
     @app.post("/seo/projects")
@@ -47,17 +48,19 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
     def render(view, *, status_code=200, **fields):
         if fields["report"] == "projects":
-            fields["portfolio"] = [(p["name"], history.targets(p["name"])) for p in history.projects()]
+            fields["portfolio"] = portfolio(history).values()
         fields.update(seo_nav=SIDEBAR, seo_url=report_url,
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)
 
     register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary,
-                     ga4_summary, finding_labels, form)
+                     ga4_summary, finding_labels, form,
+                     dashboard=register_dashboard(app, history, render, detail, artifact_path, verify_token))
 
 
 def create_studio(workspace=None, port=PORT):
-    return build_host(workspace or studio_workspace(), port, "/workbench", install_studio)
+    return build_host(workspace or studio_workspace(), port, "/workbench", install_studio,
+                      studio_script=Path(__file__).with_name("studio.js").read_text("utf8"))
 
 
 def main():

@@ -16,7 +16,7 @@ from seo_analysis.research.imports import ExportInput
 
 
 @asynccontextmanager
-async def export_form(request):
+async def export_form(request, *, max_files=1):
     if request.headers.get("content-type", "").split(";", 1)[0].lower() != "multipart/form-data":
         raise HTTPException(415, "Select a file to import.")
 
@@ -29,7 +29,7 @@ async def export_form(request):
             yield chunk
 
     try:
-        fields = await MultiPartParser(request.headers, bounded_stream(), max_files=1, max_fields=12,
+        fields = await MultiPartParser(request.headers, bounded_stream(), max_files=max_files, max_fields=12,
                                        max_part_size=8192).parse()
     except MultiPartException as exc:
         raise HTTPException(400, exc.message) from exc
