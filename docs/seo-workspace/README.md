@@ -33,3 +33,5 @@ The first command checks screen assignment, navigation, control and metric contr
 [Phase 2 shared workspace and observation bundle format](PHASE_2.md)
 
 [Phase 3 Site Audit, Dashboard and Organic Traffic Insights](PHASE_3.md)
+
+[Phase 4 keyword discovery, saved lists and tracking campaigns](PHASE_4.md)

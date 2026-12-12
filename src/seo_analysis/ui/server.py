@@ -247,13 +247,13 @@ def create_app(workspace, port=8765):
         if not isinstance(value, str) or not compare_digest(value.encode(), token.encode()):
             raise HTTPException(403)
 
-    async def form(request, *, repeated=()):
+    async def form(request, *, repeated=(), max_bytes=8192):
         if request.headers.get("content-type", "").split(";")[0] != "application/x-www-form-urlencoded":
             raise HTTPException(415)
         body = bytearray()
         async for chunk in request.stream():
             body.extend(chunk)
-            if len(body) > 8192:
+            if len(body) > max_bytes:
                 raise HTTPException(413)
         fields = parse_qs(body.decode())
         verify_token(fields.pop("token", [""])[0])
@@ -1903,5 +1903,6 @@ def create_app(workspace, port=8765):
         if not back.startswith(prefix):
             back = prefix
         return render("evidence", rid=rid, observation=read_observation(data, row), back=back)
-    register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary, FINDING_LABELS)
+    register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
+                     FINDING_LABELS, form)
     return app

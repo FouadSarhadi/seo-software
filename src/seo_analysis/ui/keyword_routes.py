@@ -1,0 +1,251 @@
+"""Local SEO keyword panels and their project-scoped form actions."""
+import csv
+from datetime import date, datetime, timezone
+from io import BytesIO, StringIO
+import json
+from math import isfinite
+from pathlib import Path
+
+from fastapi import HTTPException, Request
+from fastapi.responses import RedirectResponse, Response
+from openpyxl import Workbook
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
+
+from seo_analysis.core.tools import IMPORT
+from seo_analysis.reporting.report import csv_safe
+from seo_analysis.research.keyword_views import MODES, campaign_report, catalog_rows
+from seo_analysis.storage.keyword_store import KeywordStore, csv_terms, keyword_key, market
+from seo_analysis.ui.uploads import export_form
+
+DISCOVERY = {"keyword-magic-tool", "keyword-magic-tool-2-0"}
+
+
+def table_export(name, headers, rows, format="csv"):
+    rows = [[csv_safe(value) for value in row] for row in rows]
+    if format == "xlsx":
+        book = Workbook(write_only=True)
+        sheet = book.create_sheet("Keywords")
+        sheet.append(headers)
+        for row in rows:
+            sheet.append(row)
+        buffer = BytesIO()
+        book.save(buffer)
+        return Response(buffer.getvalue(),
+                        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="{name}.xlsx"'})
+    if format not in {"csv", "semicolon"}:
+        raise HTTPException(400, "Choose CSV, semicolon CSV or Excel.")
+    buffer = StringIO(newline="")
+    writer = csv.writer(buffer, delimiter=";" if format == "semicolon" else ",")
+    writer.writerow(headers)
+    writer.writerows(rows)
+    return Response("\ufeff" + buffer.getvalue(), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+def keyword_catalogs(runs, detail, artifact_path):
+    catalogs = []
+    for run in runs:
+        if run["tool"] != IMPORT.id or run["status"] not in {"succeeded", "partial"}:
+            continue
+        data = detail(run["id"])
+        manifest = data["manifest"]
+        if manifest.get("parameters", {}).get("kind") != "keywords" or "dataset.json" not in manifest["artifacts"]:
+            continue
+        catalogs.append({"id": run["id"], "label": manifest["parameters"].get("provider") or "Keyword import",
+                         "date": manifest["parameters"].get("observed")})
+    return catalogs
+
+
+def discovery_context(request, project, runs, detail, artifact_path, *, bulk=False):
+    args = request.query_params
+    catalogs = keyword_catalogs(runs, detail, artifact_path)
+    chosen = args.get("catalog", "") or (catalogs[0]["id"] if catalogs else "")
+    if chosen and not any(item["id"] == chosen for item in catalogs):
+        raise HTTPException(404, "Keyword source unavailable for this project.")
+    criteria = {name: args.get(name, "")[:512]
+                for name in ("seed", "include", "exclude", "topic", "terms", "min_volume", "max_volume")}
+    limits = []
+    for name in ("min_volume", "max_volume"):
+        try:
+            value = float(criteria[name]) if criteria[name] else None
+        except ValueError:
+            raise HTTPException(400, "Enter a nonnegative volume.") from None
+        if value is not None and (not isfinite(value) or value < 0):
+            raise HTTPException(400, "Enter a nonnegative volume.")
+        limits.append(value)
+    lower, upper = limits
+    if lower is not None and upper is not None and lower > upper:
+        raise HTTPException(400, "Minimum volume exceeds maximum volume.")
+    mode = args.get("mode", "all")
+    if mode not in MODES:
+        raise HTTPException(400, "Unknown keyword match mode.")
+    context = dict(is_discovery=True, bulk=bulk, project=project, catalogs=catalogs, catalog=chosen,
+                   mode=mode, modes=MODES, criteria=criteria, keyword_rows=[], topics=[], available=0)
+    if not chosen:
+        return context
+    data = json.loads(artifact_path(detail(chosen), "dataset.json").read_text(encoding="utf-8"))
+    source = data.get("source") or {}
+    terms = [value.strip() for value in criteria["terms"].splitlines() if value.strip()] if bulk else ()
+    rows = catalog_rows(data, criteria["seed"], mode, criteria["include"], criteria["exclude"], bulk=terms)
+    if bulk and not terms:
+        rows = []
+    if lower is not None or upper is not None:
+        rows = [row for row in rows if row["volume"] is not None
+                and (lower is None or lower <= row["volume"]) and (upper is None or row["volume"] <= upper)]
+    counts = {}
+    for row in rows:
+        if row["topic"]:
+            counts[row["topic"]] = counts.get(row["topic"], 0) + 1
+    if criteria["topic"]:
+        rows = [row for row in rows if row["topic"] == criteria["topic"]]
+    present = {keyword_key(row["term"]) for row in rows} if terms else set()
+    context.update(keyword_rows=rows, topics=sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:30],
+                   available=len(data["rows"]), catalog_source=source,
+                   bulk_missing=[term for term in dict.fromkeys(terms)
+                                 if keyword_key(term) not in present])
+    return context
+
+
+def list_context(store, project, requested):
+    lists = store.lists(project)
+    selected = next((row for row in lists if row["name"] == requested), None)
+    if requested and selected is None:
+        raise HTTPException(404, "Unknown keyword list in this project.")
+    if selected is None and lists:
+        selected = lists[0]
+    return {"keyword_lists": lists, "keyword_list": selected,
+            "members": store.members(project, selected["name"]) if selected else [],
+            "all_campaigns": store.campaigns(project)}
+
+
+def tracker_context(request, store, project, bundles):
+    args = request.query_params
+    campaigns = store.campaigns(project)
+    name = args.get("campaign", "")
+    campaign = next((row for row in campaigns if row["name"] == name), None)
+    if name and not campaign:
+        raise HTTPException(404, "Unknown tracking campaign in this project.")
+    if campaign is None and campaigns:
+        campaign = campaigns[0]
+    result = {"all_campaigns": campaigns, "campaign": campaign}
+    if campaign:
+        try:
+            through = date.fromisoformat(args["through"]) if args.get("through") else datetime.now(timezone.utc).date()
+        except ValueError:
+            raise HTTPException(400, "Enter an ISO date for the tracking window.") from None
+        result.update(through=through, rank_report=campaign_report(
+            campaign, store.tracked(project, campaign["name"]), bundles, through))
+    return result
+
+
+def register_keyword_actions(app, history, form, verify_token, detail, artifact_path, load_bundle, report_url):
+    store = KeywordStore(history)
+
+    @app.post("/seo/keywords/{action}")
+    async def keyword_action(action: str, request: Request):
+        fields = await form(request, repeated=("term", "row"), max_bytes=131_072)
+        project = fields.get("project", "")
+        name = fields.get("list", "")
+        terms = fields.get("term", [])
+        rows = fields.get("row", [])
+        if len(terms) > 250 or len(rows) > 250:
+            raise HTTPException(400, "Select at most 250 items.")
+        destination = "saved-keywords"
+        target = {}
+        notice = ""
+        try:
+            history.selection(project, None)
+            if action == "create-list":
+                name = fields.get("name", "").strip()
+                store.create_list(project, name, fields.get("market", ""))
+            elif action == "add":
+                submitted = csv_terms(fields.get("keywords", ""))
+                count = store.add(project, name, submitted)
+                notice = f"{count} added · {len(submitted)-count} already present."
+            elif action == "save-observation":
+                bundle_id = fields.get("dataset", "")
+                bundle = load_bundle(project, bundle_id)
+                capture_id = fields.get("capture", "")
+                capture = next((c for c in bundle.captures if c.id == capture_id), None)
+                if capture is None:
+                    raise ValueError("Unknown observation.")
+                location = capture.effective_market or capture.requested_market
+                count = store.add(project, name, [(capture.query, "")], source_run=bundle_id,
+                                  source_refs={capture.query: capture_id}, location=location)
+                notice = "Keyword saved." if count else "Keyword already present."
+            elif action == "save-catalog":
+                if not rows:
+                    raise ValueError("Select keyword rows.")
+                catalog = fields.get("catalog", "")
+                runs = history.list_runs(project=project, archived=False)
+                if not any(item["id"] == catalog for item in keyword_catalogs(runs, detail, artifact_path)):
+                    raise HTTPException(404, "Keyword source unavailable for this project.")
+                source_data = json.loads(artifact_path(detail(catalog), "dataset.json").read_text(encoding="utf-8"))
+                submitted = [(item["query"], str(item["row"])) for item in source_data["rows"]
+                             if item.get("query") and str(item["row"]) in rows]
+                if not submitted:
+                    raise ValueError("No matching keyword source rows.")
+                count = store.add(project, name, [(term, "") for term, _ in submitted], source_run=catalog,
+                                  source_refs=dict(submitted), location=catalog_market(source_data["source"]))
+                notice = f"{count} added · {len(submitted)-count} already present."
+            elif action in {"copy", "move", "remove"}:
+                if not terms:
+                    raise ValueError("Select one or more keywords.")
+                store.transfer(project, name, fields.get("destination", ""), terms, action)
+            elif action == "create-campaign":
+                store.create_campaign(project, fields)
+                destination = "position-tracking"
+                target = {"campaign": fields["name"].strip()}
+            elif action == "track":
+                if not terms:
+                    raise ValueError("Select one or more keywords.")
+                campaign = fields.get("campaign", "")
+                active = fields.get("active", "")
+                store.track(project, name, campaign, terms, active)
+                destination = "position-tracking"
+                target = {"campaign": campaign}
+            else:
+                raise HTTPException(404)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+        if destination == "saved-keywords":
+            target["list"] = name
+        return RedirectResponse(report_url(destination, project=project, notice=notice, **target), 303)
+
+    @app.post("/seo/keyword-list/import")
+    async def import_keywords(request: Request):
+        async with export_form(request) as fields:
+            verify_token(fields.get("token"))
+            upload = fields.get("file")
+            project, name = fields.get("project"), fields.get("list")
+            if (not isinstance(upload, UploadFile) or not isinstance(project, str) or not isinstance(name, str)
+                    or Path(upload.filename or "").suffix.lower() not in {".txt", ".csv"}):
+                raise HTTPException(400, "Select a UTF-8 TXT or CSV keyword file.")
+            raw = await upload.read(200_001)
+            if len(raw) > 200_000:
+                raise HTTPException(413, "Keyword list file exceeds 200 KB.")
+            try:
+                value = raw.decode("utf-8-sig")
+                submitted = csv_terms(value, header=Path(upload.filename or "").suffix.lower() == ".csv")
+                count = await run_in_threadpool(store.add, project, name, submitted)
+            except (ValueError, UnicodeError) as exc:
+                raise HTTPException(400, str(exc)) from exc
+        return RedirectResponse(report_url("saved-keywords", project=project, list=name,
+                                           notice=f"{count} added · {len(submitted)-count} already present."), 303)
+
+
+def catalog_market(source):
+    """Accept only an explicit country code or a single unambiguous language-country tag."""
+    value = str(source.get("locale") or "")
+    parts = value.split("-")
+    if len(parts) == 2 and len(parts[0]) in (2, 3):
+        value = parts[1]
+    # A lowercase bare language like fa is not a market code.
+    elif len(parts) != 1 or not value.isupper():
+        return None
+    try:
+        return market(value)
+    except ValueError:
+        return None

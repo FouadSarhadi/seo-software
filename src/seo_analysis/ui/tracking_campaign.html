@@ -1,0 +1,44 @@
+{% if project %}
+<h2>Tracking campaigns</h2>
+<details{% if not all_campaigns %} open{% endif %}><summary>Create a campaign</summary>
+<form class="seo-scope" method="post" action="/seo/keywords/create-campaign">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Campaign name <input name="name" maxlength="120" required dir="auto"></label>
+<label>Exact target host <input name="host" placeholder="example.ir" required></label>
+<label>Engine <input name="engine" value="Google" required></label>
+<label>Market <input name="market" placeholder="IR" maxlength="9" required></label>
+<label>Language <input name="language" placeholder="fa" required></label>
+<label>Device <select name="device"><option>desktop</option><option>mobile</option><option>tablet</option></select></label>
+<label>Collector name <input name="collector" required></label>
+<label>Start date (UTC) <input name="start" type="date" required></label>
+<button>Create campaign</button></form></details>
+{% if campaign %}
+<form class="seo-scope" method="get" action="/seo/position-tracking">
+<input type="hidden" name="project" value="{{ project }}">
+<label>Campaign <select name="campaign" class="seo-picker">{% for item in all_campaigns %}<option value="{{ item.name }}"{% if item.name==campaign.name %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
+<label>Through date (UTC) <input name="through" type="date" value="{{ through }}"></label><button class="secondary">Show history</button></form>
+<p><bdi>{{ campaign.host }}</bdi> · {{ campaign.engine }} · {{ campaign.market }} · {{ campaign.language }} · {{ campaign.device }} · {{ campaign.collector }}</p>
+{% if rank_report.days %}
+<div class="grid seo-kpis">
+<article>Expected checks on {{ through }}<strong>{{ rank_report.expected }}</strong></article>
+<article>Completed in this market<strong>{{ rank_report.checked }}</strong></article>
+<article>Terms ranked<strong>{{ rank_report.ranked if rank_report.checked else '—' }}</strong></article>
+</div>
+{% if rank_report.buckets %}
+<h3>Organic rank distribution on {{ through }}</h3><p class="links">{% for label,count in rank_report.buckets %}<span>{{ label }} · {{ count }}</span>{% endfor %}</p>
+{% endif %}
+{% if rank_report.rows %}
+<p><a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, campaign_export=1) }}">Export campaign checks CSV</a></p>
+<div class="table"><table aria-label="Daily organic rankings"><thead><tr><th>Keyword</th>{% for day in rank_report.days %}<th>{{ day }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rank_report.rows %}<tr><td><bdi>{{ row.term }}</bdi></td>
+{% for point in row.cells %}<td data-state="{{ point.status }}">
+{% if point.dataset %}<a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, dataset=point.dataset, capture=point.capture) }}#observations">
+{% endif %}{% if point.rank is not none %}{{ point.rank }}{% if point.status != 'Ranked' %} · {{ point.status }}{% endif %}{% else %}{{ point.status }}{% endif %}{% if point.dataset %}</a>{% endif %}
+{% if point.status=='Outside depth' %}<small> · {{ point.depth }}</small>{% endif %}
+{% if point.delta is defined %}<small> · {{ '%+d'|format(point.delta) }} places</small>{% endif %}
+</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% else %}<p><a href="{{ seo_url('saved-keywords', project=project) }}">Select saved keywords</a> to begin tracking this campaign.</p>{% endif %}
+{% else %}<p>The selected date precedes the campaign start.</p>{% endif %}
+{% endif %}
+<h2 id="observations">Imported SERP observations</h2>
+{% endif %}

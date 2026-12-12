@@ -1,0 +1,50 @@
+{% if not project %}<p><a href="/projects">Create a project</a> to save keywords.</p>{% else %}
+{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+<details{% if not keyword_lists %} open{% endif %}><summary>Create a keyword list</summary>
+<form class="seo-scope" method="post" action="/seo/keywords/create-list">
+{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<label>List name <input name="name" required maxlength="120" dir="auto"></label><label>Market <input name="market" maxlength="9" placeholder="IR" required></label><button>Create list</button>
+</form></details>
+{% if keyword_list %}
+<form class="seo-scope" action="{{ seo_url(report) }}" method="get"><input type="hidden" name="project" value="{{ project }}">
+<label>Keyword list <select name="list" class="seo-picker">{% for item in keyword_lists %}<option value="{{ item.name }}"{% if item.name==keyword_list.name %} selected{% endif %}>{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label>
+<button class="secondary">Open list</button></form>
+<h2><bdi>{{ keyword_list.name }}</bdi> · {{ keyword_list.market }}</h2>
+<details><summary>Add keywords and tags</summary>
+<form action="/seo/keywords/add" method="post">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="list" value="{{ keyword_list.name }}">
+<label for="manual-terms">One keyword per line, followed by optional comma-separated tags</label>
+<textarea id="manual-terms" name="keywords" dir="auto" rows="5" required></textarea><br><button>Add keywords</button></form>
+<form action="/seo/keyword-list/import" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="list" value="{{ keyword_list.name }}">
+<label for="term-file">TXT or CSV file</label><input id="term-file" name="file" type="file" accept=".txt,.csv" required><button class="secondary">Import file</button></form>
+</details>
+{% if members %}
+<p class="links">{% for value,label in (('csv','CSV'),('semicolon','CSV with semicolons'),('xlsx','Excel')) %}
+<a href="{{ seo_url(report, project=project, list=keyword_list.name, q=list_q, download=1, format=value) }}">{{ label }}</a>{% endfor %}</p>
+<form class="seo-scope" action="{{ seo_url(report) }}" method="get"><input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="list" value="{{ keyword_list.name }}">
+<label>Find keyword or tag <input type="search" name="q" value="{{ list_q }}" dir="auto"></label><button class="secondary">Filter list</button></form>
+{% endif %}
+{% if list_rows %}
+<form method="post" action="/seo/keywords/remove">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="list" value="{{ keyword_list.name }}">
+<div class="table"><table><thead><tr><th>Select</th><th>Keyword</th><th>Tags</th><th>Evidence</th></tr></thead><tbody>
+{% for row in list_rows %}<tr><td><input type="checkbox" name="term" value="{{ row.term }}" aria-label="Select {{ row.term }}"></td><td><bdi>{{ row.term }}</bdi></td>
+<td><bdi>{{ row.tags or '—' }}</bdi></td><td>{% if row.source_run %}<a href="/runs/{{ row.source_run }}">Source run{% if row.source_ref %} · {{ row.source_ref }}{% endif %}</a>{% else %}Manual entry{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="seo-scope"><button class="secondary">Remove selected</button>
+{% set destinations = keyword_lists|selectattr('market','eq',keyword_list.market)|rejectattr('name','eq',keyword_list.name)|list %}
+{% if destinations %}<label>Destination list <select name="destination">{% for item in destinations %}<option>{{ item.name }}</option>{% endfor %}</select></label>
+<button formaction="/seo/keywords/copy" class="secondary">Copy selected</button><button formaction="/seo/keywords/move" class="secondary">Move selected</button>{% endif %}</div>
+{% set targets = all_campaigns|selectattr('market','eq',keyword_list.market)|list %}
+{% if targets %}<div class="seo-scope"><label>Campaign <select name="campaign">{% for item in targets %}<option>{{ item.name }}</option>{% endfor %}</select></label>
+<label>Track from (UTC, defaults to campaign start) <input name="active" type="date"></label><button formaction="/seo/keywords/track">Track selected</button></div>{% endif %}
+</form>
+<nav class="links" aria-label="Saved keywords pages">
+{% if list_page > 1 %}<a href="{{ seo_url(report, project=project, list=keyword_list.name, q=list_q, page=list_page-1) }}">Previous</a>{% endif %}
+<span>Page {{ list_page }} of {{ list_pages }}</span>
+{% if list_page < list_pages %}<a href="{{ seo_url(report, project=project, list=keyword_list.name, q=list_q, page=list_page+1) }}">Next</a>{% endif %}
+</nav>
+{% else %}<p>No keywords match this list view.</p>{% endif %}
+<p><a href="{{ seo_url('position-tracking', project=project) }}">Open tracking campaigns</a></p>
+{% endif %}{% endif %}

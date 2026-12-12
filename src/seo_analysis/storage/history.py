@@ -86,6 +86,23 @@ MIGRATIONS = [
                priority INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
                PRIMARY KEY (project, rule, page_key))""",
     ),
+    (
+        """CREATE TABLE keyword_lists (
+               project TEXT REFERENCES projects(name) ON DELETE CASCADE, name TEXT, market TEXT NOT NULL,
+               PRIMARY KEY(project, name))""",
+        """CREATE TABLE keyword_members (
+               project TEXT, list TEXT, term TEXT, tags TEXT NOT NULL, source_run TEXT NOT NULL,
+               source_ref TEXT NOT NULL, PRIMARY KEY(project, list, term),
+               FOREIGN KEY(project, list) REFERENCES keyword_lists(project, name) ON DELETE CASCADE)""",
+        """CREATE TABLE tracking_campaigns (
+               project TEXT REFERENCES projects(name) ON DELETE CASCADE, name TEXT, host TEXT NOT NULL,
+               engine TEXT NOT NULL, market TEXT NOT NULL, language TEXT NOT NULL, device TEXT NOT NULL,
+               collector TEXT NOT NULL, start TEXT NOT NULL, PRIMARY KEY(project, name))""",
+        """CREATE TABLE tracked_keywords (
+               project TEXT, campaign TEXT, term TEXT, active_from TEXT NOT NULL,
+               PRIMARY KEY(project, campaign, term),
+               FOREIGN KEY(project, campaign) REFERENCES tracking_campaigns(project, name) ON DELETE CASCADE)""",
+    ),
 ]
 
 

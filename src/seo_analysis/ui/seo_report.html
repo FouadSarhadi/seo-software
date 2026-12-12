@@ -17,8 +17,15 @@
 </div>
 {% if report in ('dashboard','site-audit') %}{% include 'audit_workspace.html' %}{% endif %}
 {% if report == 'organic-traffic-insights' %}{% include 'traffic_insights.html' %}{% endif %}
+{% if report == 'keyword-overview' %}
+<nav class="tabs" aria-label="Keyword Overview modes"><a href="{{ seo_url(report, project=project) }}"{% if not is_discovery %} aria-current="page"{% endif %}>Observation</a>
+<a href="{{ seo_url(report, project=project, tab='bulk') }}"{% if is_discovery %} aria-current="page"{% endif %}>Bulk lookup</a></nav>
+{% endif %}
+{% if is_discovery %}{% include 'keyword_discovery.html' %}{% endif %}
+{% if is_saved_list %}{% include 'saved_keywords.html' %}{% endif %}
+{% if report == 'position-tracking' %}{% include 'tracking_campaign.html' %}{% endif %}
 {% if existing and report != 'organic-traffic-insights' %}<p><a class="button primary" href="{{ existing }}">Open existing workbench</a></p>{% endif %}
-{% if report not in ('dashboard','site-audit','organic-traffic-insights') and not is_serp %}
+{% if report not in ('dashboard','site-audit','organic-traffic-insights') and not is_serp and not is_discovery and not is_saved_list %}
 <section><h2 style="margin-top:0">Report setup</h2><p>The {{ title }} report reader is scheduled for a later phase.</p>
 {% if not existing %}<a href="{{ seo_url('keyword-overview', project=project) }}">Inspect imported search observations</a>{% endif %}</section>
 {% endif %}
@@ -78,6 +85,13 @@
 {% if bars %}<h2>Organic positions in the filtered view</h2><div class="seo-chart">
 {% for label,count in bars %}<span>{{ label }}</span><meter aria-label="Positions {{ label }}" min="0" max="{{ matched }}" value="{{ count }}">{{ count }}</meter><span>{{ count }}</span>{% endfor %}
 </div>{% endif %}
+{% if report == 'keyword-overview' and keyword_lists %}
+<form class="seo-scope" method="post" action="/seo/keywords/save-observation">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="dataset" value="{{ dataset }}">
+<input type="hidden" name="capture" value="{{ observation.id }}">
+<label>Save query to <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label>
+<button class="secondary">Save keyword</button></form>
+{% endif %}
 <h2 id="result-table">Results</h2>
 {% if observation.status in ('failed','unsupported') %}<p>Results unavailable for this observation.</p>
 {% else %}

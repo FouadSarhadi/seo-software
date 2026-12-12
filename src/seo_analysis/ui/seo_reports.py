@@ -20,6 +20,10 @@ from seo_analysis.core.tools import AUDIT
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
 from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
+from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
+from seo_analysis.ui.keyword_routes import (
+    DISCOVERY, discovery_context, list_context, register_keyword_actions, table_export, tracker_context,
+)
 from seo_analysis.ui.uploads import export_form
 
 MENU = (
@@ -116,13 +120,28 @@ def export_results(bundle, capture, rows):
                     headers={"Content-Disposition": 'attachment; filename="seo-results.csv"'})
 
 
-def register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary, finding_labels):
+def register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
+                     finding_labels, form):
+    store = KeywordStore(history)
+
+    def load_bundle(project, run_id):
+        data = detail(run_id)
+        manifest = data["manifest"]
+        if manifest.get("project") != project or manifest.get("tool_id") != BUNDLE_TOOL:
+            raise HTTPException(404, "Dataset unavailable for this project.")
+        try:
+            return ObservationBundle.model_validate_json(artifact_path(data, BUNDLE_FILE).read_bytes())
+        except ValidationError:
+            raise HTTPException(409, "The saved observation bundle is invalid.") from None
+
+    register_keyword_actions(app, history, form, verify_token, detail, artifact_path, load_bundle, report_url)
+
     @app.get("/seo")
     @app.get("/seo/{report}")
-    def seo_report(report: str = "dashboard", project: str = "", dataset: str = "", capture: str = "",
+    def seo_report(request: Request, report: str = "dashboard", project: str = "", dataset: str = "", capture: str = "",
                    kind: Literal["all", "organic", "feature", "paid"] = "all", q: str = "",
                    sort: Literal["rank", "rank-desc", "url"] = "rank", page: int = 1, evidence: str = "",
-                   tab: Literal["results", "coverage", "themes", "progress"] = "results", download: bool = False,
+                   tab: Literal["results", "coverage", "themes", "progress", "bulk"] = "results", download: bool = False,
                    audit: str = "", rule: str = "", source: str = "", landing_page: str = ""):
         if report not in LABELS:
             raise HTTPException(404, "Unknown SEO report.")
@@ -142,6 +161,65 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
                        seo_url=report_url, audits=audits[:10], datasets=datasets, existing=existing,
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
+        if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):
+            catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk")
+            rows = catalog["keyword_rows"]
+            if download:
+                provenance = catalog.get("catalog_source", {})
+                return table_export("keyword-results",
+                                    ("Keyword", "Reported volume", "Topic", "Source row", "Source run",
+                                     "Provider", "Locale", "Observed"),
+                                    ((r["term"], r["volume"], r["topic"], r["row"], catalog["catalog"],
+                                      provenance.get("provider"), provenance.get("locale"), provenance.get("observed"))
+                                     for r in rows))
+            pages = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
+            current = min(max(page, 1), pages)
+            params = catalog["criteria"] | {"project": project, "catalog": catalog["catalog"], "tab": tab,
+                                            "mode": catalog["mode"], "page": current}
+            def catalog_href(**changes):
+                return report_url(report, **(params | changes))
+            catalog.update(keyword_rows=rows[(current-1)*PAGE_SIZE:current*PAGE_SIZE],
+                           catalog_href=catalog_href, catalog_page=current, catalog_pages=pages,
+                           match_count=len(rows), keyword_lists=store.lists(project))
+            context.update(catalog)
+            context["is_serp"] = False
+            return render("seo_report", **context)
+        if report == "saved-keywords":
+            lists = list_context(store, project, request.query_params.get("list", ""))
+            term = keyword_key(q[:256])
+            rows = [r for r in lists["members"] if term in keyword_key(r["term"] + " " + r["tags"])]
+            if download:
+                return table_export("saved-keywords", ("Keyword", "Tags", "Market", "Source run", "Source row"),
+                                    ((r["term"], r["tags"], lists["keyword_list"]["market"],
+                                      r["source_run"], r["source_ref"]) for r in rows),
+                                    request.query_params.get("format", "csv"))
+            pages = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
+            current = min(max(page, 1), pages)
+            context.update(lists, is_saved_list=True, list_q=q[:256], list_page=current, list_pages=pages,
+                           list_rows=rows[(current-1)*PAGE_SIZE:current*PAGE_SIZE],
+                           notice=request.query_params.get("notice", "")[:150])
+            return render("seo_report", **context)
+        tracking_csv = request.query_params.get("campaign_export") == "1"
+        if report == "position-tracking" and (not download or tracking_csv):
+            tracker = tracker_context(request, store, project,
+                                      ((item["id"], load_bundle(project, item["id"])) for item in datasets))
+            if tracking_csv:
+                config = tracker.get("campaign")
+                if not config:
+                    raise HTTPException(404, "Choose a tracking campaign.")
+                rank_report = tracker["rank_report"]
+                return table_export("tracking-checks",
+                                    ("Date UTC", "Keyword", "Host", "Engine", "Market", "Language", "Device",
+                                     "Collector", "State", "Rank", "Change", "Depth", "Dataset", "Capture"),
+                                    ((day.isoformat(), row["term"], config["host"], config["engine"], config["market"],
+                                      config["language"], config["device"], config["collector"], point["status"],
+                                      point["rank"], point.get("delta"), point.get("depth"), point.get("dataset"),
+                                      point.get("capture"))
+                                     for row in rank_report["rows"] for day, point in zip(rank_report["days"], row["cells"])
+                                     if point["status"] != "Inactive"))
+            context.update(tracker)
+        if report == "keyword-overview":
+            context["keyword_lists"] = store.lists(project)
         if report not in SERP_REPORTS:
             if download:
                 raise HTTPException(404)
@@ -170,10 +248,7 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 raise HTTPException(404)
             return render("seo_report", **context)
         dataset = dataset or datasets[0]["id"]
-        try:
-            bundle = ObservationBundle.model_validate_json(artifact_path(detail(dataset), BUNDLE_FILE).read_bytes())
-        except ValidationError:
-            raise HTTPException(409, "The saved observation bundle is invalid.") from None
+        bundle = load_bundle(project, dataset)
         capture = capture or bundle.captures[0].id
         q = q.strip()[:256]
         observation, rows, page, pages, item = read_results(bundle, capture, kind, q, sort, page, evidence)
@@ -182,7 +257,7 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 raise HTTPException(404, "No measured results to export.")
             return export_results(bundle, observation, rows)
         state = dict(project=project, dataset=dataset, capture=capture, kind=kind, q=q, sort=sort,
-                     page=page, tab=tab)
+                     page=page, tab=tab, campaign=request.query_params.get("campaign"), through=request.query_params.get("through"))
         def href(**changes):
             return report_url(report, **(state | changes))
         buckets = Counter((row.rank - 1) // 10 for row in rows if row.kind == "organic")

@@ -1,0 +1,48 @@
+{% if not project %}
+<p><a href="/projects">Create a project</a> to use a keyword catalog.</p>
+{% else %}
+<p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>
+{% if catalogs %}
+<form class="seo-scope" action="{{ seo_url(report) }}" method="get">
+<input type="hidden" name="project" value="{{ project }}">
+{% if bulk %}<input type="hidden" name="tab" value="bulk">{% endif %}
+<label>Keyword source <select name="catalog" class="seo-picker">{% for option in catalogs %}<option value="{{ option.id }}"{% if catalog==option.id %} selected{% endif %}>{{ option.label }} · {{ option.date or 'Undated' }} · {{ option.id[:8] }}</option>{% endfor %}</select></label>
+{% if bulk %}
+<label>Terms to look up <textarea name="terms" rows="3" maxlength="512" dir="auto" placeholder="One term per line">{{ criteria.terms }}</textarea></label>
+{% else %}
+<label>Seed <input name="seed" value="{{ criteria.seed }}" maxlength="512" dir="auto"></label>
+<label>Match <select name="mode">{% for value in modes %}<option{% if mode==value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+<label>Include <input name="include" value="{{ criteria.include }}" maxlength="512" dir="auto"></label>
+<label>Exclude <input name="exclude" value="{{ criteria.exclude }}" maxlength="512" dir="auto"></label>
+{% endif %}
+<label>Minimum volume <input name="min_volume" type="number" min="0" step="any" value="{{ criteria.min_volume }}"></label>
+<label>Maximum volume <input name="max_volume" type="number" min="0" step="any" value="{{ criteria.max_volume }}"></label>
+<button class="secondary">Apply</button></form>
+<p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.provider or 'Imported keyword catalog' }}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
+{% if bulk_missing %}<p>Absent from the filtered source:
+{% for term in bulk_missing %}<bdi>{{ term }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if report == 'keyword-magic-tool-2-0' and topics %}
+<h2>Topic groups</h2>
+<p>Grouped by the first normalized token outside the seed.</p>
+<p class="links"><a href="{{ catalog_href(topic='', page=1) }}">All groups</a>
+{% for name,count in topics %}<a href="{{ catalog_href(topic=name, page=1) }}"{% if name==criteria.topic %} aria-current="page"{% endif %}><bdi>{{ name }}</bdi> ({{ count }})</a>{% endfor %}</p>
+{% endif %}
+{% if keyword_rows %}
+<form method="post" action="/seo/keywords/save-catalog">
+{{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}">
+<div class="table"><table><thead><tr>{% if keyword_lists %}<th>Select</th>{% endif %}<th>Keyword</th>{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th><th>Evidence</th></tr></thead><tbody>
+{% for row in keyword_rows %}<tr>{% if keyword_lists %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
+<td><bdi>{{ row.term }}</bdi></td>{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
+<td>{{ row.volume if row.volume is not none else '—' }}</td><td><a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% if keyword_lists %}<div class="seo-scope"><label>Keyword list <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label><button>Save selected rows</button></div>
+{% else %}<p><a href="{{ seo_url('saved-keywords', project=project) }}">Create a saved list</a> to collect keywords.</p>{% endif %}
+</form>
+<nav class="links" aria-label="Keyword result pages">
+{% if catalog_page>1 %}<a href="{{ catalog_href(page=catalog_page-1) }}">Previous</a>{% endif %}
+<span>Page {{ catalog_page }} of {{ catalog_pages }}</span>
+{% if catalog_page<catalog_pages %}<a href="{{ catalog_href(page=catalog_page+1) }}">Next</a>{% endif %}
+<a href="{{ catalog_href(download=1) }}">Export filtered CSV</a></nav>
+{% else %}{% if bulk and not criteria.terms %}<p>Enter keywords to look up in the selected export.</p>{% else %}<p>No matching keywords in this export.</p>{% endif %}{% endif %}
+{% else %}<p>No keyword exports are saved for this project. Choose the Keywords source type when importing.</p>{% endif %}
+{% endif %}
