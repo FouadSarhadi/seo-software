@@ -1,0 +1,345 @@
+{
+  "schema_version": 1,
+  "kind": "serp",
+  "collector": "Fixture",
+  "collector_version": "1",
+  "source_run_id": "comparison",
+  "target": "a.test",
+  "captures_sha256": "8ec970d86d6c4f5252e1bc0395f3a60d2617b6fd60993aff55c9f836f87ab63c",
+  "captures": [
+    {
+      "id": "both",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r3",
+          "kind": "organic",
+          "rank": 3,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "only",
+      "query": "red bike",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://shop.a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "lost",
+      "query": "blue car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "ahead",
+      "query": "blue bike",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "neither",
+      "query": "green",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://nota.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "old",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-01T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "query": "different",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-01T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "short",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 5,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "fallback",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "WORLDWIDE",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "desktop",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "ad",
+          "kind": "paid",
+          "rank": 1,
+          "url": "https://a.test/ad",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{% macro field(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
+{% macro page_link(r) %}<a href="{{ go(inspect=canonical(r.url)) }}"><bdi>{{ r.url }}</bdi></a>{% endmacro %}
+{% macro serp(s) %}<a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.capture.id) }}"><bdi>{{ s.query }}</bdi></a>{% endmacro %}
+<p class="crumbs">SEO / Competitive analysis / {{ project }}</p>
+<div class="page-head"><h1>{{ title }}</h1>{% if targets %}<a class="button" href="{{ go(download=1,inspect=inspect|default("")) }}">Export ranking evidence</a>{% endif %}</div>
+{% if not project %}<a href="/seo/projects">Create a project to begin</a>
+{% else %}
+<details {% if not datasets %}open{% endif %}><summary>Import a search observation bundle</summary>
+<form class="controls" action="/seo/import" method="post" enctype="multipart/form-data">{{ csrf() }}{{ field('project',project) }}{{ field('destination',report) }}
+<label>Studio SERP bundle<input type="file" name="file" accept=".json" required></label><button>Import</button></form></details>
+{% if datasets %}
+<form class="controls">{{ field('project',project) }}<label>Corpus<select name="dataset">{% for d in datasets %}<option value="{{ d.id }}" {% if d.id==dataset %}selected{% endif %}>{{ d.id[:8] }} · Imported {{ d.started[:10] }}</option>{% endfor %}</select></label><button>Open corpus</button></form>
+<p>{{ bundle.collector }} {{ bundle.collector_version }} · {{ bundle.source_run_id }} · {{ bundle.captures|length }} captures.
+{% for reason,n in excluded.items() %}{{ n }} excluded ({{ reason }}). {% endfor %}</p>
+{% if not scopes %}<p>{{ focus_error or "No comparable captures." }} Use completed observations with a verified market, language and device.</p>
+{% else %}
+<form class="controls">{% for k in ['project','dataset','target','mode','rivals','q'] %}{{ field(k,state[k]) }}{% endfor %}
+<label>Measurement scope<select name="scope">{% for id,s in scopes.items() %}<option value="{{ id }}" {% if id==state.scope %}selected{% endif %}>{{ s[:4]|join(' · ') }} · Top {{ s[4] }}</option>{% endfor %}</select></label><button>Load latest date</button></form>
+<form class="controls">{% for k in ['project','dataset','scope','section','topic'] %}{{ field(k,state[k]) }}{% endfor %}
+<label>Target<input name="target" value="{{ state.target }}" required></label><label>Match<select name="mode">{% for k,label in modes.items() %}<option value="{{ k }}" {% if state.mode==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Competitors · one per line<textarea name="rivals" rows="2" placeholder="Up to four targets">{{ state.rivals }}</textarea></label>
+<label>Date UTC<select name="day">{% for d in days %}<option {% if state.day==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+<label>Keyword contains<input name="q" dir="auto" value="{{ state.q }}"></label>
+{% if report=='keyword-gap' %}<label>Gap<select name="segment">{% for value in filters %}<option {% if value==state.segment %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% endif %}
+<label>Order<select name="order">{% for k,label in [('keyword','Keyword'),('rank','Best target rank'),('opportunity','Best competitor rank')] %}<option value="{{ k }}" {% if state.order==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button>Analyze</button></form>
+{% if error %}<p role="alert">{{ error }}</p>{% else %}
+<nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
+<p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Only organic slots count. Absence applies to this sample.</p>
+{% if not samples %}<p role="status">No queries match this filter. Ranking coverage cannot be assessed.</p>{% endif %}
+{% if inspect %}
+<a id="back-report" href="{{ go() }}">← Back to {{ title }}</a><h2>{{ inspect }}</h2>
+{% if crawl %}<p>Project crawl {{ crawl[0].started }} · HTTP {{ crawl[1].status_text }} · {{ crawl[1].title }} · <a href="{{ seo_url('site-audit',project=project,audit=crawl[0].id,url=crawl[1].url) }}">Open crawl evidence</a></p>
+{% else %}<p>No matching project crawl evidence. Only search observations are available.</p>{% endif %}
+<div class="table"><table><tr><th>Keyword</th><th>Position</th><th>Observed</th><th>Result title</th></tr>
+{% for s,r in related %}<tr><td>{{ serp(s) }}</td><td>{{ r.rank }}</td><td>{{ s.capture.observed_at.isoformat() }}</td><td>{{ r.title }}</td></tr>{% endfor %}</table></div>
+{% else %}
+<div class="tiles">
+<a href="{{ go('compare-domains') }}">Sample queries<strong>{{ samples|length }}</strong></a>
+<a href="{{ go('organic-rankings',section='positions') }}">Target keywords<strong>{{ positions|length }}</strong></a>
+<a href="{{ go('organic-rankings',section='positions') }}">Organic slots<strong>{{ slots }}</strong></a>
+<a href="{{ go('top-pages') }}">Ranking URLs<strong>{{ pages|length }}</strong></a></div>
+{% if report=='organic-rankings' %}<nav class="tabs">{% for key in ['overview','positions','competitors'] %}<a href="{{ go(section=key) }}" {% if state.section==key %}aria-current="page"{% endif %}>{{ key|capitalize }}</a>{% endfor %}</nav>{% endif %}
+{% if report in ['domain-overview','compare-domains'] or (report=='organic-rankings' and state.section=='overview') %}
+{% if positions %}<section><h2>Best position per keyword</h2>
+{% for low,high,count in distribution %}<div style="display:grid;grid-template-columns:6em 1fr 4em;align-items:center;gap:12px;padding:5px">
+<span>{{ low }}&ndash;{{ high }}</span><div style="background:#edf1f8;border-radius:4px"><div style="height:14px;background:#3075d6;border-radius:4px;width:{{ count*100/(positions|length) }}%"></div></div><b>{{ count }}</b></div>{% endfor %}</section>{% endif %}
+<h2>Observed keywords over time</h2><p>Each row compares that day with {{ state.day }} using only queries measured on both dates. Counts are shown as row date / selected date.</p>
+<div class="table"><table><tr><th>Date UTC</th><th>Common queries</th>{% for t in targets %}<th>{{ t }}</th>{% endfor %}</tr>
+{% for d,n,values,baseline in timeline %}<tr><td><a href="{{ go(day=d) }}">{{ d }}</a></td><td>{{ n }}</td>{% for value in values %}<td>{% if n %}<meter value="{{ value }}" max="{{ n }}"></meter> {{ value }} / {{ baseline[loop.index0] }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% if comparisons %}<h2>Pairwise overlap with {{ targets[0] }}</h2>
+<div class="table"><table><tr><th>Competitor</th><th>Keywords</th><th>Shared</th><th>Target only</th><th>Competitor only</th></tr>
+{% for c in comparisons %}<tr><td><a href="{{ go('keyword-gap',rivals=c.host) }}">{{ c.host }}</a></td><td>{{ c.observed_queries }}</td><td>{{ c.shared_with_owned }}</td><td>{{ c.only_in_owned_sample|length }}</td><td>{{ c.only_in_competitor_sample|length }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% endif %}
+{% if report=='domain-overview' or (report=='organic-rankings' and state.section in ['overview','competitors']) or (report in ['compare-domains','keyword-gap'] and not state.rivals) %}
+<h2>Competing hosts</h2><p>Ordered by shared queries. Domain comparisons retain the target scope. URL comparisons switch to exact hosts.</p>
+<div class="table"><table><tr><th>Host</th><th>Keywords</th><th>Shared with current target</th><th>Compare</th></tr>
+{% for host,n,shared in competitors %}<tr><td>{{ host }}</td><td>{{ n }}</td><td>{{ shared }}</td><td>{% if host!=primary_host %}<a href="{{ go('keyword-gap',target=primary_host,mode=state.mode if state.mode in ['domain','host'] else 'host',rivals=host,segment='All') }}">Keyword Gap</a>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% if report=='organic-rankings-2-0' %}
+<h2>Topic coverage</h2><p>Local grouping by first normalized word. These are observed organic queries. AI visibility is unmeasured.</p>
+<div class="table"><table><tr><th>Topic</th><th>Distinct queries</th><th>Keywords</th></tr>
+{% for name,terms in topics %}<tr><td><a href="{{ go('organic-rankings',topic=name,section='positions') }}">{{ name }}</a></td><td>{{ terms|length }}</td><td>{{ terms|sort|join(' · ') }}</td></tr>{% endfor %}</table></div>
+{% elif report=='top-pages' %}
+<h2>Ranking pages</h2><div class="table"><table><tr><th>Page</th><th>Distinct keywords</th><th>Best position</th></tr>
+{% for url,terms in pages %}<tr><td><a href="{{ go(inspect=url) }}">{{ url }}</a></td><td>{{ terms|length }}</td><td>{{ terms.values()|min }}</td></tr>{% endfor %}</table></div>
+{% elif report=='keyword-gap' and state.rivals %}
+<nav class="tabs" aria-label="Keyword segments">{% for label in filters %}<a href="{{ go(segment=label) }}" {% if state.segment==label %}aria-current="page"{% endif %}>{{ label }} ({{ totals[label] }})</a>{% endfor %}</nav>
+<h2>{{ state.segment }} · {{ gap_rows|length }} keywords</h2>
+<p>Shared and Missing require all competitors to rank. Untapped requires any competitor. Weaker and Stronger compare best positions against every competitor. Unique means only the target ranks.</p>
+<div class="table"><table><thead><tr><th>Keyword</th>{% for t in targets %}<th>{{ t }}</th>{% endfor %}<th>Gap</th></tr></thead><tbody>
+{% for s in gap_rows %}<tr><td>{{ serp(s) }}</td>{% for hit in s.hits %}<td>{% for r in hit %}<div>{{ r.rank }} · {{ page_link(r) }}</div>{% else %}Outside depth{% endfor %}</td>{% endfor %}<td>{{ s.labels|join(', ') }}</td></tr>{% endfor %}</tbody></table></div>
+{% elif report in ['organic-rankings','domain-overview'] and state.section!='competitors' %}
+<h2>Organic positions</h2><div class="table"><table><tr><th>Keyword</th><th>Position</th><th>Ranking URL</th><th>Captured</th></tr>
+{% for s in positions %}{% for r in s.hits[0] %}<tr><td>{{ serp(s) }}</td><td>{{ r.rank }}</td><td>{{ page_link(r) }}</td><td>{{ s.capture.observed_at.isoformat() }}</td></tr>{% endfor %}{% endfor %}</table></div>
+{% endif %}
+{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

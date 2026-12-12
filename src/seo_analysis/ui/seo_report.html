@@ -55,6 +55,7 @@
 <label>Observation <select name="capture" class="seo-picker">{% for c in bundle.captures %}<option value="{{ c.id }}"{% if observation.id==c.id %} selected{% endif %}>{{ c.query }} · {{ c.requested_market }} · {{ c.device }} · {{ c.observed_at.date() }} · {{ c.status }}</option>{% endfor %}</select></label>
 <button class="secondary">Open observation</button></form>
 <div class="grid seo-kpis">
+{% if studio_script %}<article><a href="{{ seo_url('domain-overview',project=project,dataset=dataset,focus_capture=observation.id) }}">Competitive snapshot</a></article>{% endif %}
 <article>Query<strong dir="auto">{{ observation.query }}</strong></article>
 <article>Measured depth<strong>{{ observation.depth if observation.status in ('complete','partial') else '—' }}</strong></article>
 <article>Observed market<strong>{{ observation.effective_market or 'Unknown' }}</strong></article>

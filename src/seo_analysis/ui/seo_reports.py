@@ -19,6 +19,7 @@ from seo_analysis.core.artifacts import write_json
 from seo_analysis.core.tools import AUDIT
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
+from seo_analysis.ui.competitive import REPORTS, competitive
 from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.keyword_routes import (
@@ -171,6 +172,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
                        seo_url=report_url, audits=audits[:10], datasets=datasets, existing=existing,
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
+        if audits_view and report in REPORTS:
+            return competitive(request,context,render,history,load_bundle,detail,artifact_path,runs,report_url)
         if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):
             catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk")
             rows = catalog["keyword_rows"]
@@ -317,4 +320,7 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 raise HTTPException(400, f"{path}: {first['msg']}") from None
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from None
-        return RedirectResponse(report_url("keyword-overview", project=project, dataset=run_id), 303)
+        destination = fields.get("destination")
+        if not audits_view or destination not in REPORTS:
+            destination = "keyword-overview"
+        return RedirectResponse(report_url(destination, project=project, dataset=run_id), 303)

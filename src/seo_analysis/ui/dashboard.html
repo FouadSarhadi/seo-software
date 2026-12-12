@@ -60,6 +60,9 @@
 <button name="export" value="csv">Export CSV</button><button name="export" value="xlsx">Excel</button></div></form></section>
 {% else %}<p>Page data unavailable. Import a Pages CSV to explore URLs.</p>{% endif %}
 {% else %}<article><h2>Search Console clicks</h2><strong>—</strong> No saved measurements yet.</article>{% endif %}
+<h2>Competitive analysis</h2><nav class="tabs">
+{% for slug,label in [('domain-overview','Domain Overview'),('compare-domains','Compare Domains'),('keyword-gap','Keyword Gap')] %}
+<a href="{{ seo_url(slug,project=project) }}">{{ label }}</a>{% endfor %}</nav>
 <h2>Site performance</h2><div class="tiles">
 {% for slug,label,status in [('site-audit','Site Audit',card.audit.status if card.audit else 'Set up'),('position-tracking','Position Tracking','View campaigns'),('organic-traffic-insights','Organic Traffic Insights','Manage sources')] %}
 <a href="{{ seo_url(slug,project=project) }}">{{ label }}<strong>{{ status }}</strong></a>{% endfor %}</div>
