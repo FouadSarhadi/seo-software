@@ -35,3 +35,5 @@ The first command checks screen assignment, navigation, control and metric contr
 [Phase 3 Site Audit, Dashboard and Organic Traffic Insights](PHASE_3.md)
 
 [Phase 4 keyword discovery, saved lists and tracking campaigns](PHASE_4.md)
+
+[Global toolkit navigation and Search Discovery](search-discovery.md) | [Interactive preview with fictional data](discovery-preview.html)
