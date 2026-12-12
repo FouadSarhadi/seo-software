@@ -33,6 +33,7 @@ class PageRow:
     links: tuple[str, ...]
     depth: int | None
     rules: list[str] = field(default_factory=list)
+    fetch_state: str = ""
 
     @property
     def fingerprint(self) -> str:
@@ -144,6 +145,7 @@ def load_audit(directory, manifest: dict) -> Audit:
             chain = record.get("chain")
             redirect_count = max(0, len(chain) - 1) if isinstance(chain, list) else 0
             page = PageRow(
+                fetch_state=str(record.get("fetch_state") or ""),
                 url=url,
                 url_decoded=unquote(url),
                 final_url=final_url,

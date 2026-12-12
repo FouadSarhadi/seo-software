@@ -1,0 +1,119 @@
+from threading import Event
+
+from seo_analysis.app.operations import OPERATIONS
+from seo_analysis.core import tools
+from seo_analysis.core.artifacts import write_json
+from time import monotonic, sleep
+from urllib.parse import urlencode
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+from seo_analysis.storage.history import History
+from seo_analysis.ui.studio import create_studio, studio_workspace
+
+ROOT = "/seo/site-audit"
+ORIGIN = "http://127.0.0.1:8766"
+
+
+def test_studio_audit(site, tmp_path, monkeypatch):
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("First", website=site.base)
+    history.add_project("Second", website="https://example.org")
+    site.add("/robots.txt", f"User-agent: *\nSitemap: {site.base}/map")
+    site.add("/map", "<urlset>" + "".join(f"<url><loc>{site.base}/{p}</loc></url>"
+                                          for p in ("", "later", "redirect")) + "</urlset>")
+    site.add("/", '<html><head><link rel="canonical" href="/other"></head><main>Initial</main></html>')
+    site.add("/later", "<html><main>Later</main></html>")
+    site.add("/redirect", status=301, headers=[("Location", "/later")])
+    with TestClient(create_studio(ws), base_url=ORIGIN) as c:
+        def dom(path):
+            resp = c.get(path)
+            assert resp.status_code == 200, resp.text[:300]
+            return BeautifulSoup(resp.text, "html.parser")
+
+        cards = dom(ROOT)
+        assert "Second" in cards.main.text
+        setup = dom(cards.main.select_one("tbody a")["href"])
+        token = setup.select_one("input[name=token]")["value"]
+
+        def post(op, **params):
+            return c.post(ROOT+"/action", data=dict(project="First", token=token, op=op, **params),
+                          headers={"Origin": ORIGIN}, follow_redirects=False)
+
+        def crawl(limit):
+            response = post("start", url=site.base, limit=limit, depth=limit, local="on")
+            assert response.status_code == 303
+            deadline = monotonic()+30
+            while monotonic() < deadline:
+                resp = c.get(response.headers["location"])
+                if "audit" in resp.url.params:
+                    return resp.url.params["audit"], dom(str(resp.url))
+                sleep(.1)
+            raise AssertionError(resp.text[-600:])
+
+        first, issues = crawl(5)
+        assert c.get(ROOT+"?project=Second&audit="+first).status_code == 404
+        assert "Canonical" in issues.main.text
+        pages = dom(issues.main.select_one('a[href*="seo.missing-title"]')["href"])
+        page = dom(pages.main.select_one("table a")["href"])
+        url = page.select_one("main input[name=url][type=hidden]")["value"]
+        def indexed(ctx, request):
+            write_json(ctx.directory / "inspection.json", {
+                "url": request.url, "retrieved_at": "2026-03-01", "property": "example",
+                "result": {"indexStatusResult": {"lastCrawlTime": "2026-02-25"}}})
+            return {"counts": {"urls": 1}}
+
+        monkeypatch.setitem(OPERATIONS, tools.URL_INSPECTION, (OPERATIONS[tools.URL_INSPECTION][0], indexed))
+        result = post("inspect", audit=first, url=url)
+        evidence = dom(result.headers["location"]).main.text
+        assert "2026-03-01" in evidence and "2026-02-25" in evidence
+        assert post("review", audit=first, url=url, rule="fake", status="ignored").status_code == 400
+        response = post("review", audit=first, url=url, rule="seo.missing-title", status="reviewed", note="Check title")
+        assert "Check title" in str(dom(response.headers["location"]))
+        assert "Metadata" in dom(issues.main.select_one('a[href*="section=themes"]')["href"]).main.text
+        second, latest = crawl(1)
+        compare = dom(latest.main.select_one('a[href*="section=compare"]')["href"])
+        assert "Unassessed" in compare.main.text
+        assert "Persistent" in compare.main.text
+        assert "Check title" in str(dom(ROOT+"?"+urlencode(dict(project="First",audit=second,url=url))))
+        site.add("/", "<html><title>Updated</title><main>Content</main></html>")
+        third, latest = crawl(2)
+        final = dom(latest.main.select_one('a[href*="section=compare"]')["href"])
+        assert "Fixed" in final.main.text
+
+
+def test_cancel_queue(tmp_path):
+    ws = studio_workspace(tmp_path)
+    for name in ("First", "Second"):
+        History(ws).add_project(name)
+    app = create_studio(ws)
+    started = Event()
+
+    def block(log, cancel):
+        started.set()
+        cancel.wait(10)
+        return type("Result", (), dict(run_id="", status="cancelled"))()
+
+    with TestClient(app, base_url=ORIGIN) as c:
+        enqueue, jobs, _ = app.state.audit_queue
+        first = enqueue(block, "First")
+        assert started.wait(3)
+        token = BeautifulSoup(c.get(ROOT+"?project=Second&setup=1").text, "html.parser").select_one("[name=token]")["value"]
+
+        def submit(**fields):
+            return c.post(ROOT+"/action", data=dict(token=token, **fields),
+                          headers={"Origin": ORIGIN}, follow_redirects=False)
+
+        try:
+            setup = dict(op="start", project="Second", url="https://example.org", depth=1, limit=1)
+            response = submit(**setup)
+            assert response.status_code == 303
+            assert submit(**setup).status_code == 409
+            second = response.headers["location"].split("job=")[1]
+            assert submit(project="First", op="cancel", job=second).status_code == 404
+            assert submit(project="Second", op="cancel", job=second).status_code == 303
+            assert "Cancelled" in c.get(response.headers["location"]).text
+        finally:
+            jobs[first].cancel.set()

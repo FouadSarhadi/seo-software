@@ -10,6 +10,7 @@ import uvicorn
 from seo_analysis.core.workspace import Workspace
 from seo_analysis.ui.seo_reports import NAV, register_reports, report_url
 from seo_analysis.ui.server import build_host
+from seo_analysis.ui.site_audit import register_audits
 from seo_analysis.ui.insights import register_insights
 from seo_analysis.ui.dashboard import portfolio, register_dashboard
 
@@ -56,6 +57,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
     register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary,
                      ga4_summary, finding_labels, form,
+                     audits_view=register_audits(app, history, render, detail, artifact_path, form, finding_labels),
                      insights=register_insights(app, history, render, detail, artifact_path, form),
                      dashboard=register_dashboard(app, history, render, detail, artifact_path, verify_token))
 

@@ -149,6 +149,8 @@ def full_local_path(path):
 
 @dataclass
 class Job:
+    project: str = ""
+    setup: CrawlConfig | None = None
     status: str = "queued"
     detail: str = ""
     run_id: str = ""
@@ -1125,21 +1127,31 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         def progress(message):
             job.detail = str(message)[:500]
         try:
-            job.status = "running"
+            with guard:
+                if job.cancel.is_set():
+                    job.status = "cancelled"
+                    return
+                job.status = "running"
             result = operation(log=progress, cancel=job.cancel)
             job.run_id, job.status = result.run_id, result.status
         except Exception as exc:
             job.status, job.detail = "failed", str(exc)
 
-    def start_audit(operation):
+    def enqueue(operation, project="", setup=None):
         with guard:
-            if any(j.status in ("queued", "running") for j in jobs.values()):
-                raise HTTPException(409, "An audit is already running.")
+            active = [j for j in jobs.values() if j.status in ("queued", "running")]
+            if len(active) >= 10 or any(not project or not j.project or j.project == project for j in active):
+                raise HTTPException(409, "An audit is already queued or running.")
             if len(jobs) >= 50:
-                jobs.pop(next(iter(jobs)))
+                jobs.pop(next(k for k,j in jobs.items() if j.status not in ("queued","running")))
             jid = uuid4().hex
-            jobs[jid] = Job()
-            pool.submit(launch, jobs[jid], operation)
+            job = jobs[jid] = Job()
+            job.project, job.setup = project, setup
+            pool.submit(launch, job, operation)
+            return jid
+
+    def start_audit(operation):
+        jid = enqueue(operation)
         return RedirectResponse("/jobs/" + jid, 303)
 
     def page_limit(value):
@@ -1920,6 +1932,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         if not back.startswith(prefix):
             back = prefix
         return render("evidence", rid=rid, observation=read_observation(data, row), back=back)
+    app.state.audit_queue = (enqueue, jobs, guard)
     app.state.google_jobs = google_jobs
     install_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
                      FINDING_LABELS, form)

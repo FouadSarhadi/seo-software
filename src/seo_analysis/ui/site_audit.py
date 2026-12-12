@@ -1,0 +1,181 @@
+"""Studio Site Audit routes over project-scoped crawl evidence."""
+from functools import partial
+import json
+
+from fastapi import HTTPException, Request
+from fastapi.responses import RedirectResponse
+from starlette.concurrency import run_in_threadpool
+
+from seo_analysis.app.runner import ToolRunner
+from seo_analysis.connectors.performance import PageSpeedInput
+from seo_analysis.connectors.search_console import InspectionInput
+from seo_analysis.core import tools
+from seo_analysis.core.network import HttpOrigin
+from seo_analysis.ui.audit_read import load_audit
+from seo_analysis.ui.audit_workspace import audit_workspace, saved_audit
+from seo_analysis.ui.seo_reports import report_url
+from seo_analysis.web.crawl import CrawlConfig
+
+
+def changes(before, after):
+    old, new = ({p.url: p for p in audit.pages} for audit in (before, after))
+    for url in sorted(old.keys() | new.keys()):
+        a, b = old.get(url), new.get(url)
+        for rule in sorted(set(a.rules if a else []) | set(b.rules if b else [])):
+            if a and b and rule in a.rules and rule in b.rules:
+                state = "Persistent"
+            elif not a or not b:
+                state = "Unassessed"
+            else:
+                other = b if rule in a.rules else a
+                usable = other.status == 200 and not any(r.startswith("crawl.") for r in other.rules)
+                if (not usable or (other.redirect_to and rule != "seo.redirect")
+                        or (rule == "content.overlap" and old.keys() != new.keys())
+                        or other.fetch_state == "ok_truncated"):
+                    state = "Unassessed"
+                else:
+                    state = "Fixed" if rule in a.rules else "New"
+            yield url, rule, state
+
+
+def register_audits(app, history, render, detail, artifact, form, labels):
+    enqueue, jobs, lock = app.state.audit_queue
+    runner = ToolRunner(history.workspace)
+
+    def link(project="", **params):
+        return report_url("site-audit", project=project, **params)
+
+    def runs(project):
+        return [r for r in history.list_runs(project, archived=False) if r["tool"] == tools.AUDIT.id]
+
+    def read(items, rid):
+        if not rid or not any(r["id"] == rid for r in items):
+            raise HTTPException(404, "Unknown project audit.")
+        data = detail(rid)
+        for name in ("snapshot.jsonl", "findings.json"):
+            artifact(data, name)
+        return load_audit(data["directory"], data["manifest"])
+
+    def find(audit, url):
+        page = next((p for p in audit.pages if p.url == url), None)
+        if not page:
+            raise HTTPException(404, "URL outside this audit.")
+        return page
+
+    @app.post("/seo/site-audit/action")
+    async def action(request: Request):
+        f = await form(request, max_bytes=32000)
+        project, op = f.get("project"), f.get("op")
+        if not project or project not in {p["name"] for p in history.projects()}:
+            raise HTTPException(404)
+        rid, url, rule = f.get("audit"), f.get("url"), f.get("rule")
+        if op == "start":
+            try:
+                HttpOrigin.from_url(url or "")
+                limit, depth = int(f.get("limit", "")), int(f.get("depth", ""))
+                if not 1 <= limit <= 500 or not 0 <= depth <= 10:
+                    raise ValueError("Choose 1-500 pages and depth 0-10.")
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            kind = f.get("kind","website")
+            if kind not in ("website","sitemap"):
+                raise HTTPException(400)
+            cfg = CrawlConfig(url, "", source=url, kind=kind, limit=limit, max_depth=depth,
+                              link_crawl=bool(f.get("links")), allow_local=f.get("local") == "on")
+            jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
+            return RedirectResponse(link(project, job=jid), 303)
+        if op == "cancel":
+            jid = f.get("job")
+            with lock:
+                if jid not in jobs or jobs[jid].project != project:
+                    raise HTTPException(404)
+                jobs[jid].cancel.set()
+                if jobs[jid].status == "queued":
+                    jobs[jid].status = "cancelled"
+            return RedirectResponse(link(project, job=jid), 303)
+        page = find(read(runs(project), rid), url)
+        if op == "review":
+            if rule not in page.rules or f.get("status") not in ("open", "reviewed", "ignored"):
+                raise HTTPException(400, "Choose an observed issue and review decision.")
+            history.save_finding_review(project, rule, url, status=f["status"], note=f.get("note","")[:500],
+                                        fingerprint=page.fingerprint, evidence_id=page.evidence_id, run_id=rid)
+        elif op in ("inspect", "speed"):
+            spec, params = ((tools.URL_INSPECTION, InspectionInput(url)) if op == "inspect"
+                            else (tools.PAGESPEED, PageSpeedInput(url)))
+            await run_in_threadpool(runner.run, spec, params, project=project, log=lambda _: None)
+        else:
+            raise HTTPException(400)
+        return RedirectResponse(link(project, audit=rid, url=url, rule=rule), 303)
+
+    def observations(project, url):
+        reports = {tools.URL_INSPECTION.id: "inspection.json", tools.PAGESPEED.id: "performance.json"}
+        for r in history.list_runs(project, archived=False):
+            if r["tool"] not in reports:
+                continue
+            data = detail(r["id"])
+            manifest = data["manifest"]
+            if manifest["parameters"].get("url") != url:
+                continue
+            name = reports.pop(r["tool"])
+            payload = json.loads(artifact(data, name).read_text("utf8")) if name in manifest["artifacts"] else {}
+            yield r, payload, manifest.get("warnings", [])
+            if not reports:
+                break
+
+    def view(request, project):
+        args = request.query_params
+        rid, jid = args.get("audit"), args.get("job")
+        ctx = dict(report="site-audit", project=project, title="Site Audit", selected={"name": project},
+                   audit_link=link, labels=labels)
+        with lock:
+            active = {j.project: (key,j) for key,j in jobs.items() if j.status in ("queued","running")}
+            job = jobs.get(jid) if project else None
+        if jid and (not job or job.project != project):
+            raise HTTPException(404)
+        if job and job.run_id:
+            return RedirectResponse(link(project, audit=job.run_id), 303)
+        if not (rid or jid or args.get("setup")):
+            cards = []
+            for p in history.projects():
+                name = p["name"]
+                latest = next(iter(runs(name)), None)
+                summary = saved_audit(latest, detail(latest["id"]), artifact) if latest else None
+                cards.append((name, summary, active.get(name)))
+            return render("seo_report", **ctx, cards=cards)
+        if not project:
+            raise HTTPException(404)
+        items = runs(project)
+        targets = history.targets(project)
+        ctx.update(items=items, job=job, jid=jid, target=targets[0]["url"] if targets else "",
+                   setup=vars(job.setup) if job else {}, rid=rid)
+        if not rid:
+            return render("seo_report", **ctx)
+        rule, url, section = args.get("rule",""), args.get("url"), args.get("section","issues")
+        ctx.update(audit_workspace(items, rid, "results", rule, project, detail, artifact))
+        meta = ctx["selected_audit"]
+        ctx.update(setup=detail(rid)["manifest"]["parameters"], section=section, rule=rule)
+        if meta["rules"] is not None:
+            audit = read(items, rid)
+            pages = [p for p in audit.pages if not rule or rule in p.rules]
+            ctx.update(pages=pages, reviews={(r["page_key"],r["rule"]):r for r in history.finding_reviews(project)})
+            if url:
+                page = find(audit, url)
+                ctx.update(focus=page, fingerprint=page.fingerprint, observations=list(observations(project, url)),
+                           findings=[f for f in audit.findings if page.evidence_id in f.evidence_ids])
+            if section == "compare":
+                older = []
+                position = next(i for i, r in enumerate(items) if r["id"] == rid)
+                for item in items[position+1:]:
+                    m = detail(item["id"])["manifest"]
+                    if ((m["parameters"].get("source") or m["parameters"].get("sitemap")) == meta["site"]
+                            and m["parameters"].get("kind") == ctx["setup"].get("kind") and
+                            {"findings.json","snapshot.jsonl"} <= set(m["artifacts"])):
+                        older.append(item)
+                ctx.update(older=older)
+                if older:
+                    base = args.get("base", older[0]["id"])
+                    previous = read(older, base)
+                    ctx.update(base=base, differences=list(changes(previous, audit)),
+                               old_urls={p.url for p in previous.pages}, new_urls={p.url for p in audit.pages})
+        return render("seo_report", **ctx)
+    return view

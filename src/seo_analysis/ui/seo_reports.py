@@ -125,7 +125,7 @@ def export_results(bundle, capture, rows):
 
 
 def register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
-                     finding_labels, form, *, dashboard=None, insights=None):
+                     finding_labels, form, *, dashboard=None, insights=None, audits_view=None):
     store = KeywordStore(history)
 
     def load_bundle(project, run_id):
@@ -153,6 +153,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         selected = next((p for p in projects if p["name"] == project), None)
         if project and selected is None:
             raise HTTPException(404, "Unknown project.")
+        if audits_view and report == "site-audit":
+            return audits_view(request, project)
         if insights and report == "organic-traffic-insights":
             return insights(request, project)
         if dashboard and report == "dashboard":
