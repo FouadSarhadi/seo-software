@@ -46,8 +46,8 @@ def search_analytics(ctx, request):
         raise ValueError("The start date must be on or before the end date.")
     dims = request.dimensions
     if (len(set(dims)) != len(dims) or set(dims) - set(DIMENSIONS)
-            or not {"page", "query"} & set(dims)):
-        raise ValueError("Choose distinct dimensions, including page or query.")
+            or (dims != ("date",) and not {"page", "query"} & set(dims))):
+        raise ValueError("Choose distinct dimensions, including page or query, or date alone.")
     if request.search_type not in SEARCH_TYPES or request.data_state not in ("final", "all"):
         raise ValueError("Unsupported Search Analytics search type or data state.")
     if not 1 <= request.max_rows <= MAX_ROWS:
@@ -60,7 +60,7 @@ def search_analytics(ctx, request):
     warnings = []
     interrupted = False
     base = {"startDate": start.isoformat(), "endDate": end.isoformat(), "dimensions": list(dims),
-            "type": request.search_type, "dataState": request.data_state, "aggregationType": "auto"}
+            "type": request.search_type, "dataState": request.data_state, "aggregationType": "byProperty" if dims == ("date",) else "auto"}
     connection = GoogleConnection(ctx.workspace, ctx.project, "gsc")
     with connection.session() as (property_id, session):
         url = f"{SITES_URL}/{quote(property_id, safe='')}/searchAnalytics/query"

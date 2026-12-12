@@ -547,15 +547,21 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
                       connect_job=google_jobs.get(connect), summary=summary, comparison=comparison,
                       compare=compare, ga4=ga4_summary(name, ga4_source), states=states)
 
+    def connection_back(project, **params):
+        path = "/seo/organic-traffic-insights" if workbench_path != "/" else "/tools/search-traffic"
+        return RedirectResponse(path + "?" + urlencode(dict(project=project, **params)), 303)
+
     @app.post("/tools/search-traffic/connect/{service}")
     async def google_connect(service: str, request: Request):
         if service not in ("gsc", "ga4", "sheets"):
             raise HTTPException(404)
         fields = await form(request)
         project = fields.get("project", "")
+        if workbench_path != "/" and not known_project(project):
+            raise HTTPException(404)
         client_file = (fields.get("client_file") or "").strip()
         if not client_file:
-            return traffic_back(project, error="Choose the desktop client JSON file you downloaded from Google Cloud.")
+            return connection_back(project, error="Choose the desktop client JSON file you downloaded from Google Cloud.")
         jid = token_hex(8)
         job = {"id": jid, "service": service, "project": project, "state": "starting", "message": "",
                "available": {}, "choice": "", "event": Event()}
@@ -581,7 +587,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
                 job["message"] = str(exc)
 
         Thread(target=run, name="google-connect", daemon=True).start()
-        return RedirectResponse("/tools/search-traffic?" + urlencode({"project": project, "connect": jid}), 303)
+        return connection_back(project, connect=jid)
 
     @app.post("/tools/search-traffic/connect/{service}/choose")
     async def google_choose(service: str, request: Request):
@@ -589,15 +595,14 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
             raise HTTPException(404)
         fields = await form(request)
         job = google_jobs.get(fields.get("job", ""))
-        if job is None or job["service"] != service:
-            return traffic_back(fields.get("project", ""),
+        if job is None or job["service"] != service or job["project"] != fields.get("project", job["project"]):
+            return connection_back(fields.get("project", ""),
                                 error="That connection attempt has expired. Start it again.")
         if fields.get("property_id") not in job["available"]:
-            return traffic_back(job["project"], error="Select one of the properties listed for this account.")
+            return connection_back(job["project"], error="Select one of the properties listed for this account.")
         job["choice"] = fields["property_id"]
         job["event"].set()
-        return RedirectResponse("/tools/search-traffic?" + urlencode(
-            {"project": job["project"], "connect": job["id"]}), 303)
+        return connection_back(job["project"], connect=job["id"])
 
     @app.post("/tools/search-traffic/disconnect/{service}")
     async def google_disconnect(service: str, request: Request):
@@ -608,8 +613,8 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         try:
             GoogleConnection(workspace, require_project(project), service).disconnect(revoke=bool(fields.get("revoke")))
         except (ValueError, RuntimeError) as exc:
-            return traffic_back(project, error=str(exc))
-        return traffic_back(project, fetched=f"Disconnected {REPORT_PROVIDERS.get(service, service)} for this project.")
+            return connection_back(project, error=str(exc))
+        return connection_back(project, fetched=f"Disconnected {REPORT_PROVIDERS.get(service, service)} for this project.")
 
     @app.post("/tools/search-traffic/fetch/gsc")
     async def google_fetch_gsc(request: Request):
@@ -734,6 +739,8 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         if not project:
             return {}
         for run in history.runs_with_artifact("dataset.json"):
+            if str(run["parameters"].get("workflow","")).startswith("studio:"):
+                continue
             if run.get("project") != project or dataset_kind(run, CONNECTED_REPORT_TOOLS) != "gsc":
                 continue
             try:
@@ -845,6 +852,8 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         if not project:
             return found
         for run in history.runs_with_artifact("dataset.json"):
+            if str(run["parameters"].get("workflow","")).startswith("studio:"):
+                continue
             if run.get("project") != project or dataset_kind(run, CONNECTED_REPORT_TOOLS) != kind:
                 continue
             try:
@@ -1911,6 +1920,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         if not back.startswith(prefix):
             back = prefix
         return render("evidence", rid=rid, observation=read_observation(data, row), back=back)
+    app.state.google_jobs = google_jobs
     install_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
                      FINDING_LABELS, form)
     return app

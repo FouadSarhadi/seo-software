@@ -46,6 +46,8 @@ def portfolio(history):
                 kind = "audit" if r["tool"] == tools.AUDIT.id else "source"
                 card = projects[r["project"]]
                 run = json.loads(r["manifest"])
+                if str(run["parameters"].get("workflow","")).startswith("studio:"):
+                    continue
                 if kind == "source" and r["status"] not in ("succeeded", "partial"):
                     continue
                 if card[kind] is None:
@@ -61,10 +63,12 @@ def catalog(history, project):
     choices = {}
     for r in records:
         params = json.loads(r["manifest"])["parameters"]
+        if str(params.get("workflow","")).startswith("studio:"):
+            continue
         if r["tool"] == tools.IMPORT.id and params.get("kind") != "gsc":
             continue
         label = params.get("property") or params.get("provider") or "Search Console"
-        choices[r["id"]] = dict(native=r["tool"] == TOOL, status=r["status"],
+        choices[r["id"]] = dict(property=params.get("property"), native=r["tool"] == TOOL, status="partial" if params.get("partial") else r["status"],
                                 label=f"{label} · {params.get('observed') or r['started'][:10]} · {r['id'][:7]}")
     return choices
 
@@ -186,8 +190,11 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                 return RedirectResponse("/seo/projects", 303)
             project = next(iter(projects))
         choices = catalog(history, project)
-        source = args.get("source") or next((k for k, v in choices.items() if v["status"] == "succeeded"),
-                                            next(iter(choices), ""))
+        bound = history.google_connection(project, "gsc")
+        source = args.get("source") or next(
+            (k for k, v in choices.items() if v["status"] == "succeeded"
+             and (not bound or v["property"] == bound["property_id"])),
+            "" if bound else next(iter(choices), ""))
         view = {}
         if source:
             if source not in choices:

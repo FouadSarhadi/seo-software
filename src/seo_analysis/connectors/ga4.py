@@ -26,6 +26,7 @@ class LandingPagesInput:
     stream_id: str = ""
     channel: str = ""
     max_rows: int = MAX_ROWS
+    google_organic: bool = False
 
 
 def _exact_filter(field, value):
@@ -83,6 +84,8 @@ def landing_pages(ctx, request):
         if not re.fullmatch(r"[0-9]+", request.stream_id):
             raise ValueError("Use the numeric GA4 web stream ID.")
         filters.append(_exact_filter("streamId", request.stream_id))
+    if request.google_organic:
+        filters.extend([_exact_filter("sessionSource", "google"), _exact_filter("sessionMedium", "organic")])
     if request.channel:
         filters.append(_exact_filter("sessionDefaultChannelGroup", request.channel))
     dimension_filter = filters[0] if len(filters) == 1 else {"andGroup": {"expressions": filters}}
@@ -181,7 +184,7 @@ def landing_pages(ctx, request):
         "retrieval": "GA4 Data API", "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "period_start": start.isoformat(), "observed": end.isoformat(), "locale": "", "device": "",
         "landing_origin": origin, "dimensions": [DIMENSION], "metrics": list(METRICS),
-        "filters": dimension_filter, "stream_id": request.stream_id, "channel": request.channel,
+        "filters": dimension_filter, "stream_id": request.stream_id, "channel": "google / organic" if request.google_organic else request.channel,
         "response_metadata": metadata, "property_quota": quota, "reported_rows": total,
         "filename": path.name, "sha256": sha256(path.read_bytes()).hexdigest(),
         "skipped": skipped, "capped": capped, "partial": partial, "requests": requests,

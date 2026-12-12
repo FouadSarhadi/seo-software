@@ -34,3 +34,17 @@ if (current) {
   const offset = current.getBoundingClientRect().top - sidebar.getBoundingClientRect().top;
   if (offset + current.offsetHeight > sidebar.clientHeight) sidebar.scrollTop += offset - 60;
 }
+
+document.getElementById('copy-queries')?.addEventListener('click', async function () {
+  const terms = Array.from(this.form.querySelectorAll('input[name=terms]:checked'), el => el.value);
+  if (!terms.length) {
+    this.textContent = 'Select queries first';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(terms.join('\n'));
+    this.textContent = 'Copied ' + terms.length;
+  } catch {
+    this.textContent = 'Clipboard unavailable';
+  }
+});
