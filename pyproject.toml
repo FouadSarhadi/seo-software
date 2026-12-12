@@ -23,6 +23,7 @@ dependencies = [
     "platformdirs>=4,<5",
     "requests>=2.32,<3",
     "python-multipart>=0.0.34,<1",
+    "publicsuffixlist>=1.1.2.20261212",
 ]
 
 [project.optional-dependencies]

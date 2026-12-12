@@ -247,7 +247,7 @@ class History:
             db.execute("DELETE FROM google_connections WHERE project=? AND service=?", (project or "", service))
 
     def save_task(self, project, rule, page_key, *, action, title="", note="", criterion="",
-                  baseline_run="", baseline_fingerprint="", progress="accepted"):
+                  baseline_run="", baseline_fingerprint="", progress="accepted", link_event=None):
         """Accept a suggestion as a task. Repeating the submission updates the same row.
 
         An empty note never overwrites a recorded one, so two operators editing concurrently
@@ -255,6 +255,11 @@ class History:
         """
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self.transaction() as db:
+            if link_event is not None:
+                prior = db.execute("SELECT * FROM tasks WHERE project=? AND rule=? AND page_key=?",
+                                   (project,rule,page_key)).fetchone()
+                if prior and prior["progress"] == progress and (not note or prior["note"] == note):
+                    return dict(prior)
             db.execute("""INSERT INTO tasks (project, rule, page_key, action, title, note, criterion,
                           baseline_run, baseline_fingerprint, progress, verification, created_at, updated_at)
                           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unassessed', ?, ?)
@@ -266,10 +271,13 @@ class History:
                           updated_at=excluded.updated_at""",
                        (project, rule, page_key, action, title, note, criterion, baseline_run,
                         baseline_fingerprint, progress, now, now))
+            if link_event is not None:
+                db.execute("UPDATE tasks SET progress=? WHERE project=? AND rule=? AND page_key=?",
+                           (progress,project,rule,page_key))
             row = db.execute("SELECT * FROM tasks WHERE project=? AND rule=? AND page_key=?",
                              (project, rule, page_key)).fetchone()
             db.execute("""INSERT INTO task_events (task_id, kind, detail, created_at) VALUES (?, ?, ?, ?)""",
-                       (row["id"], "accepted", f"{action} · {progress}", now))
+                       (row["id"], "link" if link_event else "accepted", link_event or f"{action} · {progress}", now))
             return dict(row)
 
     def tasks(self, project):

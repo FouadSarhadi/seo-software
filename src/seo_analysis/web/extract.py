@@ -118,7 +118,7 @@ def extract_page(html: str, base_url: str, content_selector: str = "", exclude_s
     return pd
 
 def capture_markup(soup, base):
-    facts = {"links": [], "alternates": [], "assets": [], "schema": [], "limited": False}
+    facts = {"link_details": [], "links": [], "alternates": [], "assets": [], "schema": [], "limited": False}
     limit = 2048
     def resolved(raw):
         try:
@@ -150,6 +150,18 @@ def capture_markup(soup, base):
             if not url:
                 continue
             if tag.name == "a":
+                if len(facts["link_details"]) < limit:
+                    region = tag.find_parent(["main", "article", "header", "nav", "footer", "aside"])
+                    rel = " ".join(tag.get("rel") or []).lower()
+                    anchor = tag.get_text(" ", strip=True)
+                    facts["link_details"].append(dict(
+                        url=url, anchor=anchor[:512], rel=rel[:256],
+                        follow="no" if {"nofollow", "ugc", "sponsored"} & set(rel.split()) else "yes",
+                        link_type="image" if tag.find("img") else ("text" if anchor else "other"),
+                        placement=("content" if region.name in ("main","article") else region.name) if region else "",
+                    ))
+                else:
+                    facts["limited"] = True
                 if url in seen:
                     continue
                 if len(seen) < limit:

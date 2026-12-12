@@ -1,5 +1,7 @@
 # SEO workspace · Phase 1
 
+[Running manual test log and acceptance checklist](TEST_LOG.md)
+
 Open [the screen atlas](index.html) in a browser. It runs from the checkout without a server, account, external API or network connection. The sidebar navigates the specification; the shaded layouts are annotated wireframes. Start with [Projects](index.html#screen-43), [Dashboard](index.html#screen-40), [Site Audit](index.html#screen-42) and [Keyword Overview](index.html#screen-22). The report tabs in the atlas represent captured states; compare the “Layout and local tabs” field and observed controls before turning those tabs into production navigation.
 
 ## What is frozen

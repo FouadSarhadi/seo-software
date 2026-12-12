@@ -38,8 +38,15 @@ ALIASES = {
         "landing page",
         "landing page + query string",
         "position url",
-        "target url",
+        "target url", "target_url", "destination url",
     ),
+    "anchor": ("anchor", "anchor text"),
+    "rel": ("rel", "link rel"),
+    "follow": ("follow", "dofollow"),
+    "link_type": ("link type", "link_type"),
+    "placement": ("placement", "link placement"),
+    "mobile": ("mobile friendly", "mobile-friendly", "mobile"),
+    "link_status": ("link status", "link_status"),
     "source_url": ("source url", "referring page url", "referring page", "source_url"),
     "rank": ("position", "rank", "average position"),
     "volume": ("volume", "search volume"),
@@ -162,6 +169,10 @@ def import_export(ctx, request):
         if number == 1:
             headers = {str(h).strip().casefold(): h for h in source if h is not None}
             for field_name, aliases in ALIASES.items():
+                if request.kind != "backlinks" and field_name in {
+                    "anchor","rel","follow","link_type","placement","mobile","link_status"
+                }:
+                    continue
                 if field_name in request.mapping:
                     column = request.mapping[field_name]
                     if column not in source:

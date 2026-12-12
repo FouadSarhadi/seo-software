@@ -1,10 +1,15 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" (
+if exist ".venv\Scripts\python.exe" ".venv\Scripts\python.exe" -c "import publicsuffixlist" 2>nul
+if errorlevel 1 goto sync
+if exist ".venv\Scripts\python.exe" goto ready
+:sync
+(
   uv sync --extra google
   if errorlevel 1 goto failed
 )
+:ready
 set "PYTHONPATH=%CD%\src"
 if /I "%~1"=="--check" (
   ".venv\Scripts\python.exe" -c "import seo_analysis.ui.studio, google_auth_oauthlib, keyring"

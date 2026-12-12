@@ -110,6 +110,7 @@ aside a{padding-left:15px;font-size:13px}
 {% if item.audit %}{{ item.audit.finished[:10] if item.audit.finished }} · {{ item.audit.counts.get('findings','—') }} findings{% endif %}</a>
 <a href="{{ seo_url('position-tracking',project=item.project) }}">Visibility<strong>Tracking &rarr;</strong></a>
 </div></section>{% else %}<p>Create a project to begin.</p>{% endfor %}
+{% elif link_reports is defined %}{% include "links.html" %}
 {% elif reports is defined and report in reports %}{% include "competitive.html" %}
 {% elif report=='search-discovery' %}{% include "discovery.html" %}
 {% elif report=='site-audit' %}{% include "site_audit.html" %}

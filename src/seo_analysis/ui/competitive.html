@@ -25,6 +25,7 @@
 <label>Order<select name="order">{% for k,label in [('keyword','Keyword'),('rank','Best target rank'),('opportunity','Best competitor rank')] %}<option value="{{ k }}" {% if state.order==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <button>Analyze</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
+<a href="{{ seo_url('backlink-gap',project=project,target=primary_host) }}">Explore backlink coverage</a>
 <nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
 <p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Only organic slots count. Absence applies to this sample.</p>

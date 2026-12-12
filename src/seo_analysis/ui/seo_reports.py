@@ -19,6 +19,7 @@ from seo_analysis.core.artifacts import write_json
 from seo_analysis.core.tools import AUDIT
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
+from seo_analysis.ui.links import REPORTS as LINK_REPORTS
 from seo_analysis.ui.competitive import REPORTS, competitive
 from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
@@ -126,7 +127,7 @@ def export_results(bundle, capture, rows):
 
 
 def register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary, ga4_summary,
-                     finding_labels, form, *, dashboard=None, insights=None, audits_view=None):
+                     finding_labels, form, *, dashboard=None, insights=None, audits_view=None, links_view=None):
     store = KeywordStore(history)
 
     def load_bundle(project, run_id):
@@ -172,6 +173,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
                        seo_url=report_url, audits=audits[:10], datasets=datasets, existing=existing,
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
+        if links_view and report in LINK_REPORTS:
+            return links_view(request, context, render)
         if audits_view and report in REPORTS:
             return competitive(request,context,render,history,load_bundle,detail,artifact_path,runs,report_url)
         if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):

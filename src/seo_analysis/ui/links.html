@@ -1,0 +1,71 @@
+{% macro field(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
+{% macro pager(n) %}{% if n>50 %}<nav class="tabs">{% if page>1 %}<a href="{{ go(page=page-1) }}">Previous</a>{% endif %} Page {{ page }} of {{ (n+49)//50 }} {% if n>page*50 %}<a href="{{ go(page=page+1) }}">Next</a>{% endif %}</nav>{% endif %}{% endmacro %}
+<p class="crumbs">SEO / Off-page optimization / {{ project }}</p>
+<div class="page-head"><h1>{{ title }}</h1>{% if state %}<a class="button" href="{{ go(download=1) }}">Export filtered CSV</a>{% endif %}</div>
+{% if not project %}<a href="/seo/projects">Create a project to begin</a>{% else %}
+<details {% if not sources %}open{% endif %}><summary>Import backlink evidence</summary>
+<p>Choose a CSV, TSV or Excel file with Source URL and Target URL. Optional fields include Anchor, Rel, Follow, Link Type, Placement, Mobile Friendly and Link Status.</p>
+<form class="controls" action="/seo/links/import" enctype="multipart/form-data" method="post">{{ csrf() }}{{ field('project',project) }}{{ field('report',report) }}
+<label>Export<input type="file" name="file" required></label><label>Provider<input name="provider" required></label>
+<label>Observed<input type="date" name="observed" required></label><label>Target domain<input name="target" value="{{ raw }}" required></label><button>Import</button></form></details>
+{% if not sources %}<p>No link observations yet. Import external links or <a href="{{ seo_url('site-audit',project=project) }}">run a Site Audit</a> to inspect outbound links.</p>
+{% else %}
+<form class="controls">{{ field('project',project) }}
+<label>Source<select name="source">{% for k,s in sources.items() %}<option value="{{ k }}" {% if k==rid %}selected{% endif %}>{{ s.day }} · {{ s.provider }} · {{ k[:8] }} · {{ s.status }}</option>{% endfor %}</select></label>
+<label>Target domain<input name="target" value="{{ raw }}" required></label>
+<label>Other domains · up to four<textarea name="rivals" rows="2">{{ state.rivals if state }}</textarea></label>
+{% if state %}{{ field('panel',state.panel) }}{{ field('direction',state.direction) }}<label>Filter<input name="q" value="{{ state.q }}" placeholder="{{ 'Referring domain' if report in ['backlink-gap','link-building'] else 'URL or anchor' }}"></label>
+{% if report in ['link-building','backlink-audit'] %}<label>Decision<select name="stage"><option value="">All</option>{% for s in stages %}<option {% if state.stage==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
+<button>Apply</button></form>
+{% if error %}<p role="alert">{{ error }}</p>{% else %}
+<nav class="tabs">{% for slug,name in link_reports.items() %}<a href="{{ go(slug,panel='Overview' if slug=='sources-overview' else 'All',direction='',ref='',dest='',anchor='',q='',stage='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+<p>{{ meta.provider }} · Observed {{ meta.day }} · {{ 'Imported' if meta.imported else 'Crawled' }} {{ meta.retrieved }} · {{ meta.status }} · {{ skipped }} invalid links skipped.</p>
+{% for warning in meta.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
+<p>External links grouped by registrable domain. A missing link in this sample does not establish loss. Outbound links are separate from the target’s inbound profile.</p>
+{% if report in ['backlinks','sources-overview'] %}
+<nav class="tabs">{% for name in tabs %}<a href="{{ go(panel=name,ref='',dest='',anchor='',direction='') }}" {% if name==state.panel %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+{% endif %}
+{% if state.ref or state.dest or state.anchor or state.blank or state.destination %}<p>Filtered by {{ state.ref }} {{ state.dest }} {{ state.destination }} {{ state.anchor }} · <a href="{{ go(ref='',dest='',anchor='') }}">Clear drill-down</a></p>{% endif %}
+{% if report not in ['backlink-gap','link-building'] and state.panel!='Bulk' %}
+<div class="tiles">
+<a href="{{ go('backlinks',panel='Outbound' if outbound else 'All') }}">{{ 'Outbound' if outbound else 'Inbound' }} URL pairs<strong>{{ edge_count }}</strong></a>
+{% if not outbound %}<a href="{{ go('referring-domains',panel='All') }}">Referring domains<strong>{{ groups|length }}</strong></a>{% else %}<article>Destination domains<strong>{{ network|length }}</strong></article>{% endif %}
+<a href="{{ go('backlinks',panel='Anchors',direction='out' if outbound else '') }}">Anchor groups<strong>{{ anchors|length }}</strong></a>
+<a href="{{ go('backlinks',panel='Indexed pages',direction='out' if outbound else '') }}">Destination URLs<strong>{{ pages|length }}</strong></a></div>
+{% endif %}
+{% if report in ['backlink-gap','link-building','backlink-audit'] or state.panel=='Bulk' %}
+{% if kind=='audit' %}<h2>Review referring domains</h2><p>Inspect the source evidence before choosing a disposition. Decisions are manual. Nothing is submitted to a search engine.</p>
+{% else %}<h2>Domain overlap</h2><p>Prospects link to a comparison domain but have no observed link to the target in this sample. Explicitly inactive rows are excluded. Outreach stages are manual. No emails are sent.</p>
+{% if sites|length==1 %}<p>Add comparison domains above to find prospective sources.</p>{% endif %}
+<div class="tiles">{% for d in sites %}<article>{{ d }}<strong>{{ domains[d]|length }}</strong>referring domains</article>{% endfor %}</div>{% endif %}
+<p>{{ entries_count }} domains</p>
+<div class="table"><table><thead><tr><th>Referring domain</th>{% if kind=='prospect' %}{% for d in sites %}<th>{{ d }}</th>{% endfor %}<th>Overlap</th>{% endif %}<th>Review</th></tr></thead><tbody>
+{% for d,cells,label in entries %}<tr><td>{{ d }}{% if tasks.get(d) and tasks[d].baseline_run in sources %}<br><a href="{{ go(source=tasks[d].baseline_run,stage='') }}">Original sample</a>{% endif %}{% if kind=='audit' %} · <a href="{{ go('backlinks',ref=d,stage='') }}">{{ groups[d]|length }} links</a>{% endif %}</td>
+{% if kind=='prospect' %}{% for found in cells %}<td>{% if found %}<a href="{{ go('backlinks',target=sites[loop.index0],panel='All',ref=d,rivals='',q='',stage='') }}">Observed</a>{% else %}Not seen{% endif %}</td>{% endfor %}<td>{{ label }}</td>{% endif %}
+<td>{% set task=tasks.get(d) %}{% if report in ['link-building','backlink-audit'] %}
+<form action="/seo/links/review" method="post">{{ csrf() }}{% for k,v in state.items() %}{{ field(k,v) }}{% endfor %}{{ field('domain',d) }}{{ field('kind',kind) }}
+<select name="decision" aria-label="Decision for {{ d }}">{% for s in stages %}<option {% if task and task.progress==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<input name="note" aria-label="Note for {{ d }}" maxlength="500" value="{{ task.note if task }}"><button>Save</button></form>
+{% if task %}<details><summary>History</summary>{% for e in events[d] %}<p>{{ e.created_at }} · {{ e.detail }}</p>{% endfor %}</details>{% endif %}
+{% else %}<a href="{{ go('link-building',panel='All',q=d) }}">{{ task.progress if task else 'Review prospect' }}</a>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{{ pager(entries_count) }}
+{% elif report=='referring-domains' or state.panel in ['Overview','Anchors','Indexed pages','Network'] %}
+{% if state.panel=='Overview' %}<h2>Referring domains</h2>{% endif %}
+{% if state.panel=='Indexed pages' %}<p>These are linked destinations. Search engine indexing has not been verified.</p>{% endif %}
+<div class="table"><table><tr><th>{{ 'Anchor' if state.panel=='Anchors' else 'Destination' if state.panel=='Indexed pages' else 'Domain connections' if state.panel=='Network' else 'Referring domain' }}</th><th>URL pairs</th></tr>
+{% for key,pairs in summaries %}<tr><td>
+{% if state.panel=='Network' %}<a href="{{ go('backlinks',panel='All',ref=key[0],dest=key[1]) }}">{{ key[0] }} → {{ key[1] }}</a>
+{% elif state.panel=='Anchors' %}<a href="{{ go('backlinks',panel='All',anchor=key,blank='1' if not key else '') }}">{{ key or 'Unknown or empty' }}</a>
+{% elif state.panel=='Indexed pages' %}<a href="{{ go('backlinks',panel='All',destination=key) }}">{{ key }}</a>
+{% else %}<a href="{{ go('backlinks',panel='All',ref=key) }}">{{ key }}</a>{% endif %}
+</td><td>{{ pairs|length }}</td></tr>{% endfor %}</table></div>{{ pager(summary_count) }}
+{% else %}
+{% if state.panel=='Best' %}<p>Active, follow, text, content placement and mobile-friendly must all be confirmed. One representative per referring domain, ordered by source then destination URL.</p>{% endif %}
+<p><a href="{{ go(history=1,page=page) }}">Check first and last sightings across project samples</a></p>
+{% if not outbound %}<a href="{{ go('backlink-audit' ,panel='All') }}">Review these sources</a>{% endif %}
+<div class="table"><table><tr><th>Source → destination</th><th>Anchor and attributes</th><th>Observation evidence</th></tr>
+{% for r in selected %}<tr><td><bdi>{{ r.src }}</bdi><br>→ <bdi>{{ r.dst }}</bdi></td><td>
+{% for e in r.evidence %}<p>{{ e.anchor or 'Unknown or empty' }} · {{ e.rel or 'No rel recorded' }} · Follow {{ e.follow }} · {{ e.kind or 'Unknown type' }} · {{ e.placement or 'Unknown placement' }} · Mobile {{ e.mobile or 'unknown' }} · {{ e.status }}</p>{% endfor %}</td>
+<td>{% set seen=dates.get((r.src,r.dst)) %}{% if seen %}<p>First observed {{ seen|min }} &middot; Last observed {{ seen|max }}</p>{% endif %}{{ meta.day }} · {{ rid }} · Rows {% for e in r.evidence %}{{ e.row }} {% endfor %}</td></tr>
+{% else %}<tr><td colspan="3">No matching external links in this sample.</td></tr>{% endfor %}</table></div>{{ pager(edge_count) }}
+{% endif %}{% endif %}{% endif %}{% endif %}

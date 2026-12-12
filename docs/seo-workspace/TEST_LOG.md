@@ -1,0 +1,43 @@
+# SEO Studio · Manual test log
+
+Run this checklist on the finished SR build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Record each run
+
+Copy this table for each pass. Record the commit from `git rev-parse --short HEAD` in the SR folder. Use Pass, Fail, Blocked or Skipped. On failure, include the project, exact report URL, source ID, filters, steps, expected and actual results. Keep credentials and client data out of shared screenshots.
+
+| Date | Commit | Tester / browser | Case | Result | Actual result, file or screenshot | Retest |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+## Offline checks
+
+All example files in this folder are synthetic. Use the same browser tab unless a step says otherwise.
+
+- [ ] **01 · Launch and isolation.** Double-click [Start SEO Studio.bat](../../Start%20SEO%20Studio.bat), leave its console open and visit http://127.0.0.1:8766/. Create projects QA and Empty. Use QA for the sample imports. Check that project switching keeps the selected report and that Empty has no QA records.
+- [ ] **02 · Dashboard.** Follow [4B1](PHASE_4B1.md) using [chart](example-chart.csv) and [pages](example-pages.csv) together, property sc-domain:example.test and January 1–28, 2026. Expect 207 clicks across 27 days. January 8 must be missing, not zero. Filter and export a page. Check its dates and source.
+- [ ] **03 · Discovery.** Before saving any terms, import [discovery](example-discovery.csv) under SEO > Extras > Search Discovery. Enter car, Google, IR, fa, mobile and January 2, 2026. Select auto, related, depth 3, goal 30 and cap 16. Expect 4 new ideas, jaguar in Review, 3 source links for car price, and an empty next block for car price today. Keep jaguar and apply. Expect 5. Save exploration, reopen it and export its selected rows. Check every parent is retained. See [4B4](PHASE_4B4.md).
+- [ ] **04 · Competitive reports.** Import [competition](example-competition.json) in Domain Overview. Follow [Phase 5](PHASE_5.md). Expect 5 queries, 3 target keywords, 4 positions and 2 shared keywords. Open Keyword Gap > Weaker > rival page. Expect a missing crawl notice. Return and verify the same date, competitors, scope and filter. Export both target ranks for red car.
+- [ ] **05 · Keywords and tracking.** Create an IR list. Import [keywords](example-keywords.csv) in Keyword Magic Tool 2.0 with locale fa-IR, provider QA and January 2, 2026. Select red car and blue bike across topic groups. Save twice and check two members. Clear selection. Create a campaign for a.test, Google, IR, fa, mobile, collector Fixture starting January 1, 2026. Transfer both terms from the list with that date. Set Through to January 2. Open the dated SERP. In Keyword Overview choose the January 2 top-10 mobile red car observation and verify both target positions and separate paid results. The sample also has a shorter mobile capture on January 2. Inspect measured depth before comparing to the top-10 report. Check January 3 is missing.
+- [ ] **06 · Link counts.** Open SEO > Backlinks. Import [links](example-links.csv) for example.test with provider QA and January 1, 2026. Expect 3 inbound URL pairs from 2 referring domains. Export All and count 4 evidence rows. Best should contain one link with anchor More. Open Referring Domains > alpha.co.ir and check both referring subdomains. Outbound should show only external.test. Inspect Anchors, Indexed pages and Network against the CSV.
+- [ ] **07 · Gap and decisions.** Add rival.test as the other domain. Open Backlink Gap. Expect alpha.co.ir shared, beta.test unique and gamma.test a prospect. Open gamma.test and save Shortlisted with a note. In Backlink Audit mark beta.test Investigate. Confirm the two workflows have independent decisions.
+- [ ] **08 · Repeated and incomplete samples.** Reimport the same links dated January 2. Re-enter rival.test if needed. Save the same gamma.test decision and note again, then change it to Contacted. Expect one prospect with two events. Under Backlinks > All check first and last sightings for January 1 and 2. Import [the smaller sample](example-links-partial.csv) dated January 3. In Link Building expect gamma.test as Previously reviewed and still Contacted. No loss should be inferred. See [Phase 6](PHASE_6.md).
+- [ ] **09 · Restart and layout.** Stop with Ctrl+C, relaunch and reopen QA. Verify lists, audit notes, saved exploration and outreach history survive. At narrow width, tables may scroll internally. Navigation and actions must stay reachable. Switch to Empty and confirm no project data leaked.
+
+## Connected checks on an authorized site
+
+Use a separate project for real data. Only run checks with the relevant site and account access. Record unavailable integrations as Blocked.
+
+- [ ] **10 · Site Audit.** Follow [4B3](PHASE_4B3.md). Crawl a controlled test site with a redirect, mismatched canonical and missing title. Open the issue and save a review. Rerun with a smaller cap. Omitted URLs must be unassessed. Correct a title on the test site and rerun with the original scope. Confirm Fixed. Cancel and retry another crawl. Check the crawl in Backlinks > Outbound against the source HTML.
+- [ ] **11 · Google.** Follow [4B2](PHASE_4B2.md). Test GSC alone, then GA4 with a confirmed origin and stream. Compare a finalized window against each Google interface with matching property, channel, dates and time zone. Inspect a losing page, expand queries, save a term, export the comparison and repeat the sync. No GA4 sessions should be attributed to individual queries. Inspect a URL and compare Google last crawl, retrieval and local crawl dates.
+- [ ] **12 · Local market evidence.** With authorized Iran captures, verify the recorded market, date, engine, device, language, organic depth and fallback status before importing. Manually compare several results and related-search paths with the original captures. Record the files and any mismatches. Missing captures remain unmeasured.
+
+## Developer verification record
+
+| Phase | Checks completed | Still to verify |
+|---|---|---|
+| 4B1–4B4 | Local fixtures, Studio routes, cancellation, review identity, keyword and discovery replay | Real property reconciliation and site checks |
+| 5 | Synthetic corpus counts, competitor return path, Edge desktop and narrow widths | Representative local-market corpus |
+| 6 | Fixture counts, repeated and omitted prospects, Edge at 1440 and 390 pixels, launcher and dependency checks | Real provider column mappings and production-scale snapshots |
+
+Append new cases and developer results here as the roadmap continues.
