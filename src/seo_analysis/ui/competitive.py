@@ -32,8 +32,7 @@ def crawl_evidence(url, runs, detail, artifact):
                 return run, page
 
 
-def competitive(request, context, render, history, load_bundle, detail, artifact, runs, link):
-    params = request.query_params
+def competitive(params, context, render, history, load_bundle, detail, artifact, runs, link):
     report, project, datasets = context["report"], context["project"], context["datasets"]
     ctx = dict(context, reports=REPORTS, modes=MODES, filters=FILTERS)
     def show(**extra):

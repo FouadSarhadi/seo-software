@@ -1,0 +1,145 @@
+"""Versioned, offline panel measures. No modeled traffic or AI inference."""
+from collections import defaultdict
+from datetime import datetime, timezone
+from fractions import Fraction
+from hashlib import sha256
+import json
+import re
+from urllib.parse import urlsplit
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+
+from seo_analysis.core.urls import url_key
+from seo_analysis.research.competitive import index
+from seo_analysis.research.links import domain, endpoint
+
+FORMULA = "organic-panel-v1"
+AI_TOOL = "studio.answers"
+AI_FILE = "answers.json"
+
+
+class Answer(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    id: str = Field(min_length=1,max_length=100)
+    platform: str = Field(min_length=1,max_length=100)
+    model: str = Field(min_length=1,max_length=100)
+    language: str = Field(min_length=1,max_length=30)
+    observed_at: AwareDatetime
+    prompt: str = Field(min_length=1,max_length=2000)
+    answer: str = Field(min_length=1,max_length=50000)
+    citations: list[str] = Field(max_length=100)
+
+    @field_validator("citations")
+    @classmethod
+    def validate_urls(cls,values):
+        for value in values:
+            endpoint(value)
+        return values
+
+
+def parse_answers(raw):
+    rows = json.loads(raw)
+    if not isinstance(rows,list) or not 1<=len(rows)<=1000:
+        raise ValueError("Supply a JSON array with 1-1,000 answer records.")
+    answers = [Answer.model_validate(r).model_dump(mode="json") for r in rows]
+    if len({r["id"] for r in answers})!=len(answers):
+        raise ValueError("Repeated answer ID.")
+    return answers
+
+
+def answers_model(rows, filters):
+    names = list(dict.fromkeys(t.strip() for t in filters.get("brands","").splitlines() if t.strip()))
+    if len(names)>5 or any(len(n)>120 for n in names):
+        raise ValueError("Enter up to five brand names, each up to 120 characters.")
+    patterns = {n:re.compile(r"(?<!\w)"+re.escape(n)+r"(?!\w)",re.I) for n in names}
+    options = {k:sorted({r[k] for r in rows}) for k in ("platform","language","model")}
+    answers, citations = [], defaultdict(set)
+    counts = dict.fromkeys(names,0)
+    for r in rows:
+        day = datetime.fromisoformat(r["observed_at"]).astimezone(timezone.utc).date().isoformat()
+        if (any(filters.get(k) and filters[k]!=r[k] for k in options)
+                or filters.get("q","").casefold() not in r["prompt"].casefold()
+                or filters.get("start","")>day or day>(filters.get("end") or "9999-12-31")):
+            continue
+        mentions = [name for name,pattern in patterns.items() if pattern.search(r["answer"])]
+        for n in mentions:
+            counts[n]+=1
+        sites = {endpoint(url)[1] for url in r["citations"]}
+        for site in sites:
+            citations[site].add(r["id"])
+        answers.append(dict(r,mentions=mentions,sites=sites))
+    shown = [r for r in answers if not filters.get("site") or filters["site"] in r["sites"]]
+    return dict(options=options,counts=counts,answers=shown,total=len(answers),
+                citations=sorted(citations.items(),key=lambda i:(-len(i[1]),i[0])))
+
+
+def scopes_for(bundle):
+    groups, excluded = index(bundle)
+    scopes = {sha256(json.dumps(key).encode()).hexdigest()[:16]:key for key in groups}
+    return groups, scopes, excluded
+
+
+def slots(capture):
+    return {r.rank:url_key(r.url) for r in capture.results if r.kind=="organic"}
+
+
+def panel_model(days, params):
+    dates = sorted(days)
+    query = params.get("q","").casefold()
+    panel = sorted(q for q in set.intersection(*(set(d) for d in days.values()))
+                   if query in q.casefold() and all(any(r.kind=="organic" for r in d[q].results) for d in days.values()))
+    chosen = params.get("day") or dates[-1]
+    if chosen not in days:
+        raise ValueError("Date outside this panel.")
+    fingerprint = sha256(json.dumps([FORMULA,dates,panel]).encode()).hexdigest()[:12]
+    timeline, changes, scores = [], [], {}
+    prior = None
+    for day in dates:
+        ranks, observed = {}, {}
+        diff = []
+        for term in panel:
+            capture = days[day][term]
+            positions = observed[term] = slots(capture)
+            for rank,url in sorted(positions.items()):
+                site = domain(urlsplit(url).hostname)
+                ranks.setdefault(site,{}).setdefault(term,(rank,url,capture.id))
+            if prior is not None:
+                before = prior[term]
+                union = sorted(before.keys() | positions.keys())
+                changed = [(slot,before.get(slot),positions.get(slot)) for slot in union
+                           if before.get(slot)!=positions.get(slot)]
+                if union:
+                    diff.append(dict(term=term,changed=changed,slots=len(union),
+                                     score=100*len(changed)/len(union),capture=capture.id))
+        scores[day] = {host:(sum((Fraction(1,v[0]) for v in rows.values()),Fraction()),rows)
+                       for host,rows in ranks.items()}
+        timeline.append(dict(day=day,available=len(days[day]),measured=len(diff),
+                             value=sum(item["score"] for item in diff)/len(diff) if diff else None))
+        if chosen==day:
+            changes = sorted(diff,key=lambda d:(-d["score"],d["term"]))
+        prior = observed
+
+    def places(day):
+        result = {}
+        last = None
+        for position,(host,(score,_)) in enumerate(sorted(scores[day].items(),key=lambda i:(-i[1][0],i[0])),1):
+            if last!=score:
+                tied = position
+            result[host] = tied
+            last = score
+        return result
+
+    current = places(chosen)
+    pos = dates.index(chosen)
+    previous = dates[pos-1] if pos else None
+    old = places(previous) if previous else {}
+    ranking = []
+    for host,place in current.items():
+        score, hits = scores[chosen][host]
+        ranking.append(dict(host=host,place=place,score=float(score),hits=hits,
+                            move=old[host]-place if host in old else None))
+    order = params.get("order")
+    if order in ("gains","losses"):
+        ranking.sort(key=lambda r:(r["move"] is None,(r["move"] or 0)*(-1 if order=="gains" else 1)))
+    return dict(dates=dates,day=chosen,previous=previous,timeline=timeline,ranking=ranking,
+                panel=panel,changes=changes,fingerprint=fingerprint,departed=sorted(old.keys()-current.keys()))

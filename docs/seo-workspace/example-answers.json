@@ -1,0 +1,37 @@
+[
+  {
+    "id": "answer-0",
+    "platform": "Fixture A",
+    "model": "Sample",
+    "language": "en",
+    "observed_at": "2026-02-01T12:00:00Z",
+    "prompt": "Which bicycle brands publish guides?",
+    "answer": "Atlas Bikes appears in this answer.",
+    "citations": []
+  },
+  {
+    "id": "answer-1",
+    "platform": "Fixture A",
+    "model": "Sample",
+    "language": "en",
+    "observed_at": "2026-02-02T12:00:00Z",
+    "prompt": "How to maintain a bike?",
+    "answer": "Two sources describe maintenance.",
+    "citations": [
+      "https://atlas.test/article",
+      "https://help.atlas.test/faq"
+    ]
+  },
+  {
+    "id": "answer-2",
+    "platform": "Fixture B",
+    "model": "Sample",
+    "language": "en",
+    "observed_at": "2026-02-03T12:00:00Z",
+    "prompt": "Which bicycle brands publish guides?",
+    "answer": "Atlas Bikes and River Cycles offer guides.",
+    "citations": [
+      "https://review.test/bikes"
+    ]
+  }
+]

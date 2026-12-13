@@ -42,6 +42,15 @@ Use the QA project from case 01. The editor saves locally. These checks do not p
 - [ ] **16 · Persian.** Choose the Persian snapshot. Create a draft for خرید کتاب. Enter خريد كتاب in the body and wait for save. Check the Arabic letter variants match the Persian term and the text reads right to left. Add a sentence longer than 30 tokens and check the clarity suggestion. No plagiarism or AI score should appear.
 - [ ] **17 · Observed page check.** On an authorized test site, create a draft for a real page with two query targets. Crawl the page in Site Audit. Choose the crawl in On Page SEO Checker, inspect evidence and accept an idea. Editing a draft must leave the observed result unchanged. After a separate authorized site change, rerun Site Audit. Select both snapshots and compare phrase coverage and findings. An omitted or truncated page must remain unassessed. Optional checks require a saved WordPress inventory or reference crawl in this project. Verify the suggested URL against WordPress and the cited excerpt against its crawl record.
 
+## Phase 8 - Offline reports and exports
+
+Use the QA project offline.
+
+- [ ] **18 - AI Sources Overview.** Import [sample answers](example-answers.json). Enter Atlas Bikes and River Cycles on separate lines and choose Get insights. Expect two and one mentions respectively across three answers. Inspect atlas.test. Both cited URLs belong to one answer (33.3%). Confirm the uncited answer remains searchable. Filter to Fixture A and expect two answers.
+- [ ] **19 - Sensor and Domain Rank.** Import [search observations](example-competition.json) in Sensor. Choose Google, IR, fa, mobile, depth 10 and January 1-2, 2026. Expect one shared term, no baseline change value and 66.67% on day two. Inspect red car and confirm slots 2 and 3 changed. Follow Domain Rank. Expect b.test first (1 point) and a.test second (0.5). Verify the panel identifier matches. Filter to green and check for an empty comparison.
+- [ ] **20 - Saved views.** Save a filtered Sensor view with Daily CSV copies. Download the same CSV manually. Wait 35 seconds, reload and open Saved views. Compare the indicated file with the download. Restart Studio and reopen the saved view. Check filters and snapshot, then switch projects and confirm isolation. Remove the view in QA. The old CSV should remain. For failure recovery use a disposable competitive snapshot, archive it before a scheduled run and check for an error with no replacement CSV.
+- [ ] **21 - Offline navigation.** Open SEOquake and check the guide is optional and no extension is installed by Studio. Visit all sidebar destinations offline. At actual 200% browser zoom, use Tab, Enter and Shift+Tab to open, filter, save and reopen a report. Record any lost focus, clipped actions or unexpected network dependency.
+
 ## Developer verification record
 
 | Phase | Checks completed | Still to verify |
@@ -50,5 +59,6 @@ Use the QA project from case 01. The editor saves locally. These checks do not p
 | 5 | Synthetic corpus counts, competitor return path, Edge desktop and narrow widths | Representative local-market corpus |
 | 6 | Fixture counts, repeated and omitted prospects, Edge at 1440 and 390 pixels, launcher and dependency checks | Real provider column mappings and production-scale snapshots |
 | [7](PHASE_7.md) | English and Persian fixtures, clustering threshold, answer cycles, project isolation, revision recovery and conflicts, three local crawls, Edge at 1440 and 390 pixels | Saved WordPress inventory and a real reference crawl |
+| [8](PHASE_8.md) | Answer and panel arithmetic, nine CSV comparisons, restart and archived input, offline Edge at four widths | Actual 200% keyboard journey, usability, scale and live validation |
 
 Append new cases and developer results here as the roadmap continues.

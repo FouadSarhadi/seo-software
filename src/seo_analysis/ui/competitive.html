@@ -3,6 +3,7 @@
 {% macro serp(s) %}<a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.capture.id) }}"><bdi>{{ s.query }}</bdi></a>{% endmacro %}
 <p class="crumbs">SEO / Competitive analysis / {{ project }}</p>
 <div class="page-head"><h1>{{ title }}</h1>{% if targets %}<a class="button" href="{{ go(download=1,inspect=inspect|default("")) }}">Export ranking evidence</a>{% endif %}</div>
+{% include "saved_views.html" %}
 {% if not project %}<a href="/seo/projects">Create a project to begin</a>
 {% else %}
 <details {% if not datasets %}open{% endif %}><summary>Import a search observation bundle</summary>

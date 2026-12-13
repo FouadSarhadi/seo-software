@@ -1,0 +1,63 @@
+{% macro field(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
+{% macro identity() %}{{ csrf() }}{{ field('project',project) }}{{ field('report',report) }}{% endmacro %}
+<p class="crumbs">SEO / {{ project }}</p><div class="page-head"><h1>{{ title }}</h1>
+{% if state and (scopes or report=='sources-overview') %}<a class="button" href="{{ go(download=1) }}">Export evidence CSV</a>{% endif %}</div>
+{% if report=='seoquake' %}
+<section><h2>Browser extension</h2><p>SEOquake runs in your browser. The toolbar and search overlay require a separate installation. Studio does not install extensions or read your browsing activity.</p>
+<a href="https://www.seoquake.com/guide/configuration/fast.html" target="_blank" rel="noopener noreferrer">Open the official SEOquake guide ↗</a></section>
+<h2>Local alternatives</h2><nav class="tabs">{% for k,v in [('site-audit','Page checks'),('keyword-overview','Saved search results'),('domain-overview','Domain coverage'),('backlinks','Link evidence')] %}<a href="{{ seo_url(k,project=project) }}">{{ v }}</a>{% endfor %}</nav>
+{% elif not project %}<a href="/seo/projects">Create a project to begin</a>
+{% else %}
+{% set ai=report=='sources-overview' %}
+{% if ai %}<p>Analyze recorded answers separately from search rankings. For external links open <a href="{{ seo_url('backlinks',project=project,panel='Overview') }}">Backlink overview</a>.</p>
+{% else %}<nav class="tabs"><a href="{{ go('sensor',host='',order='') }}">Sensor</a><a href="{{ go('semrush-rank') }}">Domain Rank</a><a href="{{ seo_url('position-tracking',project=project) }}">Position Tracking</a></nav>{% endif %}
+<details {% if not options_runs %}open{% endif %}><summary>Import {{ 'AI answer evidence' if ai else 'search observations' }}</summary>
+{% if ai %}<p>Upload an array of answers with id, platform, model, language, observed_at (with time zone), prompt, answer and citations (an array of URLs). Use an empty array for an uncited answer.</p>{% endif %}
+<form class="controls" action="{{ '/seo/panels/answers' if ai else '/seo/import' }}" method="post" enctype="multipart/form-data">{{ identity() }}{{ field('destination',report) }}
+<label>JSON file · up to 5 MB<input type="file" name="file" accept=".json" required></label><button>Import</button></form></details>
+{% include "saved_views.html" %}
+{% if options_runs %}
+<form class="controls">{{ field('project',project) }}<label>Imported snapshot<select name="dataset">{% for r in options_runs %}<option value="{{ r.id }}" {% if state.dataset==r.id %}selected{% endif %}>{{ r.started }} · {{ r.id[:8] }}</option>{% endfor %}</select></label><button>Open snapshot</button></form>
+{% if ai %}
+<form class="controls">{{ field('project',project) }}{{ field('dataset',state.dataset) }}
+<label>Brands · one per line<textarea name="brands" rows="2" dir="auto">{{ state.brands }}</textarea></label>
+{% for k,values in options.items() %}<label>{{ k|capitalize }}<select name="{{ k }}"><option value="">All</option>{% for v in values %}<option {% if state[k]==v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>{% endfor %}
+<label>Prompt contains<input name="q" value="{{ state.q }}"></label>
+{% for k in ['start','end'] %}<label>{{ k|capitalize }} UTC<input type="date" name="{{ k }}" value="{{ state[k] }}"></label>{% endfor %}<button>Get insights</button></form>
+<div class="tiles"><article>Sampled answers<strong>{{ total }}</strong></article><article>Cited domains<strong>{{ citations|length }}</strong></article>
+{% for n,count in counts.items() %}<article>{{ n }} mentions<strong>{{ count }} / {{ total }}</strong></article>{% endfor %}</div>
+<p>Mentions count answers containing the literal brand name. Citation share counts answers citing a domain at least once, divided by all filtered answers. Multiple domains can appear in the same answer.</p>
+<div class="table"><table><tr><th>Source domain</th><th>Citing answers</th><th>Share</th></tr>
+{% for site,ids in citations %}<tr><td><a href="{{ go(site=site) }}#answers">{{ site }}</a></td><td>{{ ids|length }}</td><td>{{ (100*ids|length/total)|round(1) }}%</td></tr>{% endfor %}</table></div>
+<h2 id="answers">Answer evidence · {{ answers|length }}</h2>{% if state.site %}<a href="{{ go(site='') }}">Clear {{ state.site }}</a>{% endif %}
+{% for a in answers %}<details><summary>{{ a.platform }} · {{ a.model }} · {{ a.observed_at }} · <bdi>{{ a.prompt }}</bdi></summary>
+<p dir="auto" style="white-space:pre-wrap">{{ a.answer }}</p><p>Mentions · {{ a.mentions|join(', ') or 'None matched' }}</p>
+{% for url in a.citations %}<p><bdi>{{ url }}</bdi></p>{% else %}No citations{% endfor %}</details>{% endfor %}
+{% else %}
+<p>{{ collector }} · {% for reason,n in excluded.items() %}{{ n }} excluded ({{ reason }}). {% endfor %}</p>
+{% if scopes %}
+<form class="controls">{{ field('project',project) }}{{ field('dataset',state.dataset) }}
+<label>Engine / market / language / device / depth<select name="scope">{% for k,v in scopes.items() %}<option value="{{ k }}" {% if state.scope==k %}selected{% endif %}>{{ v|join(' · ') }}</option>{% endfor %}</select></label>
+<label>Keyword contains<input name="q" value="{{ state.q }}"></label><button>Build panel</button></form>
+<p>{{ formula }} · {{ fingerprint }} · {{ panel|length }} exact queries with recorded organic results on every eligible UTC date. The latest complete verified observation per query and day is used. Missing calendar dates have no measurement.</p>
+{% if not panel %}<p>No common queries. This scope cannot support comparison.</p>{% endif %}
+{% if report=='sensor' %}
+<h2>Organic result turnover</h2><p>For each query, divide changed URL positions by positions observed on either date. Average those percentages with equal weight. The first date has no comparison. Scores do not identify algorithm updates.</p>
+<div class="table"><table><tr><th>Date UTC</th><th>Available queries</th><th>Compared</th><th>Turnover</th></tr>
+{% for r in timeline %}<tr><td><a href="{{ go(day=r.day) }}">{{ r.day }}</a></td><td>{{ r.available }}</td><td>{{ r.measured }}</td><td>{% if r.value is not none %}<meter value="{{ r.value }}" max="100"></meter> {{ r.value|round(2) }}%{% else %}—{% endif %}</td></tr>{% endfor %}</table></div>
+<h2>{{ day }}{% if previous %} vs {{ previous }}{% endif %}</h2><a href="{{ go('semrush-rank',order='gains') }}">Open domain movers</a>
+{% for c in changes %}<details><summary><bdi>{{ c.term }}</bdi> · {{ c.changed|length }}/{{ c.slots }} slots changed · {{ c.score|round(2) }}%</summary>
+{% for rank,old,new in c.changed %}<p>#{{ rank }} · {{ old or 'Unobserved' }} → {{ new or 'Unobserved' }}</p>{% endfor %}
+<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=c.capture) }}">Open dated SERP</a></details>{% endfor %}
+{% else %}
+<h2>Domain Rank · {{ day }}</h2><p>Local corpus only. Sum 1 / best organic position per query per registrable domain. Equal totals share a place. Movement compares places with {{ previous or 'no earlier observation' }}.</p>
+<nav class="tabs">{% for d in dates %}<a href="{{ go(day=d,host='') }}">{{ d }}</a>{% endfor %}</nav>
+<nav class="tabs">{% for k,v in [('','Rank'),('gains','Gainers first'),('losses','Losers first')] %}<a href="{{ go(order=k,host='') }}">{{ v }}</a>{% endfor %}</nav>
+{% if state.host %}<a href="{{ go(host='') }}">All domains</a>{% endif %}
+<div class="table"><table><tr><th>Place</th><th>Domain</th><th>Points</th><th>Queries</th><th>Move</th></tr>
+{% for r in ranking if not state.host or state.host==r.host %}<tr><td>{{ r.place }}</td><td><a href="{{ go(host=r.host) }}">{{ r.host }}</a></td><td>{{ r.score|round(4) }}</td><td>{{ r.hits|length }}</td><td>{{ '%+d'|format(r.move) if r.move is not none else ('Entered sample' if previous else '—') }}</td></tr>{% endfor %}</table></div>
+{% if details %}{% for term,hit in details.hits.items() %}<p><a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=hit[2]) }}">{{ term }}</a> · #{{ hit[0] }} · {{ hit[1] }}</p>{% endfor %}{% endif %}
+{% if departed %}<p>No longer in this sample · {{ departed|join(', ') }}</p>{% endif %}
+{% endif %}
+{% else %}<p>No comparable captures in this corpus.</p>{% endif %}
+{% endif %}{% endif %}{% endif %}

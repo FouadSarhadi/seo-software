@@ -238,7 +238,14 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
 
     @asynccontextmanager
     async def lifespan(app):
-        yield
+        scheduler = getattr(app.state, "exports", None)
+        if scheduler:
+            scheduler.start()
+        try:
+            yield
+        finally:
+            if scheduler:
+                scheduler.stop()
         for job in jobs.values():
             job.cancel.set()
         pool.shutdown(wait=True)

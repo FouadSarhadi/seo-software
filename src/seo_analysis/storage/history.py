@@ -110,6 +110,13 @@ MIGRATIONS = [
                target TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, evidence TEXT NOT NULL,
                PRIMARY KEY(project, document, version))""",
     ),
+    (
+        """CREATE TABLE report_views (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+            report TEXT NOT NULL, name TEXT NOT NULL, params TEXT NOT NULL, interval_days INTEGER NOT NULL,
+            due TEXT NOT NULL, last_file TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '',
+            UNIQUE(project,report,name))""",
+    ),
 ]
 
 

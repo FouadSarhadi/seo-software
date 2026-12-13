@@ -1,0 +1,12 @@
+{% if saved_views %}<details><summary>Saved views · {{ saved_views|length }}</summary>
+<p>Export folder · {{ folder }}</p>
+{% for v in saved_views %}<form class="controls" action="/seo/panels/view" method="post">{{ csrf() }}{{ field('report',report) }}{{ field('project',project) }}
+<a href="{{ seo_url(report,project=project,**v.params) }}">{{ v.name }}</a>
+{% if v.interval_days %}Next run {{ v.due }} · {{ v.last_file or 'Waiting for first export' }} {{ v.error }}{% endif %}
+<button name="remove" value="{{ v.id }}">Remove view and stop schedule</button></form>{% endfor %}</details>{% endif %}
+{% if state and (ai or scopes) and not error %}
+<details><summary>Save this view or schedule an export</summary>
+<p>Pin the applied filters and this snapshot. Scheduled CSVs run locally within 30 seconds while Studio is open, then repeat at the chosen interval. No data collection.</p>
+<form action="/seo/panels/view" method="post" class="controls">{{ csrf() }}{{ field('report',report) }}{{ field('project',project) }}{% if inspect %}{{ field('inspect',inspect) }}{% endif %}{% for k,v in state.items() if k!='project' %}{{ field(k,v) }}{% endfor %}
+<label>View name<input name="name" maxlength="80" required></label><label>CSV copies<select name="days"><option value="0">Off</option><option value="1">Daily</option><option value="7">Weekly</option></select></label><button>Save view</button></form></details>
+{% endif %}

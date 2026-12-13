@@ -11,7 +11,7 @@ from seo_analysis.research.links import compare, crawl_rows, edges, normalize, s
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
 
-REPORTS = {"sources-overview":"Sources Overview","backlinks":"Backlinks",
+REPORTS = {"backlinks":"Backlinks",
            "referring-domains":"Referring Domains","backlink-gap":"Backlink Gap",
            "backlink-audit":"Backlink Audit","link-building":"Link Building"}
 TABS = ("Overview","All","Best","Anchors","Indexed pages","Outbound","Bulk","Network")
@@ -109,7 +109,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
         if not target:
             return show(error="Enter the target domain.")
         sites = [target,*rivals]
-        panel = args.get("panel","Overview" if report=="sources-overview" else "All")
+        panel = args.get("panel","All")
         if report not in ("sources-overview","backlinks"):
             panel = "All"
         if panel not in TABS:
