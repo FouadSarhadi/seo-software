@@ -103,6 +103,9 @@ def test_dashboard_from_projects_with_zero_one_and_multiple_projects(tmp_path):
             return response, doc
 
         _, empty = open_dashboard()
+        assert len(empty.select(".dash-metrics a"))==4
+        assert "Site Health" in empty.main.text and "Top keywords" in empty.main.text
+        assert not BeautifulSoup(client.get("/seo/projects").text,"html.parser").select(".dash-grid")
         create = empty.select_one('#create-project form')
         created = client.post(create["action"], data={"name": "First", "token": create.select_one("[name=token]")["value"]})
         assert created.url.path == "/seo/dashboard" and created.url.params["project"] == "First"

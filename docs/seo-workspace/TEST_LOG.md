@@ -69,6 +69,8 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 
 - [ ] **30 - Dashboard navigation.** Start in Projects with no projects. Click Dashboard and create a project from its empty state. Add a second project. Open /seo/projects without parameters and click Dashboard again. Confirm Dashboard stays active, switch projects, reload and follow Projects then Dashboard. The selected project should survive. Check the Create project action and confirm there is no Home item. Compare with archive screens 40 and 43.
 
+- [ ] **31 - Dashboard overview.** Compare Projects and Dashboard before creating a project. Only Dashboard should show four metric cards and the performance modules. With a project, import [rankings](example-competition.json) for a.test and [answers](example-answers.json). Expect three ranking terms from five sampled queries and two cited domains. Open a term and verify its dated SERP. In a separate example.test project import [links](example-links.csv). Expect two referring domains and three distinct backlink pairs. Compare Site Health with the latest completed audit. Switch projects and confirm that no previous sample appears.
+
 ## Developer verification record
 
 | Phase | Checks completed | Still to verify |

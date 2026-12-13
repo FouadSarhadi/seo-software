@@ -7,6 +7,7 @@ import json
 from threading import Lock
 from urllib.parse import urlencode
 
+from seo_analysis.ui.dashboard_summary import overview
 from seo_analysis.ui.report_context import ReportContext, ordered_columns, selected_rows
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -189,7 +190,8 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
             except (ValueError, csv.Error) as exc:
                 return render("seo_report", report="dashboard", title="SEO Dashboard",
                               project=project, selected={"name": project}, choices={},
-                              card=portfolio(history)[project], import_error=str(exc), status_code=400)
+                              card=portfolio(history)[project], import_error=str(exc), status_code=400,
+                              overview=overview(history, project, detail, artifact_path))
         return RedirectResponse(report_url("dashboard", project=project, source=source), 303)
 
     def dashboard(request, project):
@@ -200,7 +202,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                 raise HTTPException(404, "Select the owning project.")
             if not projects:
                 return render("seo_report", report="dashboard", title="SEO Dashboard",
-                              project="", selected=None, choices={})
+                              project="", selected=None, choices={}, overview={})
             # Use the same default as the Studio project selector. Pin it on reload.
             project = history.projects()[0]["name"]
             if not args.get("source"):
@@ -239,5 +241,6 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                                     ([r["url"], *[r[k] for k in cols], view["meta"].get("property"),
                                       state["start"], state["end"], source] for r in rows), args["export"])
         return render("seo_report", report="dashboard", title="SEO Dashboard", project=project,
-                      selected={"name": project}, card=projects[project], choices=choices, **view)
+                      selected={"name": project}, card=projects[project], choices=choices,
+                      overview=overview(history, project, detail, artifact_path), **view)
     return dashboard

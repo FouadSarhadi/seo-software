@@ -54,6 +54,9 @@ def test_studio_audit(site, tmp_path, monkeypatch):
             raise AssertionError(resp.text[-600:])
 
         first, issues = crawl(5)
+        overview = dom("/seo/dashboard?project=First")
+        assert first in overview.select_one(".dash-grid a[href*='site-audit']")["href"]
+        assert "%" in overview.select_one(".dash-ring").text
         assert c.get(ROOT+"?project=Second&audit="+first).status_code == 404
         assert "Canonical" in issues.main.text
         pages = dom(issues.main.select_one('a[href*="seo.missing-title"]')["href"])

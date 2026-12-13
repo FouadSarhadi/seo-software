@@ -49,6 +49,10 @@ def test_studio_links(tmp_path):
             return response.url.params["source"]
 
         rid=upload("2026-01-01")
+        overview = doc(c.get("/seo/dashboard?project=Site"))
+        card = overview.select_one(".dash-metrics a[href*='backlinks']")
+        assert rid in card["href"]
+        assert rid not in doc(c.get("/seo/dashboard?project=Other")).text
         params=dict(project="Site",source=rid,target="example.test",rivals="rival.test")
         for slug in REPORTS:
             doc(c.get("/seo/"+slug,params=params))
@@ -59,6 +63,9 @@ def test_studio_links(tmp_path):
             return list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
         all_rows=export("All")
         assert len(all_rows)==4
+        assert int(card.b.text)==len({r["Domain"] for r in all_rows})
+        pairs = {(r["From"],r["To"]) for r in all_rows}
+        assert f"{len(pairs)} backlink pairs" in card.text
         assert len({(r["From"],r["To"]) for r in all_rows})==3
         assert {r["Domain"] for r in all_rows}=={"alpha.co.ir","beta.test"}
         assert [r["Anchor"] for r in export("Best")]==["More"]

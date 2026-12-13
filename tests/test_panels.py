@@ -57,6 +57,12 @@ def test_reports_and_jobs(tmp_path):
         common=dict(token=token,project="QA")
         response=c.post("/seo/panels/answers",data=common,files={"file":("a.json",RAW)})
         ai=response.url.params["dataset"]
+        overview=dom(c.get("/seo/dashboard?project=QA"))
+        assert [card.text for card in overview.select(".dash-metrics b")][1::2]==["3","2"]
+        assert ai in overview.select_one(".dash-metrics a[href*='sources-overview']")["href"]
+        assert rid in overview.select_one(".dash-metrics a[href*='organic-rankings']")["href"]
+        for link in overview.select(".dash a[href^='/seo/']"):
+            dom(c.get(link["href"]))
         assert "33.3%" in dom(response).text
         assert c.get(root+"?project=Empty&dataset="+ai).status_code==404
         assert "SEOquake guide" in dom(c.get("/seo/seoquake?project=QA")).text
