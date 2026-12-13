@@ -28,6 +28,12 @@ def test_atlas_product(tmp_path):
         assert History(ws).targets("Persian")[0]["url"] == fields["website"]
         page = BeautifulSoup(client.get("/").text, "html.parser")
         assert [[g.summary.text, [a.text for a in g.select("a")]] for g in page.select("aside nav div")] == groups
+        hints = page.select("aside nav .tool-help")
+        assert len(hints)==len(page.select("aside nav a"))==30
+        for button in hints:
+            tip = page.find(id=button["aria-describedby"])
+            assert tip["role"]=="tooltip" and tip.has_attr("hidden")
+            assert tip.b.text==button.parent.a.text and len(tip.text)-len(tip.b.text)>35
         for link in page.select("aside nav a"):
             response = client.get(link["href"])
             assert response.status_code == 200

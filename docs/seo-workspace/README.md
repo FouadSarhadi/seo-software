@@ -1,4 +1,10 @@
-# SEO workspace · Phase 1
+# SEO Studio documentation
+
+[Beginner guide](SEO-Studio-Guide.docx) · [Guided testing workbook](SEO-Studio-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
+
+The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Review both Word files after regenerating. The generator checks the report names against the menu.
+
+## Phase 1 atlas
 
 [Running manual test log and acceptance checklist](TEST_LOG.md)
 

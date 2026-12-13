@@ -1,6 +1,8 @@
 # SEO Studio · Manual test log
 
-Run this checklist on the finished SR build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–11 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+
+Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
 ## Record each run
 
@@ -64,12 +66,14 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 ## W0 and W1 - Report acceptance
 
 - [ ] **27 - Reference comparison.** Follow [the W0 protocol](W0_W1.md) for Projects, Dashboard, Site Audit, Keyword Overview and Position Tracking. Record the source, viewport, zoom, report state and one screenshot per side. Flag unverifiable controls as blocked.
-- [ ] **28 - Shared report controls.** Use two projects with more than 25 pages and keyword rows each. Filter, sort, select on two pages, follow a detail link, return and reload. Compare selected CSV and Excel identities, then compare All filtered. Reorder and hide columns, reopen a saved view and reset. Switch project and source and check for stale rows.
+- [ ] **28 - Shared report controls.** Use [55 pages](practice-pages.csv) in Dashboard and [55 keywords](practice-keywords.csv) in Keyword Magic Tool. Set property sc-domain:example.test, provider QA, locale fa-IR and January 1, 2026 for both dates where applicable. Use a second project for isolation. Filter, sort, select on two pages, follow a detail link, return and reload. Compare selected CSV and Excel identities, then compare All filtered. Reorder and hide columns, reopen a saved view and reset. Switch project and source and check for stale rows.
 - [ ] **29 - Accessibility.** Repeat with Persian terms, keyboard only and actual 200% zoom. Verify visible focus, chart values, missing days, small-screen table scrolling and return to the same selection.
 
 - [ ] **30 - Dashboard navigation.** Start in Projects with no projects. Click Dashboard and create a project from its empty state. Add a second project. Open /seo/projects without parameters and click Dashboard again. Confirm Dashboard stays active, switch projects, reload and follow Projects then Dashboard. The selected project should survive. Check the Create project action and confirm there is no Home item. Compare with archive screens 40 and 43.
 
 - [ ] **31 - Dashboard overview.** Compare Projects and Dashboard before creating a project. Only Dashboard should show four metric cards and the performance modules. With a project, import [rankings](example-competition.json) for a.test and [answers](example-answers.json). Expect three ranking terms from five sampled queries and two cited domains. Open a term and verify its dated SERP. In a separate example.test project import [links](example-links.csv). Expect two referring domains and three distinct backlink pairs. Compare Site Health with the latest completed audit. Switch projects and confirm that no previous sample appears.
+
+- [ ] **32 - Help beside tools.** Hover over the question mark beside Dashboard. Check that the text explains how to open a report. Use Escape to dismiss, Tab to focus another help button and Enter to pin it. At phone width tap the question mark, then tap outside. Confirm the explanation fits and the active report stays unchanged.
 
 ## Developer verification record
 
@@ -83,4 +87,4 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 | [9](PHASE_9.md) | Dated synthetic ranks, parser cache, fallback rejection, duplicate delivery, offline Edge session and bilingual graph replay | Actual Iran locale, Google layout coverage, retrieval timing and held-out relevance |
 | [W0/W1](W0_W1.md) | 43 cases, eight paired layouts, 287 passes, two skips, 120 Edge loads, two-table selected exports and 100k Dashboard benchmark | 35 paired scenarios, 144 witnesses, real account comparison, keyboard and 200% acceptance |
 
-Append new cases and developer results here as the roadmap continues.
+The guide release passed 288 automated tests with two skips (Hazm and the Chromium-specific check). Edge verified tooltip placement and keyboard dismissal at 1440 and 390 CSS pixels, plus 120 report loads. Manual touch and live-source checks remain open.

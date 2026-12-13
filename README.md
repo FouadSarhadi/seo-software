@@ -2,7 +2,13 @@
 
 ## SEO Studio (SR)
 
-[Current roadmap and implementation status](docs/seo-workspace/roadmap.md)
+**Start here** with the [four-page Word guide](docs/seo-workspace/SEO-Studio-Guide.docx) or the [testing workbook](docs/seo-workspace/SEO-Studio-Testing-Guide.docx). The workbook repeats the guide and adds hands-on checks from page 5.
+
+On Windows, double-click [Start SEO Studio.bat](Start%20SEO%20Studio.bat) and leave its console open. An initial setup needs uv and Python 3.12. Open http://127.0.0.1:8766/ and create a practice project. Hover over, focus or tap the question mark beside any SEO report for a short explanation. Escape dismisses it.
+
+For a first report, import [chart](docs/seo-workspace/example-chart.csv) and [pages](docs/seo-workspace/example-pages.csv) together in Dashboard for `sc-domain:example.test`, January 1–28, 2026. Expect 207 clicks and a gap on January 8. No live account is required.
+
+[Current roadmap](docs/seo-workspace/REMAINING_ROADMAP.md) · [Test log](docs/seo-workspace/TEST_LOG.md) · [Original phase plan](docs/seo-workspace/roadmap.md)
 
 After installing the current checkout, run `seo-studio` and open http://127.0.0.1:8766/.
 From a source checkout with dependencies installed, use `python -m seo_analysis.ui.studio` with `src` on PYTHONPATH.

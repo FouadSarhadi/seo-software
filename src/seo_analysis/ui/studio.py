@@ -14,6 +14,7 @@ from seo_analysis.ui.site_audit import register_audits
 from seo_analysis.ui.links import register_links
 from seo_analysis.ui.discovery import register_discovery
 from seo_analysis.ui.insights import register_insights
+from seo_analysis.ui.guide import TOOL_HELP
 from seo_analysis.ui.dashboard import portfolio, register_dashboard
 
 PORT = 8766
@@ -54,7 +55,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
     def render(view, *, status_code=200, **fields):
         if fields["report"] == "projects":
             fields["portfolio"] = portfolio(history).values()
-        fields.update(seo_nav=SIDEBAR, seo_url=report_url,
+        fields.update(tool_help=TOOL_HELP, seo_nav=SIDEBAR, seo_url=report_url,
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)
 

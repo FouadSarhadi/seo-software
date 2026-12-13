@@ -102,6 +102,13 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
   .snapshot-switch select{margin:0}
 }
 @media print{header,aside,.tools,.report-actions,button,form.switch,.column-menu,form[data-filter],input[type=range]{display:none!important}.layout{display:block!important}main{padding:0}.table{overflow:visible}table{font-size:10px}tr{break-inside:avoid}}
+.tool-row{display:flex;align-items:center;gap:3px}
+.tool-row>a{flex:1;min-width:0}
+.tool-help{display:grid;place-items:center;flex:none;width:24px;height:24px;padding:0;background:transparent;color:#486588;font-size:12px;border:0;border-radius:50%}
+.tool-help::before{content:"";position:absolute;width:15px;height:15px;border:1px solid currentColor;border-radius:50%}
+.tool-help:hover,.tool-help[aria-expanded=true]{background:#e5efff;color:#124ba1}
+.tool-hint{position:fixed;z-index:50;display:block;width:min(292px,calc(100vw - 24px));padding:14px 16px;border-radius:9px;color:white;background:#152b49;box-shadow:0 6px 22px #12274138;font-size:14px;line-height:1.5;overflow:auto;max-height:calc(100vh - 24px)}
+.tool-hint b{display:block;color:#9be6dd;margin-bottom:4px}
 </style></head><body>
 {% macro csrf() %}<input type="hidden" name="token" value="{{ token }}">{% endmacro %}
 <header><a href="{{ seo_url('dashboard',project=project) if project else '/' }}"><span>&#9701;</span> SEO Studio</a>
@@ -121,7 +128,9 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 <span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"/></svg>Apps</span>
 </nav><aside><nav aria-label="SEO">
 {% for section,items in seo_nav %}<div><details open><summary>{{ section }}</summary>
-{% for slug,label in items %}<a href="{{ seo_url(slug,project=project) }}"{% if slug==report %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% for slug,label in items %}<span class="tool-row"><a href="{{ seo_url(slug,project=project) }}"{% if slug==report %} aria-current="page"{% endif %}>{{ label }}</a>
+<button class="tool-help" type="button" aria-label="Help for {{ label }}" aria-describedby="hint-{{ slug }}" aria-expanded="false">?</button>
+<span id="hint-{{ slug }}" class="tool-hint" role="tooltip" hidden><b>{{ label }}</b>{{ tool_help[slug] }}</span></span>{% endfor %}
 </details></div>{% endfor %}</nav></aside>
 <main>
 {% if report=='projects' %}

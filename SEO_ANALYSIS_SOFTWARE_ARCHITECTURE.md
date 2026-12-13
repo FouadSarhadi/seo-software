@@ -1,6 +1,6 @@
 # SEO Analysis Software — Unified Architecture & Implementation Specification
 
-**Status:** Single authoritative specification for the first real application and its long-term tool roadmap  
+Historical implementation specification. For current SEO Studio development see the [revised roadmap](docs/seo-workspace/REMAINING_ROADMAP.md) and [user guide](docs/seo-workspace/SEO-Studio-Guide.docx).
 **Working project name:** SEO Analysis Software  
 **Date:** 2026-11-21  
 **Starting code:** `samatoos-seo-audit.zip`, containing the existing `seo_audit/` Python package and `tests/`; these are functional unreleased tools, not a previously deployed application  

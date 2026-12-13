@@ -256,3 +256,57 @@ if (chart) {
   };
   show();
 }
+
+// Keep the explanation outside the sidebar's scroll clipping on narrow screens.
+{
+  let active, pinned = false, closeTimer;
+  const hint = button => byId(button.getAttribute('aria-describedby'));
+  function dismiss() {
+    clearTimeout(closeTimer);
+    if (!active) return;
+    hint(active).hidden = true;
+    active.setAttribute('aria-expanded', 'false');
+    active = null;
+    pinned = false;
+  }
+  function show(button) {
+    clearTimeout(closeTimer);
+    if (active === button || pinned) return;
+    dismiss();
+    active = button;
+    const box = hint(button);
+    box.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    const r = button.getBoundingClientRect();
+    const right = r.right + 8 + box.offsetWidth <= innerWidth - 12;
+    box.style.left = (right ? r.right + 8 : Math.max(12, innerWidth - box.offsetWidth - 12)) + 'px';
+    const y = right ? r.top - 10 : (r.bottom + 8 + box.offsetHeight < innerHeight ?
+      r.bottom + 8 : r.top - box.offsetHeight - 8);
+    box.style.top = Math.max(12, Math.min(y, innerHeight - box.offsetHeight - 12)) + 'px';
+  }
+  for (const button of document.querySelectorAll('.tool-help')) {
+    const box = hint(button);
+    button.addEventListener('focus', () => show(button));
+    button.addEventListener('blur', () => { if (active === button) dismiss(); });
+    button.addEventListener('click', () => {
+      if (pinned && active === button) return dismiss();
+      dismiss();
+      show(button);
+      pinned = true;
+    });
+    button.addEventListener('mouseenter', () => show(button));
+    box.addEventListener('mouseenter', () => clearTimeout(closeTimer));
+    for (const node of [button,box]) node.addEventListener('mouseleave', () => {
+      if (!pinned && active === button && document.activeElement !== button)
+        closeTimer = setTimeout(dismiss, 200);
+    });
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') dismiss(); });
+  document.addEventListener('pointerdown', e => {
+    if (active && e.target !== active && !hint(active).contains(e.target)) dismiss();
+  });
+  window.addEventListener('resize', dismiss);
+  document.addEventListener('scroll', e => {
+    if (active && e.target !== hint(active)) dismiss();
+  }, true);
+}

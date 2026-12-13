@@ -2,6 +2,10 @@
 
 Assessment baseline **SR 7f54652, 13 December 2026**. [Interactive scorecard](SR_ASSESSMENT.html) · [43-row matrix](SR_SCREEN_MATRIX.csv) · [Original delivery plan](roadmap.md) · [Manual log](TEST_LOG.md)
 
+## User help and testing
+
+The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the question marks beside Studio tools. Each wave should update the relevant descriptions, add a practice check to the [testing workbook](SEO-Studio-Testing-Guide.docx) and keep [the full checklist](TEST_LOG.md) aligned. Verify hover, focus, touch dismissal and small-screen placement after navigation changes.
+
 ## Current review
 
 [W0 and W1 results](W0_W1.md) raise the family-weighted estimate from 45.94 to **46.34/100**. The baseline below is preserved for comparison. W8 now covers data acquisition and model validation.

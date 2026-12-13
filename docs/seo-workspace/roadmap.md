@@ -1,5 +1,7 @@
 # SEO Studio | SR delivery roadmap
 
+For current work use the [revised W0–W8 roadmap](REMAINING_ROADMAP.md). The [user guide](SEO-Studio-Guide.docx) and [testing workbook](SEO-Studio-Testing-Guide.docx) cover the running application.
+
 Reviewed 12 December 2026 against SR `d32517c`. Final planning baseline for implementation. Navigation and discovery decisions below supersede the earlier toolkit proposal. Keep the DS implementation plan as research, DS as the legacy product, and SR as the new product. [Screen atlas](index.html) · [GSC and GA4 design, evidence and code changes](owned-search.md) · [Verification](#verification)
 
 **The next release should let an analyst find a page losing Google clicks, understand the queries involved, check the page, take action and measure what happened.** It must also work with a crawl alone, GSC alone or imported observations. GA4 adds on-site outcomes. Run on a PC or server in the target country using its normal internet connection. No separate collection host or paid supplier required.

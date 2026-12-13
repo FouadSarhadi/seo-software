@@ -6,6 +6,23 @@ module.exports=async function review(browser,p,root){
   // Begin without a project, as on first launch with a multi-project portfolio.
   await p.goto(root+'projects');
   const sidebar=p.locator('aside nav');
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:820});
+    const help=sidebar.getByRole('button',{name:'Help for Dashboard',exact:true});
+    await help.hover();
+    const tip=p.getByRole('tooltip');
+    await tip.waitFor();
+    assert.match(await tip.innerText(),/one project/);
+    const rect=await tip.boundingBox();
+    assert(rect.x>=0 && rect.x+rect.width<=width && rect.y>=0 && rect.y+rect.height<=820);
+    await help.click();
+    await p.keyboard.press('Escape');
+    assert.equal(await tip.count(),0);
+    await help.press('Enter');
+    assert.equal(await tip.count(),1);
+    await p.keyboard.press('Escape');
+  }
+  await p.setViewportSize({width:1440,height:820});
   await sidebar.getByRole('link',{name:'Dashboard',exact:true}).click();
   await p.waitForURL(url=>url.pathname==='/seo/dashboard' && url.searchParams.has('project'));
   assert.equal(await sidebar.locator('[aria-current]').innerText(),'Dashboard');
