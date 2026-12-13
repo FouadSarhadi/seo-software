@@ -12,6 +12,7 @@ const url=route.request().url();
 if(url.startsWith(origin))return route.continue();
 external.push(url);return route.abort();
 });
+if(process.argv.includes('--review')) await require('./review.cjs')(browser,p,root);
 await p.goto(root+'search-discovery?project=Demo');
 await p.getByText('Collect from saved Google pages',{exact:false}).click();
 await p.locator('input[name=pages]').setInputFiles('docs/seo-workspace/sample-google.html');

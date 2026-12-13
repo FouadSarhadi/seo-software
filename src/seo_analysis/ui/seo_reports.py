@@ -8,6 +8,7 @@ import json
 from typing import Literal
 from urllib.parse import urlencode
 
+from seo_analysis.ui.report_context import sort_keywords, ReportContext, ordered_columns, selected_rows
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from pydantic import ValidationError
@@ -92,7 +93,7 @@ def publish(history, project, identity, tool, filename, data, parameters, counts
 
 def report_url(report, **params):
     values = {key: value for key, value in params.items() if value not in (None, "")}
-    return "/seo/" + report + ("?" + urlencode(values) if values else "")
+    return "/seo/" + report + ("?" + urlencode(values, doseq=True) if values else "")
 
 
 def read_results(bundle, capture_id, kind, needle, sort, page, evidence_id):
@@ -190,6 +191,22 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):
             catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk")
             rows = catalog["keyword_rows"]
+            args = request.query_params
+            ordering = args.get("ordering","volume")
+            direction = args.get("direction","desc")
+            sort_keywords(rows,ordering,direction)
+            options = {"volume":"Reported volume", "topic":"Topic", "row":"Source row"}
+            columns = ordered_columns(args,options)
+            if args.get("export") and audits_view:
+                if not catalog["catalog"] or args.get("catalog") != catalog["catalog"]:
+                    raise HTTPException(400,"Pin a catalog before exporting.")
+                if args.get("subset") == "selected":
+                    rows = selected_rows(rows,"row",args.getlist("pick"))
+                provenance = catalog["catalog_source"]
+                return table_export("keyword-results",
+                    ["Keyword", *[options[k] for k in columns], "Source run", "Provider", "Locale", "Observed"],
+                    ([r["term"], *[r[k] for k in columns], catalog["catalog"],provenance.get("provider"),
+                      provenance.get("locale"),provenance.get("observed")] for r in rows),args["export"])
             if download:
                 provenance = catalog.get("catalog_source", {})
                 return table_export("keyword-results",
@@ -202,6 +219,14 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             current = min(max(page, 1), pages)
             params = catalog["criteria"] | {"project": project, "catalog": catalog["catalog"], "tab": tab,
                                             "mode": catalog["mode"], "page": current}
+            if audits_view and catalog["catalog"]:
+                origin = catalog["catalog_source"]
+                params.update(ordering=ordering,direction=direction,col=columns)
+                catalog.update(scope=ReportContext(report+"-"+str(tab),project,catalog["catalog"],
+                    target=origin.get("provider"), effective_market=origin.get("locale"),
+                    period=origin.get("observed"),filters=json.dumps(catalog["criteria"],sort_keys=True)),
+                    catalog_params=params, columns=columns, options=options,
+                    ordering=ordering, direction=direction)
             def catalog_href(**changes):
                 return report_url(report, **(params | changes))
             catalog.update(keyword_rows=rows[(current-1)*PAGE_SIZE:current*PAGE_SIZE],

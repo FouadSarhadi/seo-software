@@ -1,0 +1,22 @@
+{% macro toolbar(scope, reset) %}
+<div class="report-strip" data-view-key="{{ scope.key }}">
+<div><b>{{ scope.target or scope.project }}</b>
+<span>{{ scope.effective_market or 'Market unspecified' }} · {{ scope.period or 'Undated' }} · {{ scope.source[:8] }}</span></div>
+<div class="report-actions"><a href="{{ reset }}">Reset filters</a>
+<button type="button" class="quiet" data-pin>Save view</button>
+<a data-restore hidden>Restore view</a><button type="button" class="quiet" data-forget hidden>Forget</button>
+<button type="button" class="quiet" data-print>Print / PDF</button></div>
+<small role="status" data-feedback></small></div>
+{% endmacro %}
+{% macro columns(options,selected) %}
+<details class="column-menu"><summary>Columns</summary>
+{% for k in selected + (options|list|reject('in',selected)|list) %}
+<div><label><input type="checkbox" name="col" value="{{ k }}" {% if k in selected %}checked{% endif %}>{{ options[k] }}</label>
+<button class="quiet" type="button" data-up aria-label="Move {{ options[k] }} up">↑</button></div>
+{% endfor %}
+<button type="button" class="quiet" id="cancel-columns">Cancel</button><button>Apply</button></details>
+{% endmacro %}
+{% macro exports() %}
+<label>Rows<select name="subset"><option value="all">All filtered</option><option value="selected">Selected only</option></select></label>
+<button name="export" value="csv">Export CSV</button><button name="export" value="xlsx" class="quiet">Excel</button>
+{% endmacro %}

@@ -7,6 +7,7 @@ import json
 from threading import Lock
 from urllib.parse import urlencode
 
+from seo_analysis.ui.report_context import ReportContext, ordered_columns, selected_rows
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
@@ -107,7 +108,7 @@ def build_view(project, source, data, args):
     metric = args.get("metric", "clicks")
     order = args.get("order_by", "clicks")
     direction = args.get("direction", "desc")
-    columns = [k for k in LABELS if k in args.getlist("col")] or list(LABELS)
+    columns = ordered_columns(args, LABELS)
     if metric not in LABELS or order not in [*LABELS, "url"] or direction not in ("asc", "desc"):
         raise HTTPException(400, "Unknown measurement or sort.")
     dates = {r["date"]: r for r in daily}
@@ -139,7 +140,18 @@ def build_view(project, source, data, args):
                  order_by=order, direction=direction, col=columns, pick=sorted(selected), page=page)
     def link(**changes):
         return "/seo/dashboard?" + urlencode(state | changes, doseq=True)
-    return dict(meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
+    segments = []
+    for i, (_, value) in enumerate(trend):
+        if value is None:
+            continue
+        if not i or trend[i-1][1] is None:
+            segments.append([])
+        x = 500 if len(trend)==1 else round(1000*i/(len(trend)-1), 2)
+        segments[-1].append((x,round(155-150*value/peak,2)))
+    scope = ReportContext("dashboard", project, source, target=meta.get("property"),
+                          period=f"{left} – {right}", comparison=before[0] if comparison else "",
+                          filters=term)
+    return dict(segments=segments, scope=scope, meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
                 previous=comparison, prior=before[0], trend=trend, peak=peak, missing=len(days)-len(samples),
                 columns=columns, labels=LABELS, rows=rows, shown=shown, picked=selected,
                 carried=selected.difference(r["key"] for r in shown), window_only=window_only,
@@ -214,9 +226,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                 state = view["state"]
                 rows = view["rows"]
                 if args.get("subset") == "selected":
-                    rows = [r for r in rows if r["key"] in view["picked"]]
-                    if not rows:
-                        raise HTTPException(400, "Select at least one page.")
+                    rows = selected_rows(rows, "key", args.getlist("pick"))
                 cols = view["columns"]
                 return table_export("gsc-pages", ["Page", *[LABELS[k] for k in cols],
                                     "Property", "From", "To", "Snapshot"],

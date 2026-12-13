@@ -66,6 +66,42 @@ aside a{padding-left:15px;font-size:13px}
 #pages th{resize:horizontal;overflow:auto;white-space:nowrap}
 #pages td:nth-child(2){min-width:185px;max-width:480px}
 @media(max-width:940px){.layout{display:block}.tools{display:flex;overflow:auto}.tools span{min-width:66px;padding:4px}aside{position:static;max-height:175px}}
+</style><style>
+[hidden]{display:none!important}
+.report-strip,.report-actions,.match-strip,.column-menu>div,.plot-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.report-strip,.plot-head,.column-menu>div{justify-content:space-between}
+.report-strip{padding:10px 0 15px;border-bottom:1px solid #d5deeb;margin-bottom:14px}
+.report-strip span{display:block;color:#546781;font-size:13px}
+.report-strip small:empty{display:none}
+.report-strip small:not(:empty){width:100%;color:#0a655f}
+.report-actions a{font-size:13px;font-weight:600}
+button.quiet{color:#21508b;background:#fff;border:1px solid #bdcbe0}
+button.quiet:hover{background:#edf5ff;color:#113e79}
+.match-strip{gap:0;border-bottom:1px solid #cad7e7;margin:12px 0}
+.match-strip a{padding:9px 14px;text-decoration:none;color:#405470;border-bottom:3px solid transparent}
+.match-strip a[aria-current],.match-strip a:hover{color:#1257bb;border-color:#1769d7;background:#eff6ff}
+.column-menu>div{margin:5px 0;min-width:140px}
+.column-menu [data-up]{padding:2px 9px}
+[data-filter]{padding:12px;background:white;border-radius:8px;align-items:end}
+[data-filter] label{min-width:0}
+[data-filter] input:not([type=checkbox]),[data-filter] select{display:block;margin-top:3px}
+[data-filter] .column-menu{margin:0;padding:8px}
+[data-basket] tr:has(:checked),[data-page-selection] tr:has(:checked){background:#e8f3ff}
+[data-basket] tbody tr:hover,[data-page-selection] tbody tr:hover{background:#f1f7ff}
+[data-basket] td,[data-page-selection] td{font-variant-numeric:tabular-nums}
+[data-basket] .table{margin:10px 0;background:white}
+.plot-head output{color:#134e9e;font-weight:650;font-variant-numeric:tabular-nums}
+[data-series] svg{width:100%;height:160px;overflow:visible;background:repeating-linear-gradient(#dae4f1 0 1px,transparent 1px 40px);cursor:crosshair}
+[data-series] input{width:100%;padding:0;accent-color:#1968cf}
+:focus-visible{outline:3px solid #2183df;outline-offset:3px}
+@media(min-width:1050px){
+  .source-import:not([open]){float:right;padding:8px 12px;margin:6px 0}
+  .source-import+.report-strip{margin:0;padding:4px 10px 8px 0;border:0}
+  .snapshot-switch{clear:both;margin:6px 0}
+  .snapshot-switch label{display:flex;align-items:center;gap:12px}
+  .snapshot-switch select{margin:0}
+}
+@media print{header,aside,.tools,.report-actions,button,form.switch,.column-menu,form[data-filter],input[type=range]{display:none!important}.layout{display:block!important}main{padding:0}.table{overflow:visible}table{font-size:10px}tr{break-inside:avoid}}
 </style></head><body>
 {% macro csrf() %}<input type="hidden" name="token" value="{{ token }}">{% endmacro %}
 <header><a href="{{ seo_url('dashboard',project=project) if project else '/' }}"><span>&#9701;</span> SEO Studio</a>

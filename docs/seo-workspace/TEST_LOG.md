@@ -61,6 +61,12 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 - [ ] **25 - Freshness and outages.** Restart Studio and preview the same files twice, then select Reparse cached files. For distinct files expect zero hits, one hit per file, then zero hits. Record milliseconds separately from live retrieval. Try an unreadable page. Expect rejection without overwriting prior data. For an actual refresh obtain a new authorized capture on a later UTC day and compare the manually counted changed slots against Sensor using the earlier baseline.
 - [ ] **26 - Discovery quality.** Copy [sample labels](sample-labels.csv) and label actual branches from held-out Persian and English seeds. Include commercial, informational, ambiguous and unrelated paths. Run the benchmark in [Phase 9](PHASE_9.md) with the CSV path. Record one versus three levels, missed relevant terms, off-topic expansions, extra useful terms per lookup and precision among the first 20. Keep guided review if precision drops or useful coverage does not increase. Return the sanitized results table and any reproducible mismatches.
 
+## W0 and W1 - Report acceptance
+
+- [ ] **27 - Reference comparison.** Follow [the W0 protocol](W0_W1.md) for Projects, Dashboard, Site Audit, Keyword Overview and Position Tracking. Record the source, viewport, zoom, report state and one screenshot per side. Flag unverifiable controls as blocked.
+- [ ] **28 - Shared report controls.** Use two projects with more than 25 pages and keyword rows each. Filter, sort, select on two pages, follow a detail link, return and reload. Compare selected CSV and Excel identities, then compare All filtered. Reorder and hide columns, reopen a saved view and reset. Switch project and source and check for stale rows.
+- [ ] **29 - Accessibility.** Repeat with Persian terms, keyboard only and actual 200% zoom. Verify visible focus, chart values, missing days, small-screen table scrolling and return to the same selection.
+
 ## Developer verification record
 
 | Phase | Checks completed | Still to verify |
@@ -71,5 +77,6 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 | [7](PHASE_7.md) | English and Persian fixtures, clustering threshold, answer cycles, project isolation, revision recovery and conflicts, three local crawls, Edge at 1440 and 390 pixels | Saved WordPress inventory and a real reference crawl |
 | [8](PHASE_8.md) | Answer and panel arithmetic, nine CSV comparisons, restart and archived input, offline Edge at four widths | Actual 200% keyboard journey, usability, scale and live validation |
 | [9](PHASE_9.md) | Dated synthetic ranks, parser cache, fallback rejection, duplicate delivery, offline Edge session and bilingual graph replay | Actual Iran locale, Google layout coverage, retrieval timing and held-out relevance |
+| [W0/W1](W0_W1.md) | 43 cases, eight paired layouts, 287 passes, two skips, 120 Edge loads, two-table selected exports and 100k Dashboard benchmark | 35 paired scenarios, 144 witnesses, real account comparison, keyboard and 200% acceptance |
 
 Append new cases and developer results here as the roadmap continues.

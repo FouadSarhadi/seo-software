@@ -9,7 +9,13 @@
 <label>Locale<input name="locale" placeholder="IR"></label><label>Observed<input type="date" name="observed"></label><button>Import</button></form></details>
 {% else %}<p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>{% endif %}
 {% if catalogs %}
-<form class="seo-scope" action="{{ seo_url(report) }}" method="get">
+{% if studio_script and scope %}
+{% import "report_controls.html" as controls %}
+{{ controls.toolbar(scope,seo_url(report,project=project,catalog=catalog,tab=report_tab)) }}
+{% if not bulk %}
+<nav class="match-strip" aria-label="Match type">{% for value in modes %}<a href="{{ catalog_href(mode=value,page=1,topic='') }}" {% if value==mode %}aria-current="page"{% endif %}>{{ value|capitalize }}</a>{% endfor %}</nav>
+{% endif %}{% endif %}
+<form data-filter class="seo-scope" action="{{ seo_url(report) }}" method="get">
 <input type="hidden" name="project" value="{{ project }}">
 {% if bulk %}<input type="hidden" name="tab" value="bulk">{% endif %}
 <label>Keyword source <select name="catalog" class="seo-picker">{% for option in catalogs %}<option value="{{ option.id }}"{% if catalog==option.id %} selected{% endif %}>{{ option.label }} · {{ option.date or 'Undated' }} · {{ option.id[:8] }}</option>{% endfor %}</select></label>
@@ -23,6 +29,11 @@
 {% endif %}
 <label>Minimum volume <input name="min_volume" type="number" min="0" step="any" value="{{ criteria.min_volume }}"></label>
 <label>Maximum volume <input name="max_volume" type="number" min="0" step="any" value="{{ criteria.max_volume }}"></label>
+{% if studio_script and scope %}
+<label>Sort<select name="ordering">{% for k,v in [('term','Keyword')]+(options.items()|list) %}<option value="{{ k }}" {% if ordering==k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+<label>Order<select name="direction"><option value="desc">Descending</option><option value="asc" {% if direction=='asc' %}selected{% endif %}>Ascending</option></select></label>
+{{ controls.columns(options,columns) }}
+{% endif %}
 <button class="secondary">Apply</button></form>
 <p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.provider or 'Imported keyword catalog' }}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
 {% if bulk_missing %}<p>Absent from the filtered source:
@@ -35,21 +46,26 @@
 {% endif %}
 {% if keyword_rows %}
 <form method="post" action="/seo/keywords/save-catalog" data-basket="{{ project|e }}:{{ catalog }}">
-{% if studio_script and keyword_lists %}<label><input type="checkbox" data-bulk="row"> Select page</label> <span id="basket-size"></span> <button type="button" id="clear-basket">Clear selection</button>{% endif %}
+{% if studio_script %}<label><input type="checkbox" data-bulk="row"> Select page</label> <span id="basket-size"></span> <button type="button" id="clear-basket">Clear selection</button>{% endif %}
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}">
-<div class="table"><table><thead><tr>{% if keyword_lists %}<th>Select</th>{% endif %}<th>Keyword</th>{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th><th>Evidence</th></tr></thead><tbody>
-{% for row in keyword_rows %}<tr>{% if keyword_lists %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
-<td><bdi>{{ row.term }}</bdi></td>{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
-<td>{{ row.volume if row.volume is not none else '—' }}</td><td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term) }}">SERP history</a> &middot; Row {{ row.row }} &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
+<div class="table"><table><thead><tr>{% if keyword_lists or studio_script %}<th>Select</th>{% endif %}<th>Keyword</th>{% if studio_script %}{% for k in columns %}<th>{{ options[k] }}</th>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th>{% endif %}<th>Evidence</th></tr></thead><tbody>
+{% for row in keyword_rows %}<tr>{% if keyword_lists or studio_script %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
+<td><bdi>{{ row.term }}</bdi></td>{% if studio_script %}{% for k in columns %}<td><bdi>{{ row[k] if row[k] is not none and row[k]!='' else '—' }}</bdi></td>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
+<td>{{ row.volume if row.volume is not none else '—' }}</td>{% endif %}<td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term) }}">SERP history</a> &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% if keyword_lists %}<div class="seo-scope"><label>Keyword list <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label><button>Save selected rows</button></div>
 {% else %}<p><a href="{{ seo_url('saved-keywords', project=project) }}">Create a saved list</a> to collect keywords.</p>{% endif %}
 </form>
+{% if studio_script %}
+<form class="controls" data-catalog-export>
+{% for k,v in catalog_params.items() if v is not none %}{% for x in (v if k=='col' else [v]) %}<input type="hidden" name="{{ k }}" value="{{ x }}">{% endfor %}{% endfor %}
+{{ controls.exports() }}<small role="status"></small></form>
+{% endif %}
 <nav class="links" aria-label="Keyword result pages">
 {% if catalog_page>1 %}<a href="{{ catalog_href(page=catalog_page-1) }}">Previous</a>{% endif %}
 <span>Page {{ catalog_page }} of {{ catalog_pages }}</span>
 {% if catalog_page<catalog_pages %}<a href="{{ catalog_href(page=catalog_page+1) }}">Next</a>{% endif %}
-<a href="{{ catalog_href(download=1) }}">Export filtered CSV</a></nav>
+{% if not studio_script %}<a href="{{ catalog_href(download=1) }}">Export filtered CSV</a>{% endif %}</nav>
 {% else %}{% if bulk and not criteria.terms %}<p>Enter keywords to look up in the selected export.</p>{% else %}<p>No matching keywords in this export.</p>{% endif %}{% endif %}
 {% else %}<p>No keyword exports are saved for this project. Choose the Keywords source type when importing.</p>{% endif %}
 {% endif %}

@@ -1,0 +1,124 @@
+# SR remaining roadmap · SEO toolkit
+
+Assessment baseline **SR 7f54652, 13 December 2026**. [Interactive scorecard](SR_ASSESSMENT.html) · [43-row matrix](SR_SCREEN_MATRIX.csv) · [Original delivery plan](roadmap.md) · [Manual log](TEST_LOG.md)
+
+## Current review
+
+[W0 and W1 results](W0_W1.md) raise the family-weighted estimate from 45.94 to **46.34/100**. The baseline below is preserved for comparison. W8 now covers data acquisition and model validation.
+
+## Baseline decision
+
+**46/100 estimated parity with the captured SEO toolkit.** Keep SR as the product. Preserve Projects and Dashboard as the entry points and keep reports on their existing pages. Put the next development effort into one complete path from a real traffic decline to a saved and tracked keyword. Use that work to establish the common report behavior before expanding the remaining pages. Keep the existing engines, history and tests. The nine delivery phases made the surface reachable and established repeatable local workflows. They did not close every interaction or supply a competitor index.
+
+### What was measured
+
+- All 43 private HTML files matched the atlas SHA-256 values. The Best backlinks URL matched six preset constraints. The 25 captured families contain 907 per-state control labels. 144 need further evidence, leaving 763 classified labels. Classification does not demonstrate a working action. [Open list](UNRESOLVED.md).
+- The default sidebar test checks group names, order, active destination and project selection. 29 reference entries plus Search Discovery, no Home. Three sidebar arrangements exist in the archive. Only the default was used to score navigation. No points for placeholder toolkits, extra local functionality or a reachable URL alone.
+- Fresh full suite on SR yielded 286 passes, two skips (Hazm and the Chromium-specific QA check) and one Starlette test client deprecation warning. The separate Edge rehearsal exercised reviewed file intake, Sensor and AI imports, then loaded 30 destinations at 1440, 1280, 390 and 640 CSS pixels. All 120 checks passed for heading, initial focus, width, status and legacy main links. No outside request. These are route checks, not 43 fully populated browser comparisons.
+- Reviewed the atlas jobs, zones, columns, controls and proposed acceptance checks against SR report templates, implementation and fixture tests. No live Semrush account session, visual pixel diff, new Iranian collection, real GSC/GA4 reconciliation or human usability study was performed. Captured landings, demo, trial and locked states limit inference. The atlas itself contains proposed workflows. A proposed check is not proof of Semrush behavior.
+- All 28 contract families are assessed in the scorecard. 13 have a working core, 13 have partial or inconsistent support, two lack equivalence evidence. These judgments apply across the product. The control inventory groups every label by contract for follow-up. No claim that 907 controls were clicked. The nine transitions in three journeys have relevant local paths. Full, matched real-source browser acceptance remains open for all three.
+
+### Scoring
+
+Each screen receives four analyst ratings from 0 to 4. Absent = 0, indirect fragment = 1, useful subset = 2, most of the core path = 3, demonstrated equivalence = 4. A 3 for data can mean the local user owns the inputs and the main workflow is reproducible. It does not certify external accuracy.
+
+| Dimension | Weight | Family mean /100 | Main reason |
+|---|---:|---:|---|
+| Layout and hierarchy | 25% | 41.6 | Forms and tables often replace the chart, segment and drill-down structure |
+| Central task | 30% | 57.3 | Lists, audit, ranking evidence and reviews work within defined inputs |
+| Controls and transitions | 20% | 44.1 | Selection, saved state, exports, filters and deep links vary by report |
+| Comparable data | 25% | 38.1 | Local and first-party sources are usable, broad market metrics are scarce |
+
+Calculate each screen as the weighted sum of ratings divided by four. Average the screens in each family, then the 25 family means. Result 45.94. Giving each state equal weight yields 44.27. Weighting data at 40% and the other dimensions equally yields 43.84. Weighting central task at 50%, controls 20%, layout and data 15% each yields 49.43. This is sensitivity to priorities, not a statistical confidence interval. There is no defensible percentage for live Semrush globally or for the other toolkits. Visual accuracy requires a separate study.
+
+### Additional destinations outside the 43-state score
+
+| Destination | Current evidence | Required follow-up |
+|---|---|---|
+| Organic Traffic Insights | Google connection and source selection, GSC/GA4 page evidence, date comparison and inspection | W2. Reconcile actual property and stream, timezone, channel, anonymized rows and finalized days. Do not assign GA4 sessions to individual keywords. |
+| Organic Rankings 2.0 | Topic coverage over the selected corpus | W4. Obtain a matched example and action outcomes before treating it as a distinct product generation. |
+| Link Building | Prospect decisions and manual history | W5. Validate stage transitions and acquisition evidence. Require explicit permission before outbound mail. |
+| SEOquake | External guide and local alternatives | W7. Decide whether an extension handoff is needed after a witnessed workflow. No installed extension assumed. |
+| Search Discovery | Local extension. Guided graph, review, saved Google intake, manual entries and replay | W3. Validate real parser accuracy and topic drift. Excluded from the reference denominator. |
+
+## Ordered work and exit criteria
+
+Priority follows user value, reuse across reports, evidence risk and dependencies. W0 and W1 can overlap. W2 and W3 form the first usable end-to-end milestone. Each wave retains the prior release checks. Do not wait for third-party data to deliver the controls that work on imports.
+
+### P0 · W0 — Establish a trustworthy acceptance baseline
+
+1. Keep the [manual log](TEST_LOG.md) as the execution record. Start cases 10–12 and 22–26 as real sources become available. Add a sanitized fixture per distinct failure and a stable source ID. Separate denied, stale, partial, missing, empty and outside-depth results.
+2. Build a repeatable comparison harness for each state. Capture reference and populated Studio at the same viewport, zoom, market, period and approximate row density. Compare zone ordering, visible KPIs, chart interactions, number of visible rows, tabs and primary actions. Start with 43, 40, 42, 22 and 41. Record default, empty, loaded and failed states independently.
+3. For each unresolved label, record before, click, resulting state and Back. Deduplicate identical behaviors while retaining each screen occurrence. First resolve decisions affecting queries, denominators, transfers and data mutation. Defer banners and access promotions. Keep gated cases unknown until demonstrated.
+
+**Exit** Every reference state has a test owner, fixture or explicit evidence blocker, and a tracked discrepancy. Each new claim links to a reproducible run. No score increases for specifications alone.
+
+### P0 · W1 — Shared report controls, applied to Dashboard first
+
+Reuse Studio routing, Dashboard tables, the keyword basket and scheduled snapshot exports. Create a typed report context for project, target scope, requested and effective market, language, device, period, capture, previous period and filters. Keep measurement inputs distinct from personal presentation settings. Use it for shareable URLs, Back, reset, compatible transfers and stale-state warnings. Reuse an accessible report header, tabs, metric cards, time comparison chart, filter chips and table controls. Build saved columns, sort ties, select page versus all filtered, row drill-down and export from the same query. Keep CSV/XLSX and add PDF only where the reference warrants it.
+
+**Exit** On Dashboard and one keyword view, change filters, select across pages, drill down, return, reload and export. Identical source, totals and selected IDs are required. Switching projects cannot expose the previous selection. Test RTL, actual 200% zoom, keyboard recovery, 390/1280/1440 widths and the existing 100k-fact performance budget. Document cold start separately.
+
+### P0 · W2 — Owned-site control center (43, 40, 42 and Traffic Insights)
+
+Reuse Google clients, daily property baselines, page/query evidence, campaign status, crawler and review history. Lead with the change in clicks and affected pages. Give each card its own source, freshness, setup action and scoped destination. Preserve property totals separately from visible page/query sums. Complete portfolio sorting, trend cards, audit project columns and crawl change summaries. Surface unavailable competitor measures honestly. Build a project-to-property mapping check before new connectors.
+
+**Exit** With two projects and one authorized property, reproduce a decline for matching dates and filters. Open a losing URL, inspect available terms, save one and export. Switch properties and return without leakage. For audit, open an affected URL, save a disposition, fix an issue and rerun. A smaller crawl cannot resolve an omitted page. Record expected and actual totals and explain every difference.
+
+### P0 · W3 — Keyword and tracking loop (17–23, 26, 41)
+
+Use imported catalog rows, GSC queries, local observations and reviewed related searches. Make source and date explicit per metric. Separate bulk reconciliation from discovery. Add visible match modes, question filters, language and market selectors, expandable groups, matched/missing rows, comparable demand fields and reusable list selection. Complete tracking Landscape, distribution, tags, pages, competing URLs, alerts and dated evidence. Add a collection queue for missing, stale and incomplete terms with analyst-triggered refresh. Preserve previous complete evidence and log the actual fetch or import. A scheduled export is never a new measurement.
+
+**Exit** Follow Keyword Overview → Saved Keywords → campaign → dated SERP in English and Persian. Repeat submission, duplicate normalized spellings, loops and a missing day. Verify exactly one intended membership, correct raw query, device and market, explicit out-of-depth and no fabricated zero. Run held-out relevance checks before automatic expansion. Record precision, extra useful terms per lookup, failed blocks and actual retrieval time. Cases 18–26 provide related fixtures.
+
+### P1 · W4 — Competitive reports (2–8 and Organic Rankings 2.0)
+
+Build on the common observation corpus and scope modes. Prioritize Domain Overview and Organic Rankings, then Top Pages and Compare Domains. Add bucket trends, previous/current position and URL, new/lost cohorts, overlap charts, competitor plots, matched dates, country breakdowns and saved transfers. Store observed rank facts once. Derive scoped daily summaries by market, engine, language, device, depth and query panel. Require common support before reporting changes. Treat paid and PLA data as separate sources.
+
+**Exit** Reproduce the [five-query example](PHASE_5.md) and Domain → Gap → competing page → Back. Add a second date with a changed denominator. Verify host versus subdomain, URL changes, repeated slots, missing crawl and export reconciliation. A local sample must never be labelled total market traffic.
+
+### P1 · W5 — Backlink evidence and review (1, 27–38 and Link Building)
+
+Prioritize All, Best, Referring Domains and Gap before graphs. Reuse canonical URL pairs, suffix grouping, outbound crawl and decisions. Add stable source coverage by target, comparable change cohorts, compound filters, anchor distributions, linked summaries and evidence-linked review queues. Keep domain and URL-pair decisions distinct. Then build a bounded network graph, target bulk input, prospect stages and explainable risk flags. Keep publishing, mail and disavow submission outside automatic actions.
+
+**Exit** Replay [link fixtures](PHASE_6.md) with full, partial and repeated imports. Verify the six Best constraints, one representative per domain, active versus historical edges, inbound versus outbound and independent review states. No inferred loss from a partial file. Graph nodes reconcile to the filtered edge table.
+
+### P1 · W6 — Editorial workflows (9–14, 24–25)
+
+Preserve version history, reversible assignments and reference evidence. Build saved plans and editable pillar trees first. Add topic cards and favorites, competitor term citations, passage highlighting, rich editing, document export and prioritized on-page ideas. Evaluate Persian readability and intent clustering against labelled examples before changing defaults. Keep originality corpus-scoped.
+
+**Exit** Take a topic to a plan, draft and observed URL. Reverse a merge, restore a revision, reproduce a stale-write conflict, verify Persian RTL and trace each recommendation to its dated observation. A draft cannot change a crawl result. Run cases 13–17.
+
+### P2 · W7 — Specialized datasets (15, 16, 39 and SEOquake)
+
+Keep Sensor, Domain Rank and AI mentions as transparent local measures. Add stable panel retention, category and date comparisons, outlier explanations and optional alerts. Add brand aliases, competitor setup and repeatable answer samples. Keep platform, model, date, mention and citation separate. Validate any extension handoff independently.
+
+**Exit** Recompute turnover and tie positions by hand. Change panel membership and verify comparison warnings. Compare brand mentions against a separate citation count with uncited answers retained. Never relabel a sample as a proprietary score.
+
+### W8 - Data acquisition and model validation
+
+Prepare source IDs, permitted scope, observation times, freshness, costs and immutable evidence during W1-W3. Accumulate authorized observations as soon as available. Keep paid providers optional and collection analyst-initiated. W8 expands coverage after the reporting flows work on local inputs.
+
+| Stage | Deliverable | Acceptance evidence |
+|---|---|---|
+| 8.1 | Provider registry and adapters | Capability, permission, cost, quota, replay, outage and fallback tests per source |
+| 8.2 | Iranian keyword history | Preserve original Persian spellings, normalize only for grouping, verify dates and duplicate deliveries |
+| 8.3 | SERP acquisition | Reconcile rank, engine, location, depth and device with dated authorized samples |
+| 8.4 | Competitor term and page discovery | Compare recall on held-out sites and disclose sampled coverage |
+| 8.5 | Demand and volume estimates | Validate by market and season against independent ranges. GSC impressions alone cannot establish total searches |
+| 8.6 | Difficulty model | Validate difficulty bands on later ranking outcomes and held-out domains |
+| 8.7 | Organic traffic estimates | Evaluate demand and CTR assumptions against consenting properties with matched windows |
+| 8.8 | Link graph | Verify direction, deduplication, sampling and missing versus lost edges |
+| 8.9 | Domain strength and link quality | Publish local definitions, evidence and error review. Separate risk flags from penalties |
+| 8.10 | AI visibility | Repeat labelled prompt sets by model, language and date. Count mentions independently of citations |
+| 8.11 | Calibration | Separate training, validation and future test periods. Reconcile GSC clicks and GA4 sessions independently |
+| 8.12 | Reliability reporting | Publish version, sample size, bias by segment, error against baseline, interval coverage and abstention rules |
+
+**Exit** Every estimate is labelled, versioned and reproducible from preserved inputs. Compare against a simple baseline on unseen samples. Suppress unsupported estimates. Keep observed values accessible when a model is disabled.
+
+## Boundaries and ongoing release discipline
+
+- **Can build locally** Navigation, layouts, tabs, linked charts, table controls, exports, saved views, crawl evidence, list management, manual acquisition, editorial workflows and correctly scoped sample analytics.
+- **Needs account or host evidence** GSC, GA4, URL inspection, permitted Iranian observations, local Google markup drift, reference crawls and real deployment behavior. No extra VPS architecture assumed.
+- **Needs a sustained dataset or a new estimate** Broad competitor keyword history, nationwide positions, search-volume series, paid coverage, comprehensive backlinks, traffic forecasts, authority and toxicity. Define coverage, model validation and error limits before providing estimates. Do not assume a paid provider is necessary or that a free one is equivalent.
+- **Release check after every wave** Rerun tests, archive verification, Edge rehearsal and the changed journeys. Compare screen scores with the same weights and keep a dated record of evidence and regressions. Do not blend navigation coverage into functionality. Keep the [previous optional extensions](roadmap.md#optional-extensions-after-phase-9) separate unless a wave explicitly requires them.

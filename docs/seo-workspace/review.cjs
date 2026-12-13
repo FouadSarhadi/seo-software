@@ -1,0 +1,89 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const {pathToFileURL,fileURLToPath}=require('node:url');
+module.exports=async function review(browser,p,root){
+  const folder='.pytest_cache/sr-review';
+  fs.mkdirSync(folder,{recursive:true});
+  const archive=process.argv.indexOf('--archive');
+  const screens=JSON.parse(fs.readFileSync('docs/seo-workspace/inventory.js','utf8').split(/=(.*)/s)[1].trim().replace(/;$/,'')).screens;
+  const routes={43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
+  const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
+  if(archive>0){
+    const base=fs.realpathSync(process.argv[archive+1]);
+    await ref.route('**/*',route=>{
+      try{
+        const file=fs.realpathSync(fileURLToPath(route.request().url()));
+        if(file.startsWith(base+path.sep))return route.continue();
+      }catch{}
+      return route.abort();
+    });
+  }
+  for(const [id,slug] of Object.entries(routes)){
+    const mode=id==='18'?'broad':id==='19'?'exact':'';
+    await p.goto(root+slug+'?project=Demo'+(mode?'&seed=car&mode='+mode:''));
+    if(mode){
+      assert.equal(await p.locator('.match-strip [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
+      assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
+    }
+    const page=await ref.newPage();
+    if(archive>0){
+      const capture=path.resolve(process.argv[archive+1],screens[id-1].capture);
+      assert.equal(require('crypto').createHash('sha256').update(fs.readFileSync(capture)).digest('hex'),screens[id-1].sha256);
+      await page.goto(pathToFileURL(capture).href,{waitUntil:'domcontentloaded'});
+    }
+    for(const width of [1440,390]){
+      for(const [name,tab] of archive>0?[['studio',p],['reference',page]]:[['studio',p]]){
+        await tab.setViewportSize({width,height:900});
+        await tab.screenshot({path:folder+'/'+id+'-'+width+'-'+name+'.png'});
+      }
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,slug);
+    }
+    await page.close();
+  }
+  await ref.close();
+  await p.setViewportSize({width:1280,height:840});
+  for(const slug of ['dashboard','keyword-magic-tool']){
+    const dashboard=slug==='dashboard';
+    await p.goto(root+slug+'?project=Demo');
+    if(dashboard){
+      await p.locator('#day-index').press('Home');
+      assert.match(await p.locator('.plot-head output').innerText(),/2026-01-01/);
+      await p.locator('#day-index').press('ArrowRight');
+      assert.match(await p.locator('.plot-head output').innerText(),/2026-01-02/);
+    }
+    const filter=p.locator('[data-filter]');
+    await filter.locator(dashboard?'input[name=q]':'input[name=include]').fill(dashboard?'guide':'car');
+    await filter.locator('.column-menu summary').click();
+    await filter.locator('[data-up]').nth(1).click();
+    await filter.locator('.column-menu input').last().uncheck();
+    await filter.locator('.column-menu button:not([type])').click();
+    await p.waitForURL(/col=/);
+    await p.locator('[data-pin]').click();
+    const before=p.url();
+    await p.getByText('Reset filters',{exact:true}).click();
+    await p.locator('[data-restore]').click();
+    assert.equal(p.url(),before);
+    const check=p.locator('tbody input[type=checkbox]');
+    await check.first().check();
+    await p.getByText('Next',{exact:true}).click();
+    await p.waitForURL(/page=2/);
+    await check.first().check();
+    await p.locator(dashboard?'#pages tbody summary':'tbody a').first().click();
+    if(!dashboard)await p.goBack();
+    await p.reload();
+    assert.match(await p.locator(dashboard?'#selected-count':'#basket-size').innerText(),/^2 selected/);
+    const form=p.locator(dashboard?'[data-page-selection]':'[data-catalog-export]');
+    await form.locator('select[name=subset]').selectOption('selected');
+    for(const format of ['csv','xlsx']){
+      const [download]=await Promise.all([p.waitForEvent('download'),form.locator('[value='+format+'][name=export]').click()]);
+      await download.saveAs(folder+'/'+slug+'.'+format);
+    }
+    await form.locator('select[name=subset]').selectOption('all');
+    const [full]=await Promise.all([p.waitForEvent('download'),form.locator('[name=export][value=csv]').click()]);
+    await full.saveAs(folder+'/'+slug+'-all.csv');
+    await p.goto(root+slug+'?project=Other');
+    assert.equal(await p.locator('[data-restore]').count(),0);
+    console.log(slug,'selection, drill, reload, preset and both downloads OK');
+  }
+};

@@ -1,10 +1,11 @@
 {% macro pinned(state,exclude) %}{% for k,v in state.items() if k not in exclude %}{% for x in (v if k in ['col','pick'] else [v]) %}<input type="hidden" name="{{ k }}" value="{{ x }}">{% endfor %}{% endfor %}{% endmacro %}
 {% macro number(v) -%}{{ '—' if v is none else ('{:,.2f}'.format(v).rstrip('0').rstrip('.') if v is float else '{:,}'.format(v)) }}{%- endmacro %}
+{% import "report_controls.html" as controls %}
 <p class="crumbs">SEO / Dashboard</p>
 <div class="page-head"><h1>SEO Dashboard · <bdi>{{ project }}</bdi></h1>
 <a class="button" href="{{ seo_url('organic-traffic-insights',project=project,source=source if source else '') }}">Google sources &amp; insights</a></div>
 {% if import_error %}<p role="alert">{{ import_error }} <a href="{{ seo_url('dashboard',project=project) }}">Return to saved measurements</a></p>{% endif %}
-<details {% if not choices %}open{% endif %}><summary>Import Google Search Console data</summary>
+<details {% if choices %}class="source-import"{% endif %} {% if not choices %}open{% endif %}><summary>Import Google Search Console data</summary>
 <p>Choose one or both CSV files from the same Web search report. Use UTF-8 with English headers, ISO dates and complete URLs.</p>
 <p>Daily totals use Date, Clicks, Impressions, Position. Page rows use Page or Top pages, Clicks, Impressions, Position and optionally Date. CTR is calculated here.</p>
 <form action="/seo/dashboard/import" method="post" enctype="multipart/form-data" class="controls">{{ csrf() }}
@@ -14,7 +15,8 @@
 <label>CSV files<input type="file" name="file" multiple accept=".csv" required></label><button>Import snapshot</button></form>
 </details>
 {% if source %}
-<form class="controls" action="/seo/dashboard"><input type="hidden" name="project" value="{{ project }}">
+{{ controls.toolbar(scope,seo_url(report,project=project,source=source)) }}
+<form class="controls snapshot-switch" action="/seo/dashboard"><input type="hidden" name="project" value="{{ project }}">
 <label>Saved snapshot<select name="source">{% for key,item in choices.items() %}<option value="{{ key }}" {% if key==source %}selected{% endif %}>{{ item.label }} · {{ item.status }}</option>{% endfor %}</select></label><button>Open</button></form>
 <section>
 <h2>Google Search Console</h2>
@@ -31,8 +33,16 @@
 {% if previous and previous[k] is not none and metrics[k] is not none %}<small>{{ '%+.2f'|format(metrics[k]-previous[k]) }}{{ ' pp' if k=='ctr' else '' }} vs previous</small>{% endif %}</a>
 {% endfor %}</div>
 {% if missing %}<p role="alert">{{ missing }} missing day(s). Totals cover observed days only.</p>{% elif previous %}<small>Compared with the equal-length period beginning {{ prior }}. Lower position is better.</small>{% endif %}
-<h3 id="trend">{{ labels[state.metric] }} by day</h3>
-<div class="trend" aria-label="Daily trend">{% for day,v in trend %}<span title="{{ day }} · {{ number(v) }}" class="{{ 'gap' if v is none }}" style="height:{{ 100 if v is none else [1,v*100/peak]|max }}%"></span>{% endfor %}</div>
+<div data-series='{{ trend|tojson }}'>
+<div class="plot-head"><h3 id="trend">{{ labels[state.metric] }} by day</h3><output for="day-index"></output></div>
+<svg viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Daily trend">
+{% for day,v in trend %}{% if v is none %}<rect class="gap" x="{{ loop.index0*1000/loop.length }}" y="0" height="160" width="{{ 1000/loop.length }}" fill="#e1e7ef"><title>{{ day }} · Missing</title></rect>{% endif %}{% endfor %}
+{% for points in segments %}
+<polyline points="{% for x,y in points %}{{ x }},{{ y }} {% endfor %}" fill="none" stroke="#1968cf" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+{% if points|length < 40 %}{% for x,y in points %}<circle cx="{{ x }}" cy="{{ y }}" r="4" fill="#1968cf"/>{% endfor %}{% endif %}
+{% endfor %}
+<line y1="0" y2="160" stroke="#5794cc" stroke-dasharray="4 4"/></svg>
+<input type="range" id="day-index" aria-label="Inspect daily value" min="0" max="{{ trend|length-1 }}" value="{{ trend|length-1 }}"></div>
 <div class="page-head"><small>{{ state.start }}</small><small>{{ state.end }}</small></div>
 <details><summary>View daily values and calculation</summary><p>CTR uses clicks divided by impressions. Position is weighted by impressions. A dash means unavailable.</p>
 {% for day,v in trend %}<div>{{ day }} · {{ number(v) }}</div>{% endfor %}</details>
@@ -41,14 +51,14 @@
 {% if window_only %}<p>Page rows cover the full period only. Restore the full dates to view them.</p>
 {% elif has_pages %}
 <section id="pages"><h2>Pages</h2>
-<form class="controls" action="#pages">{{ pinned(state,['q','order_by','direction','col','page','pick']) }}
+<form class="controls" action="#pages" data-filter>{{ pinned(state,['q','order_by','direction','col','page','pick']) }}
 <label>Filter URL<input name="q" value="{{ state.q }}" placeholder="Contains…"></label>
 <label>Sort<select name="order_by">{% for k,label in [('url','Page')] + (labels.items()|list) %}<option value="{{ k }}" {% if k==state.order_by %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <label>Order<select name="direction"><option value="desc">Descending</option><option value="asc" {% if state.direction=='asc' %}selected{% endif %}>Ascending</option></select></label>
-<details><summary>Columns</summary>{% for k,label in labels.items() %}<label><input type="checkbox" name="col" value="{{ k }}" {% if k in columns %}checked{% endif %}>{{ label }}</label>{% endfor %}<button type="button" id="cancel-columns">Cancel</button></details>
+{{ controls.columns(labels,columns) }}
 <button>Apply</button></form>
 <p>{{ rows|length }} matching pages · Page {{ state.page }} · Select pages across results using Next or Previous. Applying filters resets selection.</p>
-<form action="#pages">{{ pinned(state,['pick','page']) }}
+<form action="#pages" data-page-selection>{{ pinned(state,['pick','page']) }}
 {% for key in carried %}<input type="hidden" name="pick" value="{{ key }}">{% endfor %}
 <div class="table"><table><thead><tr><th><input type="checkbox" id="all-page" aria-label="Select this page"></th><th>Page / evidence</th>{% for k in columns %}<th>{{ labels[k] }}</th>{% endfor %}</tr></thead><tbody>
 {% for r in shown %}<tr><td><input type="checkbox" name="pick" value="{{ r.key }}" aria-label="Select {{ r.url }}" {% if r.key in picked %}checked{% endif %}></td>
@@ -56,8 +66,7 @@
 {% for k in columns %}<td>{{ number(r[k]) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 <div class="controls">{% if state.page>1 %}<button name="page" value="{{ state.page-1 }}">Previous</button>{% endif %}
 {% if state.page*25 < rows|length %}<button name="page" value="{{ state.page+1 }}">Next</button>{% endif %}
-<output id="selected-count" aria-live="polite"></output><label>Rows<select name="subset"><option value="all">All filtered</option><option value="selected">Selected only</option></select></label>
-<button name="export" value="csv">Export CSV</button><button name="export" value="xlsx">Excel</button></div></form></section>
+<output id="selected-count" aria-live="polite"></output>{{ controls.exports() }}</div></form></section>
 {% else %}<p>Page data unavailable. Import a Pages CSV to explore URLs.</p>{% endif %}
 {% else %}<article><h2>Search Console clicks</h2><strong>—</strong> No saved measurements yet.</article>{% endif %}
 <h2>Competitive analysis</h2>

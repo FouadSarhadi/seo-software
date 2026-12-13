@@ -6,6 +6,10 @@ if (all) {
   const checks = Array.from(form.querySelectorAll('input[type=checkbox][name=pick]'));
   const sync = () => {
     const ids = new FormData(form).getAll('pick');
+    const currentURL = new URL(location.href);
+    currentURL.searchParams.delete('pick');
+    ids.forEach(id => currentURL.searchParams.append('pick', id));
+    history.replaceState(history.state,'',currentURL);
     byId('selected-count').textContent = ids.length + ' selected';
     all.checked = checks.length > 0 && checks.every(c => c.checked);
     all.indeterminate = !all.checked && checks.some(c => c.checked);
@@ -20,13 +24,6 @@ if (all) {
   form.addEventListener('change', sync);
   window.addEventListener('pageshow', sync);
   sync();
-  const cancel = byId('cancel-columns');
-  cancel.addEventListener('click', () => {
-    const menu = cancel.closest('details');
-    menu.querySelectorAll('input').forEach(input => input.checked = input.defaultChecked);
-    menu.open = false;
-    menu.querySelector('summary').focus();
-  });
 }
 const current = document.querySelector('aside a[aria-current]');
 if (current) {
@@ -60,14 +57,20 @@ document.querySelectorAll('[data-bulk]').forEach(toggle => {
 
 const basket = document.querySelector('form[data-basket]');
 if (basket && byId('basket-size')) {
-  const key = 'catalog:' + basket.dataset.basket;
+  const key = 'catalog:' + document.querySelector('[data-view-key]').dataset.viewKey;
   const rows = Array.from(basket.querySelectorAll('input[name=row]'));
   const picked = new Set(JSON.parse(sessionStorage.getItem(key) || '[]'));
   const update = () => {
     rows.forEach(box => box.checked ? picked.add(box.value) : picked.delete(box.value));
     sessionStorage.setItem(key, JSON.stringify([...picked]));
     byId('basket-size').textContent = picked.size + ' selected across groups (max 250)';
-    basket.querySelector('button:not([type=button])').disabled = picked.size > 250;
+    const save = basket.querySelector('button:not([type=button])');
+    if (save) save.disabled = picked.size > 250;
+    const toggle = basket.querySelector('[data-bulk]');
+    toggle.checked = rows.every(box => box.checked);
+    toggle.indeterminate = !toggle.checked && rows.some(box => box.checked);
+    document.querySelector('[data-catalog-export] small').textContent =
+      'Selected export uses this filtered view. Clear selections from other groups first.';
   };
   rows.forEach(box => box.checked = picked.has(box.value));
   update();
@@ -77,6 +80,23 @@ if (basket && byId('basket-size')) {
     rows.forEach(box => box.checked = false);
     update();
   };
+  const download = document.querySelector('[data-catalog-export]');
+  download.addEventListener('submit', event => {
+    download.querySelectorAll('[name=pick]').forEach(node => node.remove());
+    if (download.elements.subset.value !== 'selected') return;
+    if (!picked.size || picked.size > 250) {
+      event.preventDefault();
+      download.querySelector('small').textContent = 'Select between 1 and 250 rows.';
+      return;
+    }
+    for (const id of picked) {
+      const field = document.createElement('input');
+      field.type = 'hidden';
+      field.name = 'pick';
+      field.value = id;
+      download.append(field);
+    }
+  });
   basket.addEventListener('formdata', event => {
     event.formData.delete('row');
     picked.forEach(id => event.formData.append('row', id));
@@ -149,4 +169,90 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
   window.addEventListener('beforeunload', event => {
     if (dirty || saving) { event.preventDefault(); event.returnValue = true; }
   });
+}
+
+// View presets store the applied query only. Never persist tokens or draft fields.
+const strip = document.querySelector('[data-view-key]');
+if (strip) {
+  const key = 'seo-view:' + strip.dataset.viewKey;
+  const feedback = strip.querySelector('[data-feedback]');
+  const restore = strip.querySelector('[data-restore]');
+  const forget = strip.querySelector('[data-forget]');
+  const pin = strip.querySelector('[data-pin]');
+  const menu = document.querySelector('.column-menu');
+  if (menu) {
+    const original = [...menu.querySelectorAll('div')];
+    const cancel = byId('cancel-columns');
+    for (const row of original) {
+      row.querySelector('[data-up]').onclick = function () {
+        const previous = row.previousElementSibling;
+        if (previous?.matches('div')) menu.insertBefore(row, previous);
+        this.focus();
+      };
+    }
+    cancel.onclick = () => {
+      for (const row of original) {
+        const input = row.querySelector('input');
+        input.checked = input.defaultChecked;
+        menu.insertBefore(row, cancel);
+      }
+      menu.open = false;
+      menu.querySelector('summary').focus();
+    };
+    menu.closest('form').addEventListener('submit', event => {
+      if (!menu.querySelector('input:checked')) {
+        event.preventDefault();
+        menu.open = true;
+        menu.querySelector('input').focus();
+        feedback.textContent = 'Keep at least one column visible.';
+      }
+    });
+  }
+  strip.querySelector('[data-print]').onclick = () => window.print();
+  function showPreset() {
+    const preset = localStorage.getItem(key);
+    restore.hidden = forget.hidden = !preset;
+    pin.textContent = preset ? 'Update view' : 'Save view';
+    if (preset) restore.href = location.pathname + '?' + preset;
+  }
+  pin.onclick = () => {
+    const url = new URL(location.href);
+    ['pick','export','subset','download'].forEach(k => url.searchParams.delete(k));
+    const filters = document.querySelector('[data-filter]');
+    if (filters?.elements.catalog && !url.searchParams.has('catalog')) {
+      url.searchParams.set('catalog', filters.elements.catalog.defaultValue ||
+        filters.querySelector('option[selected]').value);
+    }
+    localStorage.setItem(key,url.searchParams.toString()+url.hash);
+    showPreset();
+    feedback.textContent = 'Applied filters and columns saved in this browser for this snapshot.';
+  };
+  forget.onclick = () => {
+    localStorage.removeItem(key);
+    showPreset();
+    feedback.textContent = 'Saved view removed.';
+  };
+  showPreset();
+}
+const chart = document.querySelector('[data-series]');
+if (chart) {
+  const values = JSON.parse(chart.dataset.series);
+  const control = chart.querySelector('input');
+  const label = chart.querySelector('output');
+  const marker = chart.querySelector('line');
+  const show = () => {
+    const day = values[control.value];
+    label.textContent = day[0] + '  ·  ' + (day[1] == null ? 'Missing' : day[1].toLocaleString(undefined,{maximumFractionDigits:2}));
+    control.setAttribute('aria-valuetext',label.textContent);
+    const x = values.length === 1 ? 500 : 1000*control.value/(values.length-1);
+    marker.setAttribute('x1',x);
+    marker.setAttribute('x2',x);
+  };
+  control.oninput = show;
+  chart.querySelector('svg').onpointermove = event => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    control.value = Math.round((values.length-1)*(event.clientX-bounds.left)/bounds.width);
+    show();
+  };
+  show();
 }
