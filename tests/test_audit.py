@@ -152,6 +152,18 @@ def test_exact_canonical_target_and_filtered_bigram():
     assert "search visibility" not in corpus.docs[0].vec
 
 
+def test_dns_budget_expires_before_queue_wait(monkeypatch):
+    from seo_analysis.web import transport
+
+    class ExpiredBudget:
+        def remaining(self):
+            raise transport.BudgetExceeded("Time budget reached.")
+
+    monkeypatch.setattr(transport.Thread, "start", lambda self: None)
+    with pytest.raises(transport.BudgetExceeded, match="DNS"):
+        transport.resolve_endpoints("example.test", 80, ExpiredBudget())
+
+
 def test_duration_budget_during_dns(monkeypatch):
     from threading import Event
     from seo_analysis.web import transport

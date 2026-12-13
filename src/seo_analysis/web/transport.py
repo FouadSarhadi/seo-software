@@ -67,7 +67,7 @@ def resolve_endpoints(host, port, budget):
     Thread(target=resolve, name="seo-dns", daemon=True).start()
     try:
         addresses, error = result.get(timeout=budget.remaining())
-    except Empty as exc:
+    except (Empty, BudgetExceeded) as exc:
         raise BudgetExceeded("Time budget reached during DNS resolution.") from exc
     if error:
         raise error
