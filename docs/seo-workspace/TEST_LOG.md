@@ -67,6 +67,8 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 - [ ] **28 - Shared report controls.** Use two projects with more than 25 pages and keyword rows each. Filter, sort, select on two pages, follow a detail link, return and reload. Compare selected CSV and Excel identities, then compare All filtered. Reorder and hide columns, reopen a saved view and reset. Switch project and source and check for stale rows.
 - [ ] **29 - Accessibility.** Repeat with Persian terms, keyboard only and actual 200% zoom. Verify visible focus, chart values, missing days, small-screen table scrolling and return to the same selection.
 
+- [ ] **30 - Dashboard navigation.** Start in Projects with no projects. Click Dashboard and create a project from its empty state. Add a second project. Open /seo/projects without parameters and click Dashboard again. Confirm Dashboard stays active, switch projects, reload and follow Projects then Dashboard. The selected project should survive. Check the Create project action and confirm there is no Home item. Compare with archive screens 40 and 43.
+
 ## Developer verification record
 
 | Phase | Checks completed | Still to verify |

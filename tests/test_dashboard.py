@@ -85,3 +85,32 @@ def test_daily_fixture_and_missing_values(tmp_path):
         assert "Compared with" in c.get(str(res.url)+"&start=2026-01-22").text
         history.set_archived(source, True)
         assert c.get(res.url).status_code == 404
+
+
+def test_dashboard_from_projects_with_zero_one_and_multiple_projects(tmp_path):
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    origin = "http://127.0.0.1:8766"
+    with TestClient(create_studio(ws), base_url=origin, headers={"Origin": origin}) as client:
+        def open_dashboard(path="/seo/projects"):
+            projects = BeautifulSoup(client.get(path).text, "html.parser")
+            link = projects.select_one('aside a[href^="/seo/dashboard"]')
+            response = client.get(link["href"])
+            assert response.status_code == 200 and response.url.path == "/seo/dashboard"
+            doc = BeautifulSoup(response.text, "html.parser")
+            assert doc.select_one("aside [aria-current]").text == "Dashboard"
+            assert "SEO Dashboard" in doc.h1.text
+            return response, doc
+
+        _, empty = open_dashboard()
+        create = empty.select_one('#create-project form')
+        created = client.post(create["action"], data={"name": "First", "token": create.select_one("[name=token]")["value"]})
+        assert created.url.path == "/seo/dashboard" and created.url.params["project"] == "First"
+        assert open_dashboard()[0].url.params["project"] == "First"
+        history.add_project("Second")
+        response, doc = open_dashboard()
+        assert response.url.params["project"] == doc.select_one("#project [selected]").text
+        assert doc.select_one('a[href$="#create-project"]')
+        assert open_dashboard("/seo/projects?project=Second")[0].url.params["project"] == "Second"
+        assert client.get("/seo/dashboard?source=ambiguous").status_code == 404
+        assert client.get("/seo/dashboard?project=unknown").status_code == 404

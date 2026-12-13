@@ -41,6 +41,12 @@ Calculate each screen as the weighted sum of ratings divided by four. Average th
 | SEOquake | External guide and local alternatives | W7. Decide whether an extension handoff is needed after a witnessed workflow. No installed extension assumed. |
 | Search Discovery | Local extension. Guided graph, review, saved Google intake, manual entries and replay | W3. Validate real parser accuracy and topic drift. Excluded from the reference denominator. |
 
+## Reference check before each section change
+
+1. Locate the state in [the atlas](index.html) and read the matching original HTML under the local Semrush archive before editing the section. Confirm the capture hash against inventory.js. Start Dashboard changes with screen 40 (seo/seo dashboard/SEO Dashboard_ samatoos.ir.html) and compare its entry path with Projects, screen 43.
+2. Record visible controls, navigation, project and market context, unavailable states and report order. Separate witnessed behavior from assumptions. Where a capture is missing or its styling is incomplete, record the gap and use available evidence without guessing hidden actions.
+3. Exercise the actual sidebar link from an unscoped workspace as well as a pinned deep link. Check zero, one and multiple projects, missing sources and project switching. Keep Projects and Dashboard distinct. Do not introduce a Home destination.
+
 ## Ordered work and exit criteria
 
 Priority follows user value, reuse across reports, evidence risk and dependencies. W0 and W1 can overlap. W2 and W3 form the first usable end-to-end milestone. Each wave retains the prior release checks. Do not wait for third-party data to deliver the controls that work on imports.

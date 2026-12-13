@@ -196,11 +196,17 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
         args = request.query_params
         projects = portfolio(history)
         if not project:
-            if len(projects) != 1:
-                if args.get("source"):
-                    raise HTTPException(404, "Select the owning project.")
-                return RedirectResponse("/seo/projects", 303)
-            project = next(iter(projects))
+            if args.get("source") and len(projects) != 1:
+                raise HTTPException(404, "Select the owning project.")
+            if not projects:
+                return render("seo_report", report="dashboard", title="SEO Dashboard",
+                              project="", selected=None, choices={})
+            # Use the same default as the Studio project selector. Pin it on reload.
+            project = history.projects()[0]["name"]
+            if not args.get("source"):
+                params = [(k, v) for k, v in args.multi_items() if k != "project"]
+                return RedirectResponse("/seo/dashboard?" + urlencode(
+                    [("project", project), *params]), 303)
         choices = catalog(history, project)
         bound = history.google_connection(project, "gsc")
         source = args.get("source") or next(

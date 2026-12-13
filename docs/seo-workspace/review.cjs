@@ -3,6 +3,21 @@ const path=require('node:path');
 const assert=require('node:assert/strict');
 const {pathToFileURL,fileURLToPath}=require('node:url');
 module.exports=async function review(browser,p,root){
+  // Begin without a project, as on first launch with a multi-project portfolio.
+  await p.goto(root+'projects');
+  const sidebar=p.locator('aside nav');
+  await sidebar.getByRole('link',{name:'Dashboard',exact:true}).click();
+  await p.waitForURL(url=>url.pathname==='/seo/dashboard' && url.searchParams.has('project'));
+  assert.equal(await sidebar.locator('[aria-current]').innerText(),'Dashboard');
+  await p.selectOption('#project','Other');
+  await p.getByRole('button',{name:'Switch',exact:true}).click();
+  await p.waitForURL(url=>url.searchParams.get('project')==='Other');
+  await sidebar.getByRole('link',{name:'Projects',exact:true}).click();
+  await sidebar.getByRole('link',{name:'Dashboard',exact:true}).click();
+  await p.reload();
+  assert.equal(await p.locator('#project').inputValue(),'Other');
+  assert.equal(await sidebar.locator('[aria-current]').innerText(),'Dashboard');
+  console.log('Unscoped Dashboard, switch, return and reload OK');
   const folder='.pytest_cache/sr-review';
   fs.mkdirSync(folder,{recursive:true});
   const archive=process.argv.indexOf('--archive');

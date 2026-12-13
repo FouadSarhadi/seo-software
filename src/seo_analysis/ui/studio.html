@@ -126,12 +126,7 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 <main>
 {% if report=='projects' %}
 <p class="crumbs">SEO / Workspace</p><h1>Projects</h1>
-<section><h2>Create a project</h2>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form class="create" action="/seo/projects" method="post">{{ csrf() }}
-<label>Project name<input name="name" required maxlength="120" value="{{ name }}" dir="auto"></label>
-<label>Website (optional)<input type="url" name="website" maxlength="2048" placeholder="https://example.com" value="{{ website }}"></label>
-<button>Create project</button></form></section>
+{% include "create_project.html" %}
 {% for item in portfolio %}
 <section data-id="{{ item.uid }}"><div class="page-head"><h2><a href="{{ seo_url('dashboard',project=item.project) }}"><bdi>{{ item.project }}</bdi></a></h2>
 <a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a></div>
