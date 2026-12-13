@@ -12,6 +12,25 @@ const url=route.request().url();
 if(url.startsWith(origin))return route.continue();
 external.push(url);return route.abort();
 });
+await p.goto(root+'search-discovery?project=Demo');
+await p.getByText('Collect from saved Google pages',{exact:false}).click();
+await p.locator('input[name=pages]').setInputFiles('docs/seo-workspace/sample-google.html');
+await p.getByRole('button',{name:'Review captures'}).click();
+await p.locator('input[name=ticket]').waitFor({state:'attached'});
+for(const width of [1440,390]){
+  await p.setViewportSize({width,height:820});
+  if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) failures.push(['preview',width]);
+}
+for(const [name,value] of Object.entries({target:'a.test',observed:'2026-01-02T10:00:00+03:30',
+  effective:'IR',location:'Test city',language:'fa',depth:'2'})){
+  await p.locator('input[name='+name+']').fill(value);
+}
+await p.locator('select[name=device]').selectOption('mobile');
+for(const name of ['historical','confirm']) await p.locator('input[name='+name+']').check();
+await p.getByRole('button',{name:'Save reviewed observations'}).click();
+await p.getByText('Reviewed local Google session').waitFor();
+await p.getByRole('link',{name:'Open in Sensor'}).click();
+await p.getByText('Organic result turnover').waitFor();
 await p.goto(root+'sources-overview?project=Demo');
 await p.locator('input[type=file]').setInputFiles('docs/seo-workspace/example-answers.json');
 await p.getByRole('button',{name:'Import',exact:true}).click();

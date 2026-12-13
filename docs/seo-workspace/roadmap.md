@@ -144,6 +144,10 @@ For each stage record fixture, viewport, expected and actual result, source, bui
 
 Track separate denominators for menu destinations, captured states, verified actions, journey transitions, calculated metrics and data availability. Keep unresolved controls visible. A planned page earns navigation credit only. Run snapshot reconciliation and cross-project tests at every stage. Proposed performance budget on a recorded reference laptop with 100,000 facts is p95 under one second for a warm filtered table over 30 runs. Measure a cold start separately. Never scan every historical JSON file on a dashboard request.
 
+## Phase 9 evidence
+
+[Local rehearsal and capture protocol](PHASE_9.md) and [manual cases 22-26](TEST_LOG.md) cover the reviewed Google workflow. The regional release gate remains open until dated analyst samples confirm locale, accuracy, freshness and relevance on the intended host.
+
 ## Optional extensions after Phase 9
 
 These are independent follow-ups. They do not block release or change the order of local collection validation.

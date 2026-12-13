@@ -1,0 +1,15 @@
+seed,parent,child,useful
+car insurance,car insurance,car insurance quote,1
+car insurance,car insurance,vehicle cover,1
+car insurance,car insurance,weather forecast,0
+car insurance,car insurance quote,car insurance,0
+car insurance,car insurance quote,cheap car insurance,1
+car insurance,cheap car insurance,cheap car insurance renewal,1
+car insurance,cheap car insurance,car insurance quote,1
+بیمه خودرو,بیمه خودرو,قیمت بیمه خودرو,1
+بیمه خودرو,بیمه خودرو,قیمت خودرو امروز,0
+بیمه خودرو,قیمت بیمه خودرو,بیمه خودرو,0
+بیمه خودرو,قیمت بیمه خودرو,تمدید بیمه خودرو,1
+بیمه خودرو,قیمت خودرو امروز,خرید خودرو,0
+بیمه خودرو,تمدید بیمه خودرو,تخفیف بیمه خودرو,1
+بیمه خودرو,تمدید بیمه خودرو,قیمت بیمه خودرو,1

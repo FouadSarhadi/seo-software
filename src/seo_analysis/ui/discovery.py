@@ -1,7 +1,11 @@
 """Project-scoped, offline discovery and catalog imports."""
 from collections import defaultdict
 import csv
-from datetime import date
+from datetime import date, datetime, timezone
+from secrets import token_hex
+from time import monotonic
+from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle, payload_digest
+from seo_analysis.research.local_capture import extract, reviewed
 from hashlib import sha256
 import json
 
@@ -15,7 +19,7 @@ from seo_analysis.research.performance import metrics
 from seo_analysis.research.discovery import parse, replay, SURFACES
 from seo_analysis.storage.keyword_store import KeywordStore, market, text
 from seo_analysis.ui.keyword_routes import table_export, DISCOVERY
-from seo_analysis.ui.seo_reports import report_url, publish
+from seo_analysis.ui.seo_reports import report_url, publish, save_bundle
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
 
 REPORT = "search-discovery"
@@ -26,6 +30,87 @@ FILE = "discovery.json"
 def register_discovery(app, history, render, detail, artifact, verify, form):
     store = KeywordStore(history)
     scratch = {}
+
+    # Keep only parsed candidates in memory. Preview tickets are scoped to a project.
+    previews, parsed = {}, {}
+
+    @app.post("/seo/discovery/preview")
+    async def preview(request: Request):
+        async with export_form(request, max_files=10) as f:
+            verify(f.get("token"))
+            project = f.get("project","")
+            if not project or project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            pages, hits = [], 0
+            started = monotonic()
+            for file in f.getlist("pages"):
+                if not isinstance(file, UploadFile) or not file.filename:
+                    continue
+                raw = await file.read()
+                cache_key = (project, sha256(raw).hexdigest())
+                if cache_key in parsed and not f.get("force"):
+                    hits += 1
+                else:
+                    try:
+                        candidate = await run_in_threadpool(extract,raw)
+                    except (ValueError, RecursionError) as exc:
+                        raise HTTPException(400,"Unreadable Google results. Use UTF-8 HTML or manual entry.") from exc
+                    if len(parsed)>=30:
+                        parsed.pop(next(iter(parsed)))
+                    parsed[cache_key] = candidate
+                pages.append(parsed[cache_key])
+            if not pages:
+                pages = [dict(query="",urls=[],related=[],digest="",truncated=False)]
+            ticket = token_hex(16)
+            if len(previews)>=10:
+                previews.pop(next(iter(previews)))
+            previews[ticket] = (project,pages)
+            baselines = {r["id"]:detail(r["id"])["manifest"]["parameters"]
+                         for r in history.list_runs(project,archived=False) if r["tool"]==TOOL}
+            return render("seo_report",baselines=baselines,report=REPORT,title="Search Discovery",project=project,
+                          selected={"name":project},preview=pages,ticket=ticket,hits=hits,
+                          elapsed=round((monotonic()-started)*1000))
+
+    @app.post("/seo/discovery/collect")
+    async def collect(request: Request):
+        fields = await form(request,max_bytes=5000000)
+        project = fields.get("project","")
+        owner, pages = previews.get(fields.get("ticket"),(None,None))
+        if not project or owner!=project or project not in {p["name"] for p in history.projects()}:
+            raise HTTPException(404,"Unknown or expired preview.")
+        try:
+            bundle,data = reviewed(fields,pages,datetime.now(timezone.utc))
+            baseline = fields.get("baseline")
+            if baseline:
+                active = {r["id"]:r["tool"] for r in history.list_runs(project,archived=False)}
+                if active.get(baseline)!=TOOL:
+                    raise HTTPException(404)
+                prev = json.loads(artifact(detail(baseline),FILE).read_text("utf8"))
+                if active.get(prev.get("dataset"))!=BUNDLE_TOOL:
+                    raise HTTPException(404)
+                old = ObservationBundle.model_validate_json(
+                    artifact(detail(prev["dataset"]),BUNDLE_FILE).read_bytes())
+                if (old.target!=bundle.target or prev.get("requested_depth")!=data["requested_depth"]
+                        or any(prev["source"].get(k)!=data["source"][k]
+                               for k in ("engine","market","device","language","location"))
+                        or max(c.observed_at for c in old.captures)>=bundle.captures[0].observed_at):
+                    raise ValueError("Choose an earlier session with matching target, depth and locale.")
+                combined = old.captures + [c.model_copy(update={"id":f"q{n}"})
+                    for n,c in enumerate(bundle.captures,len(old.captures)+1)]
+                run = sha256((baseline+bundle.source_run_id).encode()).hexdigest()
+                bundle = ObservationBundle.model_validate(dict(bundle.model_dump(),captures=combined,
+                    captures_sha256=payload_digest(combined),source_run_id=run))
+                data["baseline"] = baseline
+            dataset = await run_in_threadpool(save_bundle,history,project,bundle)
+            for note,capture in zip(data["review"],bundle.captures[-len(pages):],strict=True):
+                note["capture"] = capture.id
+            data["dataset"] = dataset
+            identity = sha256(json.dumps([TOOL,project,data]).encode()).hexdigest()
+            rid = await run_in_threadpool(publish,history,project,identity,TOOL,FILE,data,
+                                          data["source"],{"rows":len(data["rows"])})
+        except (ValueError,OverflowError) as exc:
+            raise HTTPException(400,str(exc)[:500]) from exc
+        return RedirectResponse(report_url(REPORT,project=project,source=rid),303)
 
     @app.post("/seo/discovery/import")
     async def upload(request: Request):
@@ -91,6 +176,7 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
         if rid:
             data = json.loads(artifact(detail(rid),FILE).read_text("utf8")) if project else scratch[rid]
             source = data["source"]
+            ctx.update(collection=data if "review" in data else None)
             seed = args.get("seed") or data["rows"][0]["parent"]
             lists = [l for l in store.lists(project) if l["market"]==source["market"]] if project else []
             choices = {k:set(args.get(k,[])) if post or revision else set() for k in ("keep","prune","expand")}

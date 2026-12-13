@@ -1,0 +1,51 @@
+{% if preview %}
+<h2>Review local Google observations</h2>
+<p>{{ hits }} cached pages · {{ elapsed }} ms local processing · No external requests. Check every line against the original. Remove ads and features. Only include consecutive organic ranks from position 1.</p>
+<form action="/seo/discovery/collect" method="post">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="ticket" value="{{ ticket }}">
+<div class="controls">
+<label>Earlier ranking session<select name="baseline"><option value="">Start a new panel</option>
+{% for id,b in baselines.items() if b.captured %}<option value="{{ id }}">{{ b.captured }} · {{ b.market }} · {{ b.location }} · {{ b.device }} · {{ id[:7] }}</option>{% endfor %}
+</select></label>
+<label>Target domain<input name="target" required placeholder="example.com"></label>
+<label>Session start with offset<input name="observed" required placeholder="2026-01-02T10:00:00+03:30"></label>
+<label>Requested market<input name="market" required value="IR"></label>
+<label>Actual market<input name="effective" placeholder="Country code" required></label>
+<label>Location evidence<input name="location" required placeholder="City shown in footer"></label>
+<label>Language<input name="language" required placeholder="fa"></label>
+<label>Device<select name="device" required><option value="">Choose</option><option>desktop</option><option>mobile</option></select></label>
+<label>Requested organic depth<input type="number" min="1" max="100" name="depth" value="10" required></label>
+</div>
+{% for page in preview %}{% set i=loop.index0 %}
+<article><h3>Page {{ loop.index }} · {{ page.digest[:12] or 'Manual entry' }}</h3>
+{% if page.truncated %}<p>Preview limited to the first 100 candidates per block.</p>{% endif %}
+<div class="controls">
+<label>Query<input dir="auto" name="query{{ i }}" required value="{{ page.query }}"></label>
+<label>Organic URLs in order<textarea rows="6" name="urls{{ i }}">{{ page.urls|join('\n') }}</textarea></label>
+<label>Related searches in order<textarea dir="auto" rows="6" name="related{{ i }}">{{ page.related|join('\n') }}</textarea></label>
+<label>Related block<select name="state{{ i }}">{% for state in ['observed','missing','empty','failed','unsupported'] %}<option {% if state==('observed' if page.related else 'missing') %}selected{% endif %}>{{ state }}</option>{% endfor %}</select></label>
+</div></article>{% endfor %}
+<p>One URL or phrase per line. Leave unknown results blank. A short list is partial. Use Missing for an unseen block and Empty only for a verified empty block.</p>
+<label><input name="historical" type="checkbox"> Historical replay (older than 24 hours)</label>
+<label><input type="checkbox" name="confirm" value="yes" required> I verified the source, locale, time, ranks and related searches for this session.</label>
+<button>Save reviewed observations</button></form>
+{% else %}
+<details><summary>Collect from saved Google pages or enter manually</summary>
+<p>Choose up to 10 authorized UTF-8 results pages from one session, 20 MB total. Include one page per query and its follow-ups. Leave files blank for one manual query. Studio reads local files only. Keep the originals for comparison. An earlier session extends the ranking panel only. Discovery explores the current batch.</p>
+<form class="controls" action="/seo/discovery/preview" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Saved Google HTML<input type="file" name="pages" accept=".htm,.html" multiple></label>
+<label><input type="checkbox" name="force"> Reparse cached files</label><button>Review captures</button></form></details>
+{% if collection %}
+<article><h2>Reviewed local Google session</h2>
+<p>{{ collection.source.captured }} · {{ collection.source.location }} · Requested depth {{ collection.requested_depth }} ·
+<a href="{{ seo_url('sensor',project=project,dataset=collection.dataset) }}">Open in Sensor</a></p>
+{% for note in collection.review %}<details><summary>{{ note.query }} · organic {{ note.status }} · related {{ note.state }} · edited {{ note.corrected|join(', ') or 'none' }}</summary>
+<p style="overflow-wrap:anywhere">{{ note.original.digest or 'Manual entry' }}</p>
+<a href="{{ seo_url('keyword-overview',project=project,dataset=collection.dataset,capture=note.capture) }}">Open dated SERP</a>
+<p>Reviewed related phrases</p><ol>{% for r in collection.rows if r.parent==note.query and r.child %}<li dir="auto">{{ r.child }}</li>{% endfor %}</ol>
+<p>Original candidates for {{ note.original.query }}</p>
+{% for values in [note.original.urls,note.original.related] %}<ol>{% for v in values %}<li style="overflow-wrap:anywhere" dir="auto">{{ v }}</li>{% endfor %}</ol>{% endfor %}</details>{% endfor %}
+</article>
+{% endif %}
+{% endif %}
