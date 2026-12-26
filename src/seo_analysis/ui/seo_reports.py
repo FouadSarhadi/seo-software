@@ -25,9 +25,10 @@ from seo_analysis.ui.panels import PANELS, register_panels
 from seo_analysis.ui.links import REPORTS as LINK_REPORTS
 from seo_analysis.ui.competitive import REPORTS, competitive
 from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
+from seo_analysis.research.search_comparison import compare_samples
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.keyword_routes import (
-    DISCOVERY, discovery_context, list_context, register_keyword_actions, table_export, tracker_context,
+    DISCOVERY, keyword_catalogs, catalog_market, discovery_context, list_context, register_keyword_actions, table_export, tracker_context,
 )
 from seo_analysis.ui.uploads import export_form
 
@@ -198,12 +199,23 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             return competitive(request.query_params,context,render,history,load_bundle,detail,artifact_path,runs,report_url)
         if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):
             catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk")
+            if request.query_params.get("reconcile") and catalog.get("review"):
+                meta = catalog["catalog_source"]
+                return table_export("bulk-reconciliation",
+                    ["Requested","Status","Matched spelling","Reported volume","Intent","Provider KD","CPC (USD)","Source row","Provider","Locale","Observed","Catalog"],
+                    ([term,status,row.get("term"),row.get("volume"),row.get("intent"),row.get("difficulty"),row.get("cpc_usd"),row.get("row"),meta.get("provider"),
+                      meta.get("locale"),meta.get("observed"),catalog["catalog"]]
+                     for term,status,found in catalog["review"] for row in found or [{}]))
             rows = catalog["keyword_rows"]
             args = request.query_params
             ordering = args.get("ordering","volume")
             direction = args.get("direction","desc")
             sort_keywords(rows,ordering,direction)
             options = {"volume":"Reported volume", "topic":"Topic", "row":"Source row"}
+            mapping = catalog.get("catalog_source", {}).get("mapping", {})
+            for key, label in (("intent","Intent"), ("difficulty","Provider KD"), ("cpc_usd","CPC (USD)")):
+                if key in mapping:
+                    options[key] = label
             columns = ordered_columns(args,options)
             if args.get("export") and audits_view:
                 if not catalog["catalog"] or args.get("catalog") != catalog["catalog"]:
@@ -262,6 +274,16 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         if report == "position-tracking" and (not download or tracking_csv):
             tracker = tracker_context(request, store, project,
                                       ((item["id"], load_bundle(project, item["id"])) for item in datasets))
+            if request.query_params.get("queue_export"):
+                config = tracker.get("campaign")
+                if not config:
+                    raise HTTPException(404, "Choose a tracking campaign.")
+                return table_export("collection-queue",
+                    ["Keyword","Review date UTC","Reason","Engine","Market","Language","Device","Collector",
+                     "Last complete","Last dataset","Last capture"],
+                    ([r["term"],tracker["through"].isoformat(),r["reason"],config["engine"],config["market"],
+                      config["language"],config["device"],config["collector"],*([r["last"][2],r["last"][0],r["last"][1]] if r["last"] else ["","",""])]
+                     for r in tracker["queue"]))
             if tracking_csv:
                 config = tracker.get("campaign")
                 if not config:
@@ -305,10 +327,11 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         if audits_view and report == "keyword-overview":
             term = request.query_params.get("term","").strip()
             location = request.query_params.get("market","").upper()
-            context.update(lookup=term, location=location)
+            language = request.query_params.get("language","").lower()
+            context.update(lookup=term, location=location, language=language)
             if term:
                 observations = [(r["id"], c) for r in datasets for c in load_bundle(project,r["id"]).captures
-                                if c.query == term and (not location or location == c.requested_market)]
+                                if c.query == term and (not language or (c.language or "").lower()==language) and (not location or location == c.requested_market)]
                 observations.sort(key=lambda pair: pair[1].observed_at, reverse=True)
                 context.update(observations=observations)
                 if not observations:
@@ -334,9 +357,26 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             return export_results(bundle, observation, rows)
         state = dict(project=project, dataset=dataset, capture=capture, kind=kind, q=q, sort=sort,
                      page=page, tab=tab, campaign=request.query_params.get("campaign"), through=request.query_params.get("through"))
-        for key in ("competitor","term","market"):
+        for key in ("competitor","term","market","language"):
             if request.query_params.get(key):
                 state[key] = request.query_params[key]
+        if audits_view and report == "keyword-overview":
+            if request.query_params.get("compare_samples"):
+                context["comparisons"] = compare_samples(observation,
+                    ((r["id"], other) for r in datasets if r["id"] != dataset
+                     for other in [load_bundle(project,r["id"])] if other.collector != bundle.collector))
+            context["demand"] = []
+            if observation.effective_market == observation.requested_market and observation.language:
+                for entry in keyword_catalogs(runs,detail,artifact_path):
+                    payload = json.loads(artifact_path(detail(entry["id"]), "dataset.json").read_bytes())
+                    origin = payload.get("source", {})
+                    locale = (origin.get("locale") or "").replace("_","-")
+                    if ("-" not in locale or catalog_market(dict(locale=locale)) != observation.effective_market
+                            or locale.split("-")[0].lower() != observation.language.lower() or not origin.get("observed")):
+                        continue
+                    for row in payload["rows"]:
+                        if row.get("query") == observation.query and row.get("volume") is not None and row["volume"] >= 0:
+                            context["demand"].append(dict(entry, volume=row["volume"], locale=locale, row=row["row"]))
         def href(**changes):
             return report_url(report, **(state | changes))
         buckets = Counter((row.rank - 1) // 10 for row in rows if row.kind == "organic")
@@ -367,6 +407,9 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from None
         destination = fields.get("destination")
+        if audits_view and destination == "position-tracking":
+            return RedirectResponse(report_url(destination, project=project, dataset=run_id,
+                                    campaign=fields.get("campaign"), through=fields.get("through")),303)
         if not audits_view or destination not in (*REPORTS,"sensor","semrush-rank"):
             destination = "keyword-overview"
         return RedirectResponse(report_url(destination, project=project, dataset=run_id), 303)

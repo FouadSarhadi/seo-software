@@ -49,6 +49,14 @@ def main():
             from seo_analysis.app.runner import ToolRunner
             from seo_analysis.research.imports import ExportInput
             history.add_project("Other")
+            from seo_analysis.storage.keyword_store import KeywordStore
+            KeywordStore(history).create_campaign("Other",dict(name="Monitor",host="example.test",
+                engine="Google",language="fa",device="mobile",market="IR",collector="Fixture",start="2026-01-01"))
+            for name in ("search", "reference"):
+                save_bundle(history,"Other",ObservationBundle.model_validate_json(
+                    Path(__file__).with_name(f"w3-{name}.json").read_bytes()))
+            ToolRunner(ws).run(tools.IMPORT,ExportInput(str(Path(__file__).with_name("w3-catalog.csv")),
+                "keywords","Example","2026-01-03",locale="fa-IR"),project="Other",log=lambda _:None)
             pages = "Date,Page,Clicks,Impressions,Position\n" + "".join(
                 f"2026-01-01,https://example.test/guide/{i:02},1,2,3\n" for i in range(55))
             daily = "Date,Clicks,Impressions,Position\n" + "".join(

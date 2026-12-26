@@ -1,0 +1,21 @@
+{% macro evidence(row) %}{% if row.now.dataset %}<a href="{{ seo_url('keyword-overview',project=project,dataset=row.now.dataset,capture=row.now.capture) }}"><bdi>{{ row.term }}</bdi></a>{% else %}<bdi>{{ row.term }}</bdi>{% endif %}{% endmacro %}
+<h2>Landscape · {{ through }}</h2>
+<nav class="match-strip"><a href="#history">Positions</a><a href="#pages-ranked">Pages {{ ranked_pages|length }}</a><a href="#tags">Tags {{ tagged|length }}</a><a href="#alerts">Alerts {{ alerts|length }}</a><a href="#queue">Collection queue {{ queue|length }}</a></nav>
+<section id="queue"><div class="page-head"><h3>Collection queue</h3>
+<a href="{{ seo_url(report,project=project,campaign=campaign.name,through=through,queue_export=1) }}">Export queue CSV</a></div>
+<p>Checks needed for {{ through }} UTC. Stale means the last complete check is older than this date. A later unsuccessful attempt leaves the complete result in place.</p>
+{% if queue %}<div class="table"><table><tr><th>Keyword</th><th>Reason</th><th>Last complete</th><th>Latest attempt</th></tr>
+{% for r in queue %}<tr><td>{{ evidence(r) }}</td><td>{{ r.reason }}</td><td>{% if r.last %}<a href="{{ seo_url('keyword-overview',project=project,dataset=r.last[0],capture=r.last[1]) }}">{{ r.last[2] }}</a>{% else %}Never{% endif %}</td>
+<td>{% if r.now.retry %}<a href="{{ seo_url('keyword-overview',project=project,dataset=r.now.retry[0],capture=r.now.retry[1]) }}">{{ r.now.retry[2] }} · {{ r.now.retry[3] }}</a>{% else %}{{ r.now.time or 'No check on this day' }}{% endif %}</td></tr>{% endfor %}</table></div>
+{% else %}<p>No pending checks for this date.</p>{% endif %}
+<details><summary>Refresh from saved results</summary>
+<p>Collect the listed queries separately using {{ campaign.collector }} and the campaign settings above. Import the new dated Studio bundle, then select the observation date. Importing uses no search credits.</p>
+<form class="controls" action="/seo/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="destination" value="position-tracking"><input type="hidden" name="campaign" value="{{ campaign.name }}"><input type="hidden" name="through" value="{{ through }}"><input name="file" type="file" accept=".json" required aria-label="New observations"><button>Import checks</button></form>
+<a href="{{ seo_url('data-providers',project=project) }}">SerpApi file import</a> · <a href="{{ seo_url('search-discovery',project=project) }}">Review saved Google pages</a></details></section>
+<div class="grid">
+<section id="pages-ranked"><h3>Pages</h3>
+{% for url, hits in ranked_pages.items() %}<details><summary><bdi>{{ url }}</bdi> · {{ hits|length }} positions</summary>{% for r,pos in hits %}<p>{{ evidence(r) }} · {{ pos }}{% if competitor and r.now.rival.urls %}<br>{{ competitor }} · {{ r.now.rival.urls[0][0] }} · <bdi>{{ r.now.rival.urls[0][1] }}</bdi>{% endif %}</p>{% endfor %}</details>{% else %}No completed ranking URLs.{% endfor %}</section>
+<section id="tags"><h3>Tags</h3><small>From saved lists in {{ campaign.market }}. One query can have several tags.</small>
+{% for tag,group in tagged.items() %}<details><summary>{{ tag }} · {{ group|length }}</summary>{% for r in group %}<p>{{ evidence(r) }} · {{ r.now.rank if r.now.status=='Ranked' else r.now.status }}</p>{% endfor %}</details>{% endfor %}</section>
+<section id="alerts"><h3>Alerts</h3><small>Daily drops at equal depth and multiple ranking URLs.</small>
+{% for r in alerts %}<p>{{ evidence(r) }} {% if r.now.delta|default(0)<0 %} · {{ r.now.delta }} places{% endif %}{% if r.now.urls|length>1 %} · Review competing URLs{% endif %}</p>{% else %}<p>No alerts in comparable results.</p>{% endfor %}</section></div>

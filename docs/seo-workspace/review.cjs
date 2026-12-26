@@ -115,7 +115,8 @@ module.exports=async function review(browser,p,root){
     const [full]=await Promise.all([p.waitForEvent('download'),form.locator('[name=export][value=csv]').click()]);
     await full.saveAs(folder+'/'+slug+'-all.csv');
     await p.goto(root+slug+'?project=Other');
-    assert.equal(await p.locator('[data-restore]').count(),0);
+    assert.equal(await p.locator('[data-restore]:visible').count(),0);
+    assert.equal(await p.locator('[data-restore][href]').count(),0);
     console.log(slug,'selection, drill, reload, preset and both downloads OK');
   }
   await p.goto(root+'dashboard?project=Demo');
@@ -170,4 +171,28 @@ module.exports=async function review(browser,p,root){
   await p.getByText('Warnings',{exact:true}).first().waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('W2 mobile import, losing page, Persian query, export, list and portfolios OK');
+  await p.goto(root+'saved-keywords?project=Other&list=Recovery');
+  await p.locator('input[name=term]').first().check();
+  await p.locator('[formaction="/seo/keywords/track"]').click();
+  await p.waitForURL(/position-tracking/);
+  const campaign=root+'position-tracking?project=Other&campaign=Monitor&through=2026-01-0';
+  await p.goto(campaign+'2&competitor=rival.test');
+  assert.match(await p.locator('#alerts').innerText(),/-1 places/);
+  await p.locator('#alerts a').first().click();
+  await p.getByRole('link',{name:'Compare saved sources',exact:true}).click();
+  assert.match(await p.locator('#comparison').innerText(),/2 shared URLs/);
+  await p.goto(campaign+'3');
+  assert.match(await p.locator('#queue').innerText(),/Partial/);
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:900});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tracking overflow '+width);
+    await p.screenshot({path:folder+'/w3-'+width+'.png'});
+  }
+  await p.goto(root+'keyword-magic-tool-2-0?project=Other&tab=bulk');
+  await p.locator('[name=terms]').fill('خرید خودرو\nred car\nmissing');
+
+  await p.locator('[data-filter]').getByRole('button',{name:'Apply',exact:true}).click();
+  await p.getByText('Bulk reconciliation',{exact:true}).waitFor();
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bulk overflow');
+  console.log('W3 saved GSC query, campaign, comparison, queue and mobile bulk OK');
 };

@@ -41,7 +41,7 @@ def selected_rows(rows, field, requested):
 
 
 def sort_keywords(rows, order, direction):
-    if order not in ("term", "volume", "topic", "row") or direction not in ("asc", "desc"):
+    if order not in ("term", "volume", "topic", "row", "intent", "difficulty", "cpc_usd") or direction not in ("asc", "desc"):
         raise HTTPException(400, "Unknown keyword sort.")
     if (order, direction) != ("volume", "desc"):
         rows.sort(key=lambda r: r["row"])

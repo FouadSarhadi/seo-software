@@ -33,8 +33,9 @@
 {% for day,checked,ranked in trend %}<a href="{{ seo_url(report,project=project,campaign=campaign.name,through=day,competitor=competitor) }}">{{ day }}</a>
 {% if checked %}<meter value="{{ ranked }}" max="{{ checked }}"></meter><span>{{ ranked }}/{{ checked }}</span>{% else %}<span>Unmeasured</span><span>&mdash;</span>{% endif %}{% endfor %}</div>
 {% endif %}
+{% if studio_script and rank_report.rows %}{% include 'landscape.html' %}{% endif %}
 {% if rank_report.rows %}
-<p><a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, campaign_export=1) }}">Export campaign checks CSV</a></p>
+<h3 id="history">Positions</h3><p><a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, campaign_export=1) }}">Export campaign checks CSV</a></p>
 <div class="table"><table aria-label="Daily organic rankings"><thead><tr><th>Keyword</th>{% for day in rank_report.days %}<th>{{ day }}</th>{% endfor %}</tr></thead><tbody>
 {% for row in rank_report.rows %}<tr><td><bdi>{{ row.term }}</bdi></td>
 {% for point in row.cells %}<td data-state="{{ point.status }}">

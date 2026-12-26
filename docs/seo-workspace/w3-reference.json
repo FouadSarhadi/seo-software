@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "kind": "serp",
+  "collector": "Control",
+  "collector_version": "1",
+  "source_run_id": "reference",
+  "target": "example.test",
+  "captures_sha256": "2a68cb4aad3b9da659a32a66447e54dce7d1addb3cead7695b346f18d7648871",
+  "captures": [
+    {
+      "id": "fa2",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:05:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

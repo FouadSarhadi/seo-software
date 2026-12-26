@@ -4,6 +4,10 @@
 
 The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Review both Word files after regenerating. The generator checks the report names against the menu.
 
+## Keyword research and tracking
+
+Use [the W3 guide and samples](W3.md) to compare imported keyword metrics, track a saved phrase, compare search sources and refresh missing observations. The workbook covers checks 41–45.
+
 ## Investigate a search decline
 
 Open [W2](W2.md) for a four-day example, expected totals and how to interpret incomplete evidence. The testing workbook covers cases 36–40. The next milestone continues from Saved Keywords into tracking.

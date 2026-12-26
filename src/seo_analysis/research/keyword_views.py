@@ -55,7 +55,15 @@ def catalog_rows(source, seed, mode, include, exclude, topic="", bulk=()):
         volume = row.get("volume")
         if isinstance(volume, bool) or not isinstance(volume, (int, float)) or not isfinite(volume) or volume < 0:
             volume = None
-        rows.append(dict(term=term, volume=volume, topic=group, row=row["row"]))
+        extra = {}
+        for name in ("difficulty", "cpc_usd"):
+            value = row.get(name)
+            if (not isinstance(value, (int, float)) or not isfinite(value) or value < 0
+                    or (name == "difficulty" and value > 100)):
+                value = None
+            extra[name] = value
+        rows.append(dict(term=term, volume=volume, topic=group, row=row["row"],
+                         intent=row.get("intent") or "", **extra))
     return sorted(rows, key=lambda row: (row["volume"] is None, -(row["volume"] or 0), row["term"], row["row"]))
 
 
@@ -66,17 +74,25 @@ def campaign_report(config, members, dated_bundles, through):
     baseline = max(campaign_start, start - timedelta(days=1))
     members_by_term = {row["term"]: row for row in members}
     candidates = defaultdict(list)
+    latest = {}
     for run_id, bundle in dated_bundles:
         if bundle.collector != config["collector"]:
             continue
         for capture in bundle.captures:
             day = capture.observed_at.astimezone(timezone.utc).date()
-            if (capture.query not in members_by_term or not baseline <= day <= through
+            if (capture.query not in members_by_term or day > through
                     or capture.engine.casefold() != config["engine"] or capture.device != config["device"]
                     or (capture.language or "").casefold() != config["language"]
                     or capture.requested_market != config["market"]):
                 continue
-            candidates[capture.query, day].append((run_id, capture))
+            if day < date.fromisoformat(members_by_term[capture.query]["active_from"]):
+                continue
+            if capture.status == "complete" and capture.effective_market == config["market"]:
+                old = latest.get(capture.query)
+                if old is None or (capture.observed_at, run_id, capture.id) > (old[1].observed_at, old[0], old[1].id):
+                    latest[capture.query] = run_id, capture
+            if day >= baseline:
+                candidates[capture.query, day].append((run_id, capture))
 
     def point(term, day):
         captures = candidates[term, day]
@@ -86,6 +102,8 @@ def campaign_report(config, members, dated_bundles, through):
                       and c.status in {"complete", "partial"}]
         checked = [(rid, c) for rid, c in compatible if c.status == "complete"]
         rid, capture = max(checked or compatible or captures, key=lambda item: (item[1].observed_at, item[0], item[1].id))
+        urls = []
+        last_id, last = max(captures, key=lambda x: (x[1].observed_at, x[0], x[1].id))
         rank = None
         if capture.status in {"failed", "unsupported"}:
             status = capture.status.capitalize()
@@ -98,10 +116,13 @@ def campaign_report(config, members, dated_bundles, through):
                     return host.rstrip(".").encode("idna").decode().casefold() == config["host"]
                 except UnicodeError:
                     return False
-            rank = min((row.rank for row in capture.results if row.kind == "organic" and is_target(row)), default=None)
+            urls = sorted((row.rank, row.url) for row in capture.results if row.kind == "organic" and is_target(row))
+            rank = urls[0][0] if urls else None
             status = "Partial" if capture.status == "partial" else ("Ranked" if rank is not None else "Outside depth")
         return {"status": status, "rank": rank, "depth": capture.depth,
-                "dataset": rid, "capture": capture.id}
+                "dataset": rid, "capture": capture.id, "urls": urls, "time":capture.observed_at.isoformat(),
+                "retry": (last_id, last.id, last.status, last.observed_at.isoformat())
+                         if (last_id, last.id) != (rid, capture.id) else None}
 
     days = [start + timedelta(days=i) for i in range((through - start).days + 1)]
     rows = []
@@ -111,10 +132,12 @@ def campaign_report(config, members, dated_bundles, through):
         for day in days:
             current = point(member["term"], day) if day >= active else {"status": "Inactive", "rank": None}
             prior = point(member["term"], day - timedelta(days=1)) if day > active else {}
-            if current["status"] == prior.get("status") == "Ranked":
+            if current["status"] == prior.get("status") == "Ranked" and current["depth"] == prior["depth"]:
                 current["delta"] = prior["rank"] - current["rank"]
             cells.append(current)
-        rows.append({"term": member["term"], "cells": cells})
+        previous = latest.get(member["term"])
+        rows.append(dict(term=member["term"], cells=cells,
+                         last=(previous[0], previous[1].id, previous[1].observed_at.isoformat()) if previous else None))
     latest = [row["cells"][-1] for row in rows] if days else []
     completed = [cell for cell in latest if cell["status"] in {"Ranked", "Outside depth"}]
     buckets = Counter((cell["rank"] - 1) // 10 for cell in completed if cell["rank"] is not None)

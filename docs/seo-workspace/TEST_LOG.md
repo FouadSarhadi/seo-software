@@ -93,7 +93,21 @@ Use the [worked example](W2.md) and a fresh Review traffic project. These are ma
 - [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
 - [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
 
+## W3 and W8B
+
+Use the [worked example and files](W3.md) and page 13 of the testing guide in a new project. Mark these checks after trying them yourself.
+
+- [ ] **41 — Filter the catalog.** Import w3-catalog.csv with Example, fa-IR and January 3, 2026. Expect four normalized phrases and a volume sum of 25 over the two distinct unambiguous measured rows. Apply Questions only with خودرو. Confirm one result. A conflicting language or market should explain the mismatch.
+- [ ] **42 — Reconcile bulk input.** Check خرید خودرو, red car and missing with minimum volume 20. Confirm both spellings, the filtered term and the missing term in the exported CSV. Save both variants together and check one list entry. Repeating the save should add none.
+- [ ] **43 — Compare sources.** Import w3-reference.json and w3-search.json. Open the January 2 Persian search from Fixture and compare. Expect two shared URLs, zero identical positions and 300 seconds between observations.
+- [ ] **44 — Track the terms.** Add the first phrase and red car to a Fixture campaign for example.test on Google, IR, fa, mobile from January 1. Repeat the transfer. Check two terms, the January 2 one-place drop, competitor rival.test, ranking URLs, tags and dated results. Repeat with the W2 Recovery list in its own project.
+- [ ] **45 — Refresh.** For January 3 export the stale and partial items. Import w3-refresh.json twice. Expect two complete ranks and a later partial attempt with separate evidence. Switch projects and verify ownership.
+
+**Connected pilot** Follow the provider plan with authorized data only. Log actual collection times, locale, missing blocks, retrieval errors and credits separately from offline processing. Confirm the search source against the intended host before interpreting Iran coverage.
+
 ## Developer verification record
+
+W3 passed 302 automated tests. Optional Hazm and the separate Chromium check were skipped. One test client deprecation warning remains. Verification covered queue refresh, incomplete attempts, mixed Persian spellings, market mismatch, per-input export, topic drill-down and the GSC-to-tracking journey in Edge. The independent browser run loaded all 30 destinations at four widths with no external requests. All 43 hashes matched. Run `python docs/seo-workspace/benchmark_discovery.py docs/seo-workspace/w3-labels.csv` for the extra offline relevance sample. Results and limitations are in [W3](W3.md).
 
 W2 passed 301 tests. Optional Hazm and separate Chromium checks were skipped and the test client reported a deprecation warning. The independent Edge rehearsal passed 120 route loads at four widths and the Persian decline, export and save workflow with no external requests. The local test site covered a smaller crawl and a verified fix. Simulated Google responses covered project switching, GSC, GA4, PageSpeed and CrUX. All 43 reference hashes matched. The 100,000-row benchmark measured 0.439 seconds cold and 0.194 seconds at the 95th percentile of 30 warm filtered requests. These results apply to the local fixtures only.
 

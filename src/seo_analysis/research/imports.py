@@ -30,7 +30,7 @@ class ExportInput:
 
 
 ALIASES = {
-    "query": ("query", "keyword", "search query", "top queries", "عبارت"),
+    "query": ("query", "keyword", "search query", "top queries", "عبارت", "کلمه کلیدی", "عبارت کلیدی"),
     "url": (
         "url",
         "page",
@@ -49,7 +49,10 @@ ALIASES = {
     "link_status": ("link status", "link_status"),
     "source_url": ("source url", "referring page url", "referring page", "source_url"),
     "rank": ("position", "rank", "average position"),
-    "volume": ("volume", "search volume"),
+    "volume": ("volume", "search volume", "حجم جستجو"),
+    "intent": ("intent", "search intent", "هدف جستجو"),
+    "difficulty": ("keyword difficulty", "kd %", "kd", "سختی کلمه"),
+    "cpc_usd": ("cpc (usd)", "cpc usd"),
     "clicks": ("clicks",),
     "impressions": ("impressions",),
     "sessions": ("sessions", "organic sessions"),
@@ -69,7 +72,7 @@ REQUIRED = {
     "backlinks": ("source_url", "url"),
     "questions": ("parent", "child"),
 }
-METRICS = {"rank", "volume", "clicks", "impressions", "sessions", "conversions"}
+METRICS = {"difficulty", "cpc_usd", "rank", "volume", "clicks", "impressions", "sessions", "conversions"}
 
 
 def feed_records(raw):
@@ -169,6 +172,8 @@ def import_export(ctx, request):
         if number == 1:
             headers = {str(h).strip().casefold(): h for h in source if h is not None}
             for field_name, aliases in ALIASES.items():
+                if request.kind != "keywords" and field_name in {"difficulty", "intent", "cpc_usd"}:
+                    continue
                 if request.kind != "backlinks" and field_name in {
                     "anchor","rel","follow","link_type","placement","mobile","link_status"
                 }:

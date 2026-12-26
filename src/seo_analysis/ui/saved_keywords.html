@@ -46,5 +46,6 @@
 {% if list_page < list_pages %}<a href="{{ seo_url(report, project=project, list=keyword_list.name, q=list_q, page=list_page+1) }}">Next</a>{% endif %}
 </nav>
 {% else %}<p>No keywords match this list view.</p>{% endif %}
+{% if studio_script %}<p><a href="{{ seo_url('keyword-overview',project=project,tab='bulk',terms=list_rows|map(attribute='term')|join('\n'),region=keyword_list.market) }}">Check this page against a catalog</a></p>{% endif %}
 <p><a href="{{ seo_url('position-tracking', project=project) }}">Open tracking campaigns</a></p>
 {% endif %}{% endif %}

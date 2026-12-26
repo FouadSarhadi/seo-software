@@ -23,9 +23,9 @@
 {% endif %}
 {% if studio_script and report=='keyword-overview' and not is_discovery and project %}
 <form class="controls"><input type="hidden" name="project" value="{{ project }}"><label>Exact query<input name="term" value="{{ lookup }}" required></label>
-<label>Requested market<input name="market" value="{{ location }}" placeholder="All"></label><button>Look up</button></form>
+<label>Language<input name="language" value="{{ language }}" placeholder="All"></label><label>Requested market<input name="market" value="{{ location }}" placeholder="All"></label><button>Look up</button></form>
 {% if lookup %}<h2>Capture history &middot; <bdi>{{ lookup }}</bdi></h2>
-{% for run,c in observations %}<p><a href="{{ seo_url(report,project=project,term=lookup,market=location,dataset=run,capture=c.id) }}">{{ c.observed_at.isoformat() }}</a> &middot; {{ c.engine }} &middot; {{ c.device }} &middot; {{ c.requested_market }} &rarr; {{ c.effective_market or 'Unknown' }} &middot; {{ c.status }}</p>
+{% for run,c in observations %}<p><a href="{{ seo_url(report,project=project,term=lookup,market=location,language=language,dataset=run,capture=c.id) }}">{{ c.observed_at.isoformat() }}</a> &middot; {{ c.engine }} &middot; {{ c.device }} &middot; {{ c.requested_market }} &rarr; {{ c.effective_market or 'Unknown' }} &middot; {{ c.status }}</p>
 {% else %}<p>Unmeasured. No exact capture in this scope.</p>{% endfor %}{% endif %}
 {% endif %}
 {% if is_discovery %}{% include 'keyword_discovery.html' %}{% endif %}
@@ -59,8 +59,14 @@
 <article>Query<strong dir="auto">{{ observation.query }}</strong></article>
 <article>Measured depth<strong>{{ observation.depth if observation.status in ('complete','partial') else '—' }}</strong></article>
 <article>Observed market<strong>{{ observation.effective_market or 'Unknown' }}</strong></article>
-{% if report == 'keyword-overview' %}<article>Monthly search volume<strong>Unavailable</strong></article>{% endif %}
+{% if report == 'keyword-overview' %}<article>Reported volume{% for item in demand %}<strong>{{ item.volume }}</strong><a href="{{ seo_url(report,project=project,tab='bulk',catalog=item.id,terms=observation.query) }}">{{ item.label }} · {{ item.locale }} · {{ item.date }} · Row {{ item.row }}</a>{% else %}<strong>Unavailable</strong><small>Needs the exact spelling and a dated market and language match.</small>{% endfor %}</article>{% endif %}
 </div>
+{% if studio_script and report=='keyword-overview' %}
+<p>{{ bundle.collector }} · <a href="{{ href(compare_samples=1) }}#comparison">Compare saved sources</a></p>
+{% if comparisons is defined %}<section id="comparison"><h2>Search result agreement</h2>
+<p>Same exact query, engine, verified market, language, device and UTC day. Only complete organic positions at the common depth count. Agreement cannot establish location or accuracy.</p>
+{% for ref in comparisons %}<p><a href="{{ seo_url(report,project=project,dataset=ref.dataset,capture=ref.capture) }}">{{ ref.collector }} · {{ ref.time }}</a> · {{ ref.seconds }} seconds apart · Top {{ ref.depth }} · {{ ref.overlap }} shared URLs · {{ ref.agree }} identical positions</p>
+{% else %}No eligible second collector for this observation.{% endfor %}</section>{% endif %}{% endif %}
 <section class="seo-context" aria-label="Observation coverage">
 <p><strong>{{ observation.status|capitalize }}</strong> · {{ observation.engine }} · {{ observation.device }} · {{ observation.observed_at.isoformat() }}</p>
 <p>Requested market {{ observation.requested_market }} · Effective market {{ observation.effective_market or 'unknown' }} · Language {{ observation.language or 'unknown' }}</p>

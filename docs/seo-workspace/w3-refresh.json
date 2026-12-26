@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "kind": "serp",
+  "collector": "Fixture",
+  "collector_version": "1",
+  "source_run_id": "refresh",
+  "target": "example.test",
+  "captures_sha256": "9925ba6bc961186407b9644fd61575d4a34b28cf52fc7dcbcce21db0d30b8bc6",
+  "captures": [
+    {
+      "id": "fa3",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-03T08:10:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "en3",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-03T08:10:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

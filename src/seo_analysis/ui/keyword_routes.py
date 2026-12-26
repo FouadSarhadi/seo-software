@@ -1,4 +1,5 @@
 """Local SEO keyword panels and their project-scoped form actions."""
+from collections import Counter, defaultdict
 import csv
 from datetime import date, datetime, timezone
 from io import BytesIO, StringIO
@@ -15,7 +16,7 @@ from starlette.datastructures import UploadFile
 from seo_analysis.core.tools import IMPORT
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.reporting.report import csv_safe
-from seo_analysis.research.keyword_views import MODES, campaign_report, catalog_rows
+from seo_analysis.research.keyword_views import MODES, campaign_report, catalog_rows, matches
 from seo_analysis.storage.keyword_store import KeywordStore, csv_terms, keyword_key, market
 from seo_analysis.ui.uploads import export_form
 
@@ -67,6 +68,11 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
         raise HTTPException(404, "Keyword source unavailable for this project.")
     criteria = {name: args.get(name, "")[:512]
                 for name in ("seed", "include", "exclude", "topic", "terms", "min_volume", "max_volume")}
+    criteria["terms"] = args.get("terms", "")
+    if len(criteria["terms"]) > 13000:
+        raise HTTPException(400, "Split requests longer than 13000 characters.")
+    criteria.update(questions=args.get("questions",""), region=args.get("region","").upper(),
+                    language=args.get("language","").lower())
     limits = []
     for name in ("min_volume", "max_volume"):
         try:
@@ -79,7 +85,9 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     lower, upper = limits
     if lower is not None and upper is not None and lower > upper:
         raise HTTPException(400, "Minimum volume exceeds maximum volume.")
-    mode = args.get("mode", "all")
+    if bulk:
+        criteria.update(seed="", include="", exclude="", questions="")
+    mode = "all" if bulk else args.get("mode", "all")
     if mode not in MODES:
         raise HTTPException(400, "Unknown keyword match mode.")
     context = dict(is_discovery=True, bulk=bulk, project=project, catalogs=catalogs, catalog=chosen,
@@ -89,7 +97,20 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     data = json.loads(artifact_path(detail(chosen), "dataset.json").read_text(encoding="utf-8"))
     source = data.get("source") or {}
     terms = [value.strip() for value in criteria["terms"].splitlines() if value.strip()] if bulk else ()
+    if bulk and (len(terms)>250 or any(len(t)>512 for t in terms)):
+        raise HTTPException(400, "Use up to 250 terms of at most 512 characters each.")
     rows = catalog_rows(data, criteria["seed"], mode, criteria["include"], criteria["exclude"], bulk=terms)
+    locale = (source.get("locale") or "").replace("_", "-")
+    country = catalog_market(dict(locale=locale))
+    language = locale.split("-")[0].lower() if "-" in locale or locale.islower() else ""
+    actual = {keyword_key(r["term"]) for r in rows}
+    mismatch = bool((criteria["region"] and country != criteria["region"]) or
+                    (criteria["language"] and language != criteria["language"]))
+    if mismatch:
+        rows = []
+    if criteria["questions"] and not bulk:
+        rows = [r for r in rows if matches(r["term"], "", "questions")]
+    context.update(scope_mismatch=mismatch, catalog_country=country, catalog_language=language)
     if bulk and not terms:
         rows = []
     if lower is not None or upper is not None:
@@ -99,9 +120,40 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     for row in rows:
         if row["topic"]:
             counts[row["topic"]] = counts.get(row["topic"], 0) + 1
-    if criteria["topic"]:
+    children = defaultdict(Counter)
+    if not bulk:
+        excluded = set(keyword_key(criteria["seed"]).split())
+        for row in rows:
+            group = row["topic"]
+            child = next((w for w in keyword_key(row["term"]).split() if w != group and w not in excluded), "")
+            row["child"] = child
+            if child:
+                children[group][child] += 1
+        context["children"] = {group: counter.most_common(10) for group, counter in children.items()}
+        criteria["subtopic"] = args.get("subtopic","")[:512]
+    if criteria["topic"] and not bulk:
         rows = [row for row in rows if row["topic"] == criteria["topic"]]
+        if criteria.get("subtopic"):
+            rows = [r for r in rows if r["child"] == criteria["subtopic"]]
+    groups = defaultdict(list)
+    for row in rows:
+        groups[keyword_key(row["term"])].append(row["volume"])
+    values = [v[0] for v in groups.values() if len(v)==1 and v[0] is not None]
+    context.update(distinct=len(groups), measured=len(values), volume_total=sum(values) if values else None)
     present = {keyword_key(row["term"]) for row in rows} if terms else set()
+    if bulk:
+        hits = {}
+        for row in rows:
+            hits.setdefault(keyword_key(row["term"]), []).append(row)
+        review = []
+        for term in dict.fromkeys(terms):
+            key = keyword_key(term)
+            found = hits.get(key, [])
+            status = ("Scope mismatch" if mismatch else "Matched" if found else
+                      "Filtered" if key in actual else "Missing")
+            review.append((term, status, found))
+        context.update(review=review, outcomes=Counter(r[1] for r in review),
+                       repeated=len(terms)-len(review))
     context.update(keyword_rows=rows, topics=sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:30],
                    available=len(data["rows"]), catalog_source=source,
                    bulk_missing=[term for term in dict.fromkeys(terms)
@@ -159,6 +211,30 @@ def tracker_context(request, store, project, bundles):
             checked = [c for c in cells if c["status"] in ("Ranked", "Outside depth")]
             trend.append((day, len(checked), sum(c["status"]=="Ranked" for c in checked)))
         result["trend"] = trend
+        tags = {}
+        for collection in store.lists(project):
+            if collection["market"] == campaign["market"]:
+                for item in store.members(project, collection["name"]):
+                    tags.setdefault(item["term"], set()).update(t.strip() for t in item["tags"].split(",") if t.strip())
+        queue, alerts, pages, tagged = [], [], {}, {}
+        if ranks["days"]:
+            for row in ranks["rows"]:
+                cell = row["cells"][-1]
+                if cell["status"] == "Inactive":
+                    continue
+                row["now"] = cell
+                if cell["status"] not in ("Ranked", "Outside depth") or cell.get("retry"):
+                    reason = ("Later attempt" if cell.get("retry") else
+                              "Stale" if cell["status"] == "Missing" and row["last"] else cell["status"])
+                    queue.append(dict(row, reason=reason))
+                if cell["status"] == "Ranked":
+                    for rank, url in cell["urls"]:
+                        pages.setdefault(url, []).append((row, rank))
+                    if cell.get("delta", 0) < 0 or len({url for _,url in cell["urls"]}) > 1:
+                        alerts.append(row)
+                for tag in sorted(tags.get(row["term"]) or {"Untagged"}):
+                    tagged.setdefault(tag, []).append(row)
+        result.update(queue=queue, alerts=alerts, ranked_pages=pages, tagged=tagged)
     return result
 
 
@@ -209,8 +285,14 @@ def register_keyword_actions(app, history, form, verify_token, detail, artifact_
                              if item.get("query") and str(item["row"]) in rows]
                 if not submitted:
                     raise ValueError("No matching keyword source rows.")
-                count = store.add(project, name, [(term, "") for term, _ in submitted], source_run=catalog,
-                                  source_refs=dict(submitted), location=catalog_market(source_data["source"]))
+                existing = {keyword_key(m["term"]) for m in store.members(project, name)}
+                unique = {}
+                for term, ref in submitted:
+                    if keyword_key(term) not in existing:
+                        unique[term] = ref
+                        existing.add(keyword_key(term))
+                count = store.add(project, name, [(term, "") for term in unique], source_run=catalog,
+                                  source_refs=unique, location=catalog_market(source_data["source"]))
                 notice = f"{count} added · {len(submitted)-count} already present."
             elif action in {"copy", "move", "remove"}:
                 if not terms:

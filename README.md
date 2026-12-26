@@ -2,6 +2,8 @@
 
 ## SEO Studio (SR)
 
+[Continue from a saved phrase into a campaign](docs/seo-workspace/W3.md). The W3 samples include two Persian spellings, an English control, different ranking sources and a repeatable offline refresh.
+
 Try [the W2 traffic decline example](docs/seo-workspace/W2.md) to follow a drop in clicks from Dashboard to a page, a Persian query, a CSV export and a saved list without a Google account.
 
 Open **Data providers** in the top bar to import [a fictional Persian Google results sample](docs/seo-workspace/example-serpapi.json). Use **example.test**, **IR**, **fa** and **mobile**, then open **Position Changes**. See the [provider plan and updated score](docs/seo-workspace/PROVIDER_PLAN.md) for limits and upcoming work.
