@@ -4,6 +4,10 @@
 
 The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Review both Word files after regenerating. The generator checks the report names against the menu.
 
+## Data providers and position changes
+
+Follow [the provider plan](PROVIDER_PLAN.md) for the offline import format, candidate evaluation and score changes. Use [the Persian sample](example-serpapi.json) with **example.test**, **IR**, **fa** and **mobile**. Tests 33–35 in [the log](TEST_LOG.md) cover import, comparison and discovery.
+
 ## Phase 1 atlas
 
 [Running manual test log and acceptance checklist](TEST_LOG.md)

@@ -474,6 +474,14 @@ class History:
                 db.execute("INSERT INTO evidence VALUES (?, ?, ?, ?, ?)",
                            (rid, item["evidence_id"], item["url"], item["observed_at"], "observations/" + file.name))
 
+    def provider_runs(self, project, bundle_tool, discovery_tool):
+        """Read only active project manifests, without loading every run's evidence."""
+        with self.transaction() as db:
+            rows = db.execute("""SELECT id, tool, manifest FROM runs
+                                 WHERE project=? AND archived=0 AND status='succeeded' AND tool IN (?,?)
+                                 ORDER BY started DESC, id""", (project, bundle_tool, discovery_tool))
+            return [json.loads(row["manifest"]) | {"id": row["id"], "tool": row["tool"]} for row in rows]
+
     def list_runs(self, project=None, *, limit=-1, offset=0, archived=None):
         with self.transaction() as db:
             rows = db.execute("""SELECT id, tool, status, project, target, started, finished, coverage FROM runs

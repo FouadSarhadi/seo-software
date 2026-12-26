@@ -8,7 +8,7 @@ The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the que
 
 ## Current review
 
-[W0 and W1 results](W0_W1.md) raise the family-weighted estimate from 45.94 to **46.34/100**. The baseline below is preserved for comparison. W8 now covers data acquisition and model validation.
+The [initial review](W0_W1.md) raised the estimate from 45.94 to 46.34. The [provider and position review](PROVIDER_PLAN.md#reassessment) brings it to **46.71/100**. Earlier sections labelled baseline describe the original assessment. The current scorecard and matrix use the same 25 families. This release starts W8A and delivers part of W1B and W4. Live search providers remain disabled.
 
 ## Baseline decision
 
@@ -54,6 +54,22 @@ Calculate each screen as the weighted sum of ratings divided by four. Average th
 ## Ordered work and exit criteria
 
 Priority follows user value, reuse across reports, evidence risk and dependencies. W0 and W1 can overlap. W2 and W3 form the first usable end-to-end milestone. Each wave retains the prior release checks. Do not wait for third-party data to deliver the controls that work on imports.
+
+### Updated order after the provider review
+
+Start with reusable evidence. The [provider plan](PROVIDER_PLAN.md) evaluates Dot’s candidates, documents what can be tested now and defines the live pilot. No vendor account, credit card, subscription or additional server is required for local development.
+
+| Order | Work and reuse | Exit check |
+|---|---|---|
+| Ongoing W0 and W1B | Keep the 43-state baseline. Extend the existing shared filters, keyboard controls, persistence and exports to competitive and tracking reports. This release adds earlier-date comparison and movement filters to the competitive screens. | Compare the saved HTML before changing a section. Verify RTL, empty states, back navigation, project isolation, selection and filtered export. |
+| W8A alongside W1B | Reuse history, validated bundles and discovery replay. The first release adds Data providers and offline SerpApi import. Next add a capability registry, cache policies, account-wide reservations and visible remaining allowance before any live search integration. | Replay fixtures without network traffic. Verify scope, no secret echo, idempotency, disabled sources and closed spending limits. |
+| W2 next | Use GSC, GA4 and local crawl evidence to take a declining page from Dashboard into Traffic Insights and query review. Add Lighthouse and eligible CrUX evidence separately. | Reconcile owned-site exports on common windows. Explain hidden queries and incomplete days, and keep page conversions at page level. |
+| W8B with W3 | Connect permitted Persian discovery sources, local observations and small matched search pilots to saved terms and tracking. Start with Keywordchi feasibility and SerpApi comparisons. Defer Bright Data until its shared credit risk is controlled. | Prove effective locale and organic depth. Measure relevance, duplicate suppression, direction of rank changes and actual cost. Complete one real decline → query → saved keyword → campaign → dated result workflow. This is the first recommended manual milestone. |
+| W4 with W8C | Expand competitive reporting from the sampled position workflow. Evaluate small metric imports and link enrichment only where coverage and terms allow them. | Compare against held-out domains, label vendor and market, and keep unknown metrics missing. |
+| W5, W6 and W7 | Reuse validated source records for links, content and specialized panels. | Apply each wave’s existing acceptance checks below and prove lineage to the source records. |
+| W8D | Model demand, difficulty, traffic and authority only when the historical samples support validation. | Publish holdout errors and coverage by market. Keep weaker models off. |
+
+The provider work crosses the original stages below. W8A covers 8.1 and the reporting foundations of 8.12. W8B covers 8.2–8.3. W8C covers 8.4, 8.8 and the observation layer of 8.10. W8D owns 8.5–8.7, 8.9, model validation for 8.10 and final 8.11–8.12.
 
 ### P0 · W0 — Establish a trustworthy acceptance baseline
 
@@ -107,7 +123,7 @@ Keep Sensor, Domain Rank and AI mentions as transparent local measures. Add stab
 
 ### W8 - Data acquisition and model validation
 
-Prepare source IDs, permitted scope, observation times, freshness, costs and immutable evidence during W1-W3. Accumulate authorized observations as soon as available. Keep paid providers optional and collection analyst-initiated. W8 expands coverage after the reporting flows work on local inputs.
+Prepare source IDs, permitted scope, observation times, freshness, costs and immutable evidence during W1-W3. Accumulate authorized observations as soon as available. Keep collection analyst-initiated and live paid access disabled. Build the offline adapters alongside the reports. Expand live coverage only after the provider-specific acceptance checks pass.
 
 | Stage | Deliverable | Acceptance evidence |
 |---|---|---|

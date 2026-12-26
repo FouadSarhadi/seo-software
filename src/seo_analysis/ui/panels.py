@@ -70,7 +70,7 @@ def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,pub
         runs = history.list_runs(project,archived=False)
         context = dict(project=project,report=report,datasets=sources(project,report))
         params = {k:args[k] for k in ("dataset","scope","day","target","rivals","mode","segment",
-                                      "q","order","section","topic","inspect") if args.get(k)}
+                                      "q","order","section","topic","inspect","baseline","movement") if args.get(k)}
         if not all(params.get(k) for k in ("dataset","scope","day","target")):
             raise ValueError("Apply the report scope first.")
         if download:

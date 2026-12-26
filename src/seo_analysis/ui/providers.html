@@ -1,0 +1,45 @@
+<p class="crumbs">Settings / {{ project or 'Projects' }}</p>
+<h1>Data providers</h1>
+{% if not project %}<a href="/seo/projects">Create a project to import results</a>
+{% else %}
+<p>External searches are off. File imports use no API credits. Google connections are managed separately.</p>
+{% if dataset %}
+<section aria-label="Saved results">
+<h2>Saved search results · <bdi>{{ imported.parameters.target }}</bdi></h2>
+{% if related %}{% set info = related[0].parameters %}<p>Google · {{ info.market }} · {{ info.language }} · {{ info.device }} · User-confirmed scope</p>{% endif %}
+<p><a class="button" href="{{ seo_url('organic-rankings', project=project, dataset=dataset, target=imported.parameters.target, section='changes') }}">Position Changes</a>
+ · <a href="{{ seo_url('keyword-overview', project=project, dataset=dataset) }}">Inspect search results</a></p>
+<p>Search Discovery by UTC date
+{% for r in related %} · <a href="{{ seo_url('search-discovery', project=project, source=r.id) }}">{{ r.parameters.observed }}</a>{% else %}No active discovery files{% endfor %}</p>
+</section>
+{% endif %}
+<section>
+<h2>Import saved Google searches</h2>
+<p>Use a SerpApi JSON file with one response or a list. Combine dates in one file to track positions. Use the same country, language and device throughout.</p>
+<form action="/seo/data-providers" method="post" enctype="multipart/form-data">
+{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<div class="grid">
+<label>Target domain<br><input name="target" placeholder="example.test" required></label>
+<label>Country code<br><input name="market" placeholder="IR" maxlength="2" required></label>
+<label>Language code<br><input name="language" placeholder="fa" required></label>
+<label>Device<br><select name="device" required><option value="">Choose device</option>{% for v in ['mobile','desktop','tablet'] %}<option>{{ v }}</option>{% endfor %}</select></label>
+<label>JSON file · up to 5 MB<br><input name="file" type="file" accept=".json" required></label>
+</div>
+<p><label><input type="checkbox" name="verified" value="yes" required> I checked the actual country, language and device against the source.</label></p>
+<button>Import results</button>
+</form>
+<details><summary>Which searches qualify?</summary>
+<p>Use successful first-page web results with explicit gl, hl and device. Remove secrets and private URLs before importing. A requested country alone cannot prove where a search ran. Skip location overrides and use one response per query per UTC day. Each file supports 500 searches across up to 31 dates.</p>
+<p>Only continuous organic positions from 1 count in comparisons. Gaps remain available for inspection. Missing related searches and questions stay unmeasured.</p></details>
+</section>
+{% if imports %}<h2>Saved imports</h2>
+<div class="table"><table><tr><th>Target</th><th>Searches</th><th>Imported</th></tr>
+{% for r in imports %}<tr><td><a href="{{ seo_url('data-providers',project=project,dataset=r.id) }}">{{ r.parameters.target }}</a></td><td>{{ r.counts.captures }}</td><td>{{ r.finished }}</td></tr>{% endfor %}</table></div>{% endif %}
+<h2>Other sources</h2>
+<div class="table"><table><tr><th>Source</th><th>Project access</th><th>Open</th></tr>
+{% for key,label in [('gsc','Google Search Console'),('ga4','Google Analytics 4')] %}
+<tr><td>{{ label }}</td><td>{{ 'Configured' if connections[key] else 'No connection' }}</td><td><a href="{{ seo_url('organic-traffic-insights', project=project) }}">Google sources</a></td></tr>{% endfor %}
+<tr><td>Website crawler</td><td>Local</td><td><a href="{{ seo_url('site-audit', project=project) }}">Site Audit</a></td></tr>
+<tr><td>Related queries</td><td>CSV and saved pages</td><td><a href="{{ seo_url('search-discovery', project=project) }}">Search Discovery</a></td></tr>
+</table></div>
+{% endif %}

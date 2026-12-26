@@ -98,6 +98,45 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             return min((v for v in ranks if v),default=1001)
         for group in ("samples","gap_rows"):
             model[group].sort(key=sort_value)
+    if report in ("organic-rankings", "domain-overview"):
+        earlier = sorted((date for date in days if date < day), reverse=True)
+        baseline = params.get("baseline") or next(iter(earlier), "")
+        if baseline and baseline not in earlier:
+            return show(error="Choose a comparison date before the selected date, or use Previous observation.",
+                        earlier=earlier)
+        previous = {}
+        if baseline:
+            before = analyze({baseline: days[baseline]}, baseline, targets, mode, term, topic=topic)
+            previous = {row["query"]: row for row in before["samples"]}
+        changes = []
+        groups = ("All", "Improved", "Declined", "New", "Lost", "Unchanged")
+        counts = Counter()
+        for row in model["samples"]:
+            old = previous.get(row["query"])
+            row["previous"] = old
+            if not old:
+                continue
+            start, end = old["ranks"][0], row["ranks"][0]
+            if not (start or end):
+                continue
+            label = ("New" if not start else "Lost" if not end else
+                     "Improved" if end < start else "Declined" if end > start else "Unchanged")
+            row["movement"] = label
+            row["delta"] = start - end if start and end else None
+            changes.append(row)
+            counts[label] += 1
+        counts["All"] = len(changes)
+        movement = params.get("movement", "All") if section == "changes" else "All"
+        if movement not in groups:
+            raise HTTPException(400, "Unknown position filter.")
+        if params.get("baseline"):
+            state["baseline"] = baseline
+        if movement != "All":
+            state["movement"] = movement
+        selected_changes = [row for row in changes if movement in ("All", row["movement"])]
+        ctx.update(earlier=earlier, baseline=baseline, movement=movement, movements=groups,
+                   changes=selected_changes, movement_counts=counts,
+                   common=sum(bool(row["previous"]) for row in model["samples"]))
     totals = Counter(label for s in model["samples"] for label in s["labels"])
     totals["All"] = sum(any(s["ranks"]) for s in model["samples"])
     ctx.update(model, totals=totals, targets=targets, canonical=url_key,
@@ -118,6 +157,16 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                             ([dataset,s["capture"].id,s["capture"].observed_at.isoformat(),s["query"],r.url,r.rank,r.title]
                              for s,r in related))
     if params.get("download"):
+        if report == "organic-rankings" and section == "changes":
+            return table_export("position-changes",
+                ["Corpus", "Engine", "Market", "Language", "Device", "Depth", "Mode", "Target",
+                 "Query", "Previous UTC", "Date UTC", "Previous capture", "Capture", "Previous position",
+                 "Position", "Change", "Places gained", "Previous URL", "URL"],
+                ([dataset, *scope, mode, targets[0], row["query"], baseline, day,
+                  row["previous"]["capture"].id, row["capture"].id, row["previous"]["ranks"][0],
+                  row["ranks"][0], row["movement"], row["delta"],
+                  next((r.url for r in row["previous"]["hits"][0]), None),
+                  next((r.url for r in row["hits"][0]), None)] for row in selected_changes))
         selected = model["gap_rows"] if report=="keyword-gap" else own
         if report=="compare-domains":
             selected = model["samples"]

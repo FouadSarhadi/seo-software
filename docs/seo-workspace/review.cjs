@@ -118,4 +118,24 @@ module.exports=async function review(browser,p,root){
     assert.equal(await p.locator('[data-restore]').count(),0);
     console.log(slug,'selection, drill, reload, preset and both downloads OK');
   }
+  await p.goto(root+'dashboard?project=Demo');
+  await p.getByRole('link',{name:'Data providers',exact:true}).click();
+  for(const width of [390,1440]){
+    await p.setViewportSize({width,height:820});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  for(const [name,value] of Object.entries({target:'example.test',language:'fa',market:'IR'})){
+    await p.locator('main [name='+name+']').fill(value);
+  }
+  await p.locator('main [name=device]').selectOption('mobile');
+  await p.locator('main [name=file]').setInputFiles(path.join(__dirname,'example-serpapi.json'));
+  await p.locator('[name=verified]').check();
+  await p.getByRole('button',{name:'Import results'}).click();
+  await p.getByRole('link',{name:'Position Changes'}).click();
+  await p.locator('tbody').getByText('Improved +1').waitFor();
+  await p.setViewportSize({width:390,height:820});
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator('.match-strip').getByText('Lost 0').click();
+  await p.getByText('No matching rankings',{exact:false}).waitFor();
+  console.log('Offline provider import, movement drill and mobile layout OK');
 };

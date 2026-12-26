@@ -112,6 +112,7 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 </style></head><body>
 {% macro csrf() %}<input type="hidden" name="token" value="{{ token }}">{% endmacro %}
 <header><a href="{{ seo_url('dashboard',project=project) if project else '/' }}"><span>&#9701;</span> SEO Studio</a>
+<a style="font:600 14px 'Segoe UI',sans-serif" href="{{ seo_url('data-providers',project=project) }}">Data providers</a>
 {% if nav_projects %}<form class="switch" action="{{ seo_url(report) }}">
 <label for="project">Project</label><select id="project" name="project">{% for p in nav_projects %}
 <option value="{{ p.name }}"{% if p.name==project %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
@@ -133,7 +134,8 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 <span id="hint-{{ slug }}" class="tool-hint" role="tooltip" hidden><b>{{ label }}</b>{{ tool_help[slug] }}</span></span>{% endfor %}
 </details></div>{% endfor %}</nav></aside>
 <main>
-{% if report=='projects' %}
+{% if report=='data-providers' %}{% include 'providers.html' %}
+{% elif report=='projects' %}
 <p class="crumbs">SEO / Workspace</p><h1>Projects</h1>
 {% include "create_project.html" %}
 {% for item in portfolio %}

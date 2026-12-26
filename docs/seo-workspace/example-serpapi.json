@@ -1,0 +1,110 @@
+[
+  {
+    "search_metadata": {
+      "id": "sample1",
+      "status": "Success",
+      "created_at": "2026-01-01 07:04:00 UTC"
+    },
+    "search_parameters": {
+      "engine": "google",
+      "q": "خرید خودرو",
+      "gl": "ir",
+      "hl": "fa",
+      "device": "mobile"
+    },
+    "organic_results": [
+      {
+        "position": 1,
+        "link": "https://second.test/cars",
+        "title": "خرید خودرو"
+      },
+      {
+        "position": 2,
+        "link": "https://example.test/cars",
+        "title": "خرید خودرو"
+      }
+    ],
+    "related_searches": [
+      {
+        "query": "قیمت خودرو"
+      }
+    ],
+    "related_questions": [
+      {
+        "question": "چگونه خودرو بخریم؟"
+      }
+    ]
+  },
+  {
+    "search_metadata": {
+      "id": "sample2",
+      "status": "Success",
+      "created_at": "2026-01-02 07:04:00 UTC"
+    },
+    "search_parameters": {
+      "engine": "google",
+      "q": "خرید خودرو",
+      "gl": "ir",
+      "hl": "fa",
+      "device": "mobile"
+    },
+    "organic_results": [
+      {
+        "position": 1,
+        "link": "https://example.test/cars",
+        "title": "خرید خودرو"
+      },
+      {
+        "position": 2,
+        "link": "https://third.test/cars",
+        "title": "خرید خودرو"
+      }
+    ],
+    "related_searches": [
+      {
+        "query": "قیمت خودرو"
+      }
+    ],
+    "related_questions": [
+      {
+        "question": "چگونه خودرو بخریم؟"
+      }
+    ]
+  },
+  {
+    "search_metadata": {
+      "id": "sample3",
+      "status": "Success",
+      "created_at": "2026-01-02 07:04:00 UTC"
+    },
+    "search_parameters": {
+      "engine": "google",
+      "q": "قیمت خودرو",
+      "gl": "ir",
+      "hl": "fa",
+      "device": "mobile"
+    },
+    "organic_results": [
+      {
+        "position": 1,
+        "link": "https://second.test/cars",
+        "title": "قیمت خودرو"
+      },
+      {
+        "position": 2,
+        "link": "https://example.test/price",
+        "title": "قیمت خودرو"
+      }
+    ],
+    "related_searches": [
+      {
+        "query": "خرید خودرو"
+      }
+    ],
+    "related_questions": [
+      {
+        "question": "چگونه خودرو بخریم؟"
+      }
+    ]
+  }
+]

@@ -75,6 +75,14 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 
 - [ ] **32 - Help beside tools.** Hover over the question mark beside Dashboard. Check that the text explains how to open a report. Use Escape to dismiss, Tab to focus another help button and Enter to pin it. At phone width tap the question mark, then tap outside. Confirm the explanation fits and the active report stays unchanged.
 
+## W1B and W8A — Data providers and position changes
+
+Use page 11 of the [testing guide](SEO-Studio-Testing-Guide.docx) in a new Practice project. Use no credentials. These manual checks are open.
+
+- [ ] **33 — Import and replay.** In Data providers import [the sample](example-serpapi.json) for example.test, IR, fa and mobile. Expect three searches and two UTC dates. Repeat the import and confirm one entry. Select desktop instead and verify rejection without saving. Switch to a different project and confirm the import is hidden.
+- [ ] **34 — Position Changes.** Compare January 2 with January 1. Expect one common query and one improvement from 2 to 1. Inspect both URLs and open the current result. Export Improved and compare its single row to the page. Lost should have no rows. The other keyword in Positions has no earlier measurement. Open Domain Overview and follow Improved back. Check at phone width, keyboard only and 200% zoom.
+- [ ] **35 — Related queries.** Reopen the import and select January 2. Explore related searches and questions separately. Verify the return to the original Persian query adds no unique term. January 1 should use only that day's evidence. On a real authorized sample later, follow the [market checks](PROVIDER_PLAN.md#conditions-for-enabling-live-providers) before trusting location or coverage.
+
 ## Developer verification record
 
 | Phase | Checks completed | Still to verify |
@@ -85,6 +93,18 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 | [7](PHASE_7.md) | English and Persian fixtures, clustering threshold, answer cycles, project isolation, revision recovery and conflicts, three local crawls, Edge at 1440 and 390 pixels | Saved WordPress inventory and a real reference crawl |
 | [8](PHASE_8.md) | Answer and panel arithmetic, nine CSV comparisons, restart and archived input, offline Edge at four widths | Actual 200% keyboard journey, usability, scale and live validation |
 | [9](PHASE_9.md) | Dated synthetic ranks, parser cache, fallback rejection, duplicate delivery, offline Edge session and bilingual graph replay | Actual Iran locale, Google layout coverage, retrieval timing and held-out relevance |
+| [W1B/W8A](PROVIDER_PLAN.md) | Offline import, five movement groups, sample replay, isolation, partial results, API key omission and rejection of key-bearing result URLs, filtered CSV and browser drill-down. Verified all 43 reference hashes. | Checks 33–35, account eligibility, live locale, retrieval cost, retention and measured depth |
 | [W0/W1](W0_W1.md) | 43 cases, eight paired layouts, 287 passes, two skips, 120 Edge loads, two-table selected exports and 100k Dashboard benchmark | 35 paired scenarios, 144 witnesses, real account comparison, keyboard and 200% acceptance |
+
+The provider release passed 298 automated tests. Hazm and the separate Chromium check were skipped because those dependencies were unavailable. The test client emitted one deprecation warning. The independent Edge run passed 120 route loads at 390, 640, 1280 and 1440 CSS pixels with zero external requests. It exercised the provider import, Improved and Lost, mobile overflow, help and Dashboard and Keyword Magic downloads. The 43 scorecard rows agreed with the CSV. All 144 unresolved control labels remain open. The two Word files were rendered and reviewed at four and twelve pages.
+
+To repeat the provider checks, run these from the repository root in the project environment. The archive comparison uses the original saved HTML on this machine.
+
+```powershell
+python -m pytest -q tests/test_studio_providers.py tests/test_competitive.py
+python docs/seo-workspace/verify.py --archive "C:/Users/ASUS/Desktop/personal/semrush"
+python docs/seo-workspace/acceptance.py
+python docs/seo-workspace/rehearse.py --review
+```
 
 The guide release passed 288 automated tests with two skips (Hazm and the Chromium-specific check). Edge verified tooltip placement and keyboard dismissal at 1440 and 390 CSS pixels, plus 120 report loads. Manual touch and live-source checks remain open.

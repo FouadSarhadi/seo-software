@@ -12,6 +12,7 @@ from seo_analysis.ui.seo_reports import NAV, register_reports, report_url
 from seo_analysis.ui.server import build_host
 from seo_analysis.ui.site_audit import register_audits
 from seo_analysis.ui.links import register_links
+from seo_analysis.ui.providers import register_providers
 from seo_analysis.ui.discovery import register_discovery
 from seo_analysis.ui.insights import register_insights
 from seo_analysis.ui.guide import TOOL_HELP
@@ -59,6 +60,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)
 
+    register_providers(app, history, render, verify_token)
     register_discovery(app, history, render, detail, artifact_path, verify_token, form)
     register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary,
                      ga4_summary, finding_labels, form,
