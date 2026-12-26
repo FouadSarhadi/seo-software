@@ -83,7 +83,21 @@ Use page 11 of the [testing guide](SEO-Studio-Testing-Guide.docx) in a new Pract
 - [ ] **34 — Position Changes.** Compare January 2 with January 1. Expect one common query and one improvement from 2 to 1. Inspect both URLs and open the current result. Export Improved and compare its single row to the page. Lost should have no rows. The other keyword in Positions has no earlier measurement. Open Domain Overview and follow Improved back. Check at phone width, keyboard only and 200% zoom.
 - [ ] **35 — Related queries.** Reopen the import and select January 2. Explore related searches and questions separately. Verify the return to the original Persian query adds no unique term. January 1 should use only that day's evidence. On a real authorized sample later, follow the [market checks](PROVIDER_PLAN.md#conditions-for-enabling-live-providers) before trusting location or coverage.
 
+## W2
+
+Use the [worked example](W2.md) and a fresh Review traffic project. These are manual checks. Leave them open until you try them.
+
+- [ ] **36 — Compare dates.** In Dashboard, import [chart](w2-chart.csv), [pages](w2-pages.csv) and [page queries](w2-page-queries.csv) together for sc-domain:example.test and January 1–4, 2026. Expect 170 total clicks, 100 in the first two days and 70 in the last two.
+- [ ] **37 — Sort Projects.** Sort by Largest click decline. Open Review traffic, confirm the property and look for −30. Choose Review page changes. Expect /cars at −35 and /bikes at +5. Check the property total separately from visible page clicks.
+- [ ] **38 — Drill down.** Open /cars. Check 19 visible query clicks against 25 page clicks. Export filtered CSV. Expect −24 for خرید خودرو and a blank change for قیمت خودرو. Save the first query to Recovery, market IR.
+- [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
+- [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
+
 ## Developer verification record
+
+W2 passed 301 tests. Optional Hazm and separate Chromium checks were skipped and the test client reported a deprecation warning. The independent Edge rehearsal passed 120 route loads at four widths and the Persian decline, export and save workflow with no external requests. The local test site covered a smaller crawl and a verified fix. Simulated Google responses covered project switching, GSC, GA4, PageSpeed and CrUX. All 43 reference hashes matched. The 100,000-row benchmark measured 0.439 seconds cold and 0.194 seconds at the 95th percentile of 30 warm filtered requests. These results apply to the local fixtures only.
+
+Repeat with `python -m pytest -q -rs`, `python docs/seo-workspace/benchmark_report.py` and the archive, acceptance and browser commands below.
 
 | Phase | Checks completed | Still to verify |
 |---|---|---|

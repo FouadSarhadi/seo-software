@@ -34,7 +34,7 @@ def saved_audit(run, data, artifact_path):
     summary = {
         "id": run["id"], "site": scope[0], "status": run["status"], "started": run["started"],
         "discovered": counts.get("discovered"), "limit": target.get("limit"),
-        "scope": scope,
+        "scope": scope, "health": None, "limited": False,
         "warnings": manifest.get("warnings", []), "observed": None, "rules": None,
         "affected": None, "findings": None, "unassessed": None,
     }
@@ -52,8 +52,14 @@ def saved_audit(run, data, artifact_path):
     if isinstance(summary["discovered"], int):
         summary["unassessed"] = max(0, summary["discovered"] - len(distinct_urls))
     if "findings.json" in artifacts:
-        summary.update(rules=audit.rules(), findings=len(audit.findings),
+        limited = bool(summary["unassessed"] or run["status"] != "succeeded"
+                       or (summary["limit"] and len(audit.pages) >= summary["limit"]))
+        summary.update(limited=limited, errors=sum(f.category == "error" for f in audit.findings),
+                       warnings_count=sum(f.category == "warning" for f in audit.findings),
+                       rules=audit.rules(), findings=len(audit.findings),
                        affected=len({page.url for page in audit.pages if page.rules}))
+        if distinct_urls and (not limited or summary["affected"]):
+            summary["health"] = round(100*(1-summary["affected"]/len(distinct_urls)), 1)
     return summary
 
 

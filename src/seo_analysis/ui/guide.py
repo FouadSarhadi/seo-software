@@ -1,9 +1,9 @@
 """Beginner help shared by the Studio sidebar and Word tool directory."""
 
 TOOL_HELP = {
-    "projects": "Keep each website and its reports together. Choose Create project, then enter a name and an optional website.",
-    "dashboard": "See one project's results. Select a project at the top, then open a card to see its source. A dash means no measurement is available.",
-    "site-audit": "Check a website you manage for technical issues. Choose Set up, enter the starting page and limit the crawl. Open a finding to see affected pages.",
+    "projects": "Sort by Largest click decline to see which sites need attention. Check each date range, then select a project.",
+    "dashboard": "See one project's results. Open a page losing clicks to find its search terms. A dash means no reliable comparison is available.",
+    "site-audit": "Sort by errors, then open a finding to see affected pages. Compare crawls after a fix. Unassessed means the check was inconclusive.",
     "position-tracking": "Follow rankings over time. Create a campaign, add terms from Saved Keywords and import matching results. An unchecked day has no rank.",
     "domain-overview": "Choose a market, date and domain. Select Improved or Lost to see which searches changed since the earlier date.",
     "organic-rankings": "Open Position Changes to see which keywords moved. Compare two dates in the same sample and open a keyword to check the results.",
@@ -29,6 +29,6 @@ TOOL_HELP = {
     "semrush-rank": "Compare domains in your saved search sample. Better positions earn more points. This ranking covers only the sample.",
     "search-discovery": "Find related searches. Import saved pages or a CSV, enter a starting query and choose which branches to explore.",
     "on-page-seo-checker": "Check a published page against your target phrases. Select a saved crawl and review the evidence before accepting an idea.",
-    "organic-traffic-insights": "Investigate traffic changes. Connect Search Console, choose a property and sync dates. Add Analytics for page visits.",
+    "organic-traffic-insights": "Open a page, select a query and save it to a list. Analytics sessions belong to pages. Some search terms stay hidden.",
     "link-building": "Keep track of possible link opportunities. Review a prospect, save a note and update its status after you contact it.",
 }

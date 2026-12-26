@@ -72,6 +72,20 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         result = post("inspect", audit=first, url=url)
         evidence = dom(result.headers["location"]).main.text
         assert "2026-03-01" in evidence and "2026-02-25" in evidence
+        def performance(ctx, request):
+            field = hasattr(request, "target")
+            write_json(ctx.directory / "performance.json", {
+                "kind": "field" if field else "lab", "status":"available",
+                "scope": "url", "form_factor":"PHONE", "device":"mobile",
+                "metrics":{"LCP":{"p75" if field else "value": 2345 if field else 1234,"unit":"ms"}}})
+            return {"counts":{"metrics":1}}
+
+        for spec, op in [(tools.PAGESPEED,"speed"), (tools.CRUX,"field")]:
+            monkeypatch.setitem(OPERATIONS, spec, (OPERATIONS[spec][0], performance))
+            result = post(op, audit=first, url=url)
+        observed = dom(result.headers["location"]).main.text
+        assert "75th percentile" in observed and "2345 ms" in observed
+        assert "lab test" in observed and "1234 ms" in observed
         assert post("review", audit=first, url=url, rule="fake", status="ignored").status_code == 400
         response = post("review", audit=first, url=url, rule="seo.missing-title", status="reviewed", note="Check title")
         assert "Check title" in str(dom(response.headers["location"]))
@@ -79,12 +93,18 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         second, latest = crawl(1)
         compare = dom(latest.main.select_one('a[href*="section=compare"]')["href"])
         assert "Unassessed" in compare.main.text
+        audit_list = dom(ROOT+"?order=errors")
+        assert "Limited crawl" in audit_list.main.text
+        assert "Errors" in audit_list.main.text and "Warnings" in audit_list.main.text
+        assert "Unassessed" in dom(audit_list.select_one('tbody a[href*="section=compare"]')["href"]).main.text
         assert "Persistent" in compare.main.text
         assert "Check title" in str(dom(ROOT+"?"+urlencode(dict(project="First",audit=second,url=url))))
         site.add("/", "<html><title>Updated</title><main>Content</main></html>")
         third, latest = crawl(2)
         final = dom(latest.main.select_one('a[href*="section=compare"]')["href"])
         assert "Fixed" in final.main.text
+        assert int(final.select_one(".tiles article:nth-child(2) strong").text) >= 1
+        assert "fixed" in dom(ROOT+"?order=health").main.text
 
 
 def test_cancel_queue(tmp_path):

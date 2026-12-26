@@ -16,7 +16,7 @@ from seo_analysis.ui.providers import register_providers
 from seo_analysis.ui.discovery import register_discovery
 from seo_analysis.ui.insights import register_insights
 from seo_analysis.ui.guide import TOOL_HELP
-from seo_analysis.ui.dashboard import portfolio, register_dashboard
+from seo_analysis.ui.dashboard import project_cards, register_dashboard
 
 PORT = 8766
 SECTIONS = ("Projects", "Site Performance", "Competitive Analysis", "Keyword Research",
@@ -55,7 +55,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
     def render(view, *, status_code=200, **fields):
         if fields["report"] == "projects":
-            fields["portfolio"] = portfolio(history).values()
+            fields["portfolio"] = project_cards(history, fields.get("project_order", "name"))
         fields.update(tool_help=TOOL_HELP, seo_nav=SIDEBAR, seo_url=report_url,
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)

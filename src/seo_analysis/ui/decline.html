@@ -1,0 +1,23 @@
+<section class="recovery" aria-label="Search performance comparison">
+<div class="dash-head"><h2>Search performance</h2><a href="{{ insights_link() }}">Review page changes →</a></div>
+<p class="dash-note">Search Console · <bdi>{{ meta.property or 'Unspecified property' }}</bdi> · {{ mapping }} · {{ meta.timezone or 'Source time' }}</p>
+{% if interval %}
+<div class="dash-head"><div>
+<strong style="font:600 28px var(--display);color:{{ '#ae362b' if interval.change is not none and interval.change<0 else '#106a60' }}">{{ '%+d'|format(interval.change) if interval.change is not none else '—' }} clicks</strong>
+<div>Current {{ number(interval.current) }} · {{ interval.start }} – {{ interval.end }}</div>
+<small>Previous {{ number(interval.previous) }} · {{ interval.prior }} – {{ interval.previous_end }}</small></div>
+<div><b>Google organic · GA4</b>
+{% if ga and ga_matched %}<div>{{ number(ga_total) }} sessions · {{ ga.timezone or 'Property time' }}</div>
+<small>{{ ga.property }} · Stream {{ ga.stream_id or 'unspecified' }} · {{ interval.start }} – {{ interval.end }} · {{ ga.landing_origin }}</small>
+{% else %}<div><a href="{{ seo_url('organic-traffic-insights',project=project,source=source) }}">Check Analytics setup and dates</a></div>{% endif %}</div></div>
+{% if interval.change is none %}<p>Incomplete daily totals or partial coverage. Property change is unavailable.</p>{% endif %}
+{% if losses %}<h3 style="margin-top:16px">Pages losing clicks</h3>
+{% for row in losses %}<div class="dash-row"><a href="{{ insights_link(landing_page=row.name,view='queries') }}"><bdi>{{ row.name }}</bdi></a>
+<b style="white-space:nowrap;color:#ae362b">{{ row.change }} clicks</b></div>{% endfor %}
+{% elif comparable_pages %}<p>No click losses among comparable pages.</p>
+{% else %}<p>Compare pages with a dated Pages file covering both periods.</p>{% endif %}
+<small>{{ comparable_pages }} comparable pages · Select a losing page to inspect its queries. Visible page clicks can differ from property totals.</small>
+{% else %}<p>Choose a date range with an equally long earlier period in this snapshot. The full range compares the last two equal periods, up to 28 days each.</p>
+{% if ga_matched %}<p>GA4 · {{ ga.property }} · {{ ga.timezone }} · {{ number(ga_total) }} Google organic sessions · {{ state.start }} – {{ state.end }}</p>{% endif %}
+{% endif %}
+</section>

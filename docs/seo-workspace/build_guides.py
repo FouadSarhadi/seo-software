@@ -74,6 +74,7 @@ def guide(testing):
     step(doc,"5. Import two files.","In Dashboard, open Import Google Search Console data. Enter sc-domain:example.test and select January 1–28, 2026. Hold Ctrl to select example-chart.csv and example-pages.csv together. Choose Import snapshot.")
     step(doc,"6. Check your results.","Look for 207 clicks over 27 measured days. In the daily chart, January 8 has a gap because the file contains no reading for that day. Open a row under Pages to see its source.")
     step(doc,"7. Try rankings.","Open Data providers in the top bar. Import example-serpapi.json for example.test with IR, fa and mobile. Confirm the sample settings. Open Position Changes to see a keyword move from 2 to 1.")
+    step(doc,"8. Find a decline.","Use the same property for January 1–4, 2026 in Dashboard. Import the three files starting with w2- together. Open /cars under Pages losing clicks. Select a query, name a new list and choose Save selected.")
     doc.add_heading("Find your way around",2)
     doc.add_paragraph("Projects lists your websites. Dashboard shows one project. Use the selector at the top and choose Switch. Hover over a ? beside any tool, tap it or reach it with Tab. Press Escape to close the tip.")
     doc.add_paragraph("A dash means no reading. Zero is a measured value. To stop Studio, return to its startup window and press Ctrl+C. Your saved reports stay on this computer.")
@@ -128,7 +129,7 @@ def checks(doc):
         p=doc.add_paragraph(steps)
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
-    assert ids=={f"{n:02}" for n in range(1,36)}
+    assert ids=={f"{n:02}" for n in range(1,41)}
 
 
 if __name__=="__main__":

@@ -1,4 +1,4 @@
-{% macro health(a) %}{% if a and a.observed and a.affected is not none %}{{ ((a.observed-a.affected)*100/a.observed)|round(1) }}%{% else %}—{% endif %}{% endmacro %}
+{% macro health(a) %}{% if a and a.health is not none %}{{ a.health }}%{% else %}—{% endif %}{% endmacro %}
 {% macro hidden(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
 {% macro fields(name) %}{{ csrf() }}{{ hidden('project',name) }}{% endmacro %}
 {% macro issue(r) %}<a href="{{ audit_link(project,audit=rid,section='pages',rule=r.rule) }}">{{ labels.get(r.rule,r.rule) }}</a>{% endmacro %}
@@ -6,12 +6,19 @@
 <div class="page-head"><h1>Site Audit</h1><a href="/seo/projects">Manage projects</a></div>
 <p>Local health is the percentage of observed pages without reported findings. Unvisited pages are excluded.</p>
 {% if cards is defined %}
-<div class="table"><table><thead><tr><th>Project</th><th>Last crawl</th><th>Observed / discovered</th><th>Health</th><th>Issues</th><th>Action</th></tr></thead>
+<form class="controls">{{ hidden('project',project) }}
+<label>Sort audits<select name="order">{% for k,label in [('project','Project'),('started','Latest crawl'),('observed','Most pages'),('health','Lowest health'),('errors','Most errors'),('warnings_count','Most warnings'),('findings','Most findings')] %}
+<option value="{{ k }}" {% if order==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button>Sort</button></form>
+<p>Changes compare findings on the same crawl source. Missing pages remain unassessed. A dash means no usable measurement.</p>
+<div class="table"><table><thead><tr><th>Project</th><th>Last crawl</th><th>Observed / discovered</th><th>Site health</th><th>Errors</th><th>Warnings</th><th>All findings</th><th>Changes</th><th>Action</th></tr></thead>
 <tbody>{% for name,a,current in cards %}<tr><td><a href="{{ audit_link(name,audit=a.id) if a else audit_link(name,setup=1) }}">{{ name }}</a></td>
 <td>{{ a.started if a else 'Never' }} {{ a.status if a }}</td><td>{{ a.observed if a and a.observed is not none else '—' }} / {{ a.discovered if a and a.discovered is not none else '—' }}</td>
-<td>{{ health(a) }}</td><td>{% if a and a.findings is not none %}<a href="{{ audit_link(name,audit=a.id) }}">{{ a.findings }} findings</a>{% else %}—{% endif %}</td>
+<td>{{ health(a) }}{% if a and a.limited %}<br>Limited crawl{% endif %}</td>
+{% for field in ['errors','warnings_count'] %}<td>{{ a[field] if a and a.rules is not none else '—' }}</td>{% endfor %}
+<td>{% if a and a.findings is not none %}<a href="{{ audit_link(name,audit=a.id) }}">{{ a.findings }} findings</a>{% else %}—{% endif %}</td>
+<td>{% if a and a.base %}<a href="{{ audit_link(name,audit=a.id,section='compare',base=a.base) }}">{{ a.change['New'] }} new · {{ a.change['Fixed'] }} fixed · {{ a.change['Unassessed'] }} unassessed</a>{% else %}—{% endif %}</td>
 <td>{% if current %}<a href="{{ audit_link(name,job=current[0]) }}">{{ current[1].status }}</a>{% else %}<a href="{{ audit_link(name,setup=1) }}">Set up</a>{% endif %}</td></tr>
-{% else %}<tr><td colspan="6"><a href="/seo/projects">Create your first project</a></td></tr>{% endfor %}</tbody></table></div>
+{% else %}<tr><td colspan="9"><a href="/seo/projects">Create your first project</a></td></tr>{% endfor %}</tbody></table></div>
 {% else %}
 {% if job %}<section><h2>{{ job.status|capitalize }}</h2><p>{{ job.detail }}</p>
 {% if job.status in ['queued','running'] %}<meta http-equiv="refresh" content="3">
@@ -47,14 +54,20 @@
 {% if decision %}<small>Reviewed {{ decision.updated_at }} · {{ decision.run_id }} {% if fingerprint!=decision.fingerprint %} · Evidence changed, check again{% endif %}</small>{% endif %}</form>{% endfor %}
 <h2>Google observations</h2><p>Each check sends this URL to Google. Index inspection uses the connected Search Console property.</p>
 <form method="post" class="controls" action="/seo/site-audit/action">{{ fields(project) }}{{ hidden('audit',rid) }}{{ hidden('url',focus.url) }}{{ hidden('rule',rule) }}
-<button name="op" value="inspect">Inspect indexed URL</button><button name="op" value="speed">Run mobile PageSpeed</button></form>
+<button name="op" value="inspect">Inspect indexed URL</button><button name="op" value="speed">Run mobile PageSpeed</button>
+<button name="op" value="field">Check mobile CrUX</button><small>CrUX requires a configured performance API key and enough real visits.</small></form>
 {% for run,data,warnings in observations %}<section>{{ run.tool }} · {{ run.status }} · Local crawl {{ a.started }} · Retrieved {{ data.retrieved_at or run.started }}
 {% if data.result %}{% set index=data.result.get('indexStatusResult',{}) %}<p>Google last crawl {{ index.lastCrawlTime or 'Unknown' }} · {{ data.property }} · {{ index.coverageState }} · Google canonical {{ index.googleCanonical or 'Unknown' }}</p>{% endif %}
-{% for k,m in data.get('metrics',{}).items() %}<p>{{ k }} · {{ m.value if m.value is not none else '—' }} {{ m.unit }}</p>{% endfor %}
+{% if data.kind=='field' %}<h3>CrUX · real visits · 75th percentile</h3>
+<p>{{ data.form_factor }} · {{ data.scope }} · {{ data.status }}</p>
+{% if data.collection_period %}<p>Collection period {% for day in [data.collection_period.firstDate,data.collection_period.lastDate] %}{{ day.year }}-{{ day.month }}-{{ day.day }}{{ ' to ' if loop.first else '' }}{% endfor %}</p>{% endif %}
+{% elif data.kind=='lab' %}<h3>Lighthouse · lab test</h3><p>{{ data.source }} · {{ data.device or data.requested_strategy }}</p>{% endif %}
+{% for k,m in data.get('metrics',{}).items() %}{% set measurement=m.p75 if data.kind=='field' else m.value %}<p>{{ k }} · {{ measurement if measurement is not none else '—' }} {{ m.unit }}</p>{% endfor %}
 {% for w in warnings %}<p>{{ w }}</p>{% endfor %}</section>{% endfor %}
 {% elif section=='compare' %}
 {% if older %}<form class="controls">{{ hidden('project',project) }}{{ hidden('audit',rid) }}{{ hidden('section','compare') }}
 <label>Earlier crawl<select name="base">{% for r in older %}<option value="{{ r.id }}" {% if r.id==base %}selected{% endif %}>{{ r.started }} · {{ r.status }}</option>{% endfor %}</select></label><button>Compare</button></form>
+<div class="tiles">{% for label in ['New','Fixed','Persistent','Unassessed'] %}<article>{{ label }}<strong>{{ counts[label] }}</strong></article>{% endfor %}</div>
 <p>Missing pages and inconclusive checks are unassessed. Open either crawl to inspect the evidence.</p>
 <div class="table"><table><tr><th>Change</th><th>Issue</th><th>URL</th><th>Evidence</th></tr>
 {% for url,key,state in differences %}<tr><td>{{ state }}</td><td>{{ labels.get(key,key) }}</td><td>{{ url }}</td><td>{% for run,label,urls in [(base,'Earlier',old_urls),(rid,'Current',new_urls)] %}{% if url in urls %}<a href="{{ audit_link(project,audit=run,url=url) }}">{{ label }}</a> {% endif %}{% endfor %}</td></tr>{% else %}<tr><td colspan="4">No page findings.</td></tr>{% endfor %}</table></div>

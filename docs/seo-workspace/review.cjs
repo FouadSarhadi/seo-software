@@ -138,4 +138,36 @@ module.exports=async function review(browser,p,root){
   await p.locator('.match-strip').getByText('Lost 0').click();
   await p.getByText('No matching rankings',{exact:false}).waitFor();
   console.log('Offline provider import, movement drill and mobile layout OK');
+  await p.goto(root+'dashboard?project=Other');
+  const upload=p.locator('form[action="/seo/dashboard/import"]');
+  await upload.locator('[name=property]').fill('sc-domain:example.test');
+  await upload.locator('[name=start]').fill('2026-01-01');
+  await upload.locator('[name=end]').fill('2026-01-04');
+  await upload.locator('[type=file]').setInputFiles(['chart','pages','page-queries'].map(k=>path.join(__dirname,'w2-'+k+'.csv')));
+  await upload.getByRole('button',{name:'Import snapshot'}).click();
+  await p.locator('.recovery').getByText('-30 clicks').waitFor();
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:900});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await p.screenshot({path:folder+'/w2-dashboard-'+width+'.png'});
+  }
+  await p.locator('.recovery .dash-row a').click();
+  await p.locator('tbody').getByText('خرید خودرو',{exact:true}).waitFor();
+  assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'-24');
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const [csv]=await Promise.all([p.waitForEvent('download'),p.getByText('Export filtered CSV',{exact:true}).click()]);
+  await csv.saveAs(folder+'/w2-decline.csv');
+  assert(fs.readFileSync(folder+'/w2-decline.csv','utf8').includes('خرید خودرو'));
+  await p.locator('input[name=terms]').first().check();
+  await p.locator('[name=new_list]').fill('Recovery');
+  await p.locator('input[name=market]').fill('IR');
+  await p.getByRole('button',{name:'Save selected',exact:true}).click();
+  await p.waitForURL(/saved-keywords/);
+  assert((await p.locator('main').innerText()).includes('خرید خودرو'));
+  await p.goto(root+'projects?order=change');
+  assert((await p.locator('section[data-id]').first().innerText()).includes('Other'));
+  await p.goto(root+'site-audit?order=health');
+  await p.getByText('Warnings',{exact:true}).first().waitFor();
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  console.log('W2 mobile import, losing page, Persian query, export, list and portfolios OK');
 };

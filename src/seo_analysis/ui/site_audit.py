@@ -1,4 +1,5 @@
 """Studio Site Audit routes over project-scoped crawl evidence."""
+from collections import Counter
 from functools import partial
 import json
 
@@ -7,12 +8,12 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from seo_analysis.app.runner import ToolRunner
-from seo_analysis.connectors.performance import PageSpeedInput
+from seo_analysis.connectors.performance import CruxInput, PageSpeedInput
 from seo_analysis.connectors.search_console import InspectionInput
 from seo_analysis.core import tools
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.ui.audit_read import load_audit
-from seo_analysis.ui.audit_workspace import audit_workspace, saved_audit
+from seo_analysis.ui.audit_workspace import audit_scope, audit_workspace, saved_audit
 from seo_analysis.ui.seo_reports import report_url
 from seo_analysis.web.crawl import CrawlConfig
 
@@ -99,25 +100,35 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 raise HTTPException(400, "Choose an observed issue and review decision.")
             history.save_finding_review(project, rule, url, status=f["status"], note=f.get("note","")[:500],
                                         fingerprint=page.fingerprint, evidence_id=page.evidence_id, run_id=rid)
-        elif op in ("inspect", "speed"):
-            spec, params = ((tools.URL_INSPECTION, InspectionInput(url)) if op == "inspect"
-                            else (tools.PAGESPEED, PageSpeedInput(url)))
+        elif op in ("inspect", "speed", "field"):
+            spec, params = {"inspect": (tools.URL_INSPECTION, InspectionInput(url)),
+                            "speed": (tools.PAGESPEED, PageSpeedInput(url)),
+                            "field": (tools.CRUX, CruxInput(url, form_factor="PHONE"))}[op]
             await run_in_threadpool(runner.run, spec, params, project=project, log=lambda _: None)
         else:
             raise HTTPException(400)
         return RedirectResponse(link(project, audit=rid, url=url, rule=rule), 303)
 
     def observations(project, url):
-        reports = {tools.URL_INSPECTION.id: "inspection.json", tools.PAGESPEED.id: "performance.json"}
+        reports = {tools.URL_INSPECTION.id: "inspection.json", tools.PAGESPEED.id: "performance.json",
+                   tools.CRUX.id: "performance.json", tools.LIGHTHOUSE.id: "performance.json",
+                   tools.LOCAL_LIGHTHOUSE.id: "performance.json"}
         for r in history.list_runs(project, archived=False):
             if r["tool"] not in reports:
                 continue
             data = detail(r["id"])
             manifest = data["manifest"]
-            if manifest["parameters"].get("url") != url:
+            params = manifest["parameters"]
+            target = params.get("url") or params.get("target")
+            if target != url and r["tool"] not in (tools.LIGHTHOUSE.id, tools.LOCAL_LIGHTHOUSE.id):
                 continue
-            name = reports.pop(r["tool"])
+            name = reports[r["tool"]]
             payload = json.loads(artifact(data, name).read_text("utf8")) if name in manifest["artifacts"] else {}
+            if r["tool"] in (tools.LIGHTHOUSE.id, tools.LOCAL_LIGHTHOUSE.id) and payload.get("requested_url") != url:
+                continue
+            if r["tool"] == tools.CRUX.id and params.get("scope") != "url":
+                continue
+            reports.pop(r["tool"])
             yield r, payload, manifest.get("warnings", [])
             if not reports:
                 break
@@ -136,12 +147,35 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             return RedirectResponse(link(project, audit=job.run_id), 303)
         if not (rid or jid or args.get("setup")):
             cards = []
+            order = args.get("order","project")
             for p in history.projects():
                 name = p["name"]
-                latest = next(iter(runs(name)), None)
+                history_rows = runs(name)
+                latest = next(iter(history_rows), None)
                 summary = saved_audit(latest, detail(latest["id"]), artifact) if latest else None
+                if summary and summary["rules"] is not None:
+                    for previous in history_rows[1:]:
+                        manifest = detail(previous["id"])["manifest"]
+                        if (audit_scope(manifest) != summary["scope"] or
+                                not {"findings.json", "snapshot.jsonl"} <= set(manifest["artifacts"])):
+                            continue
+                        try:
+                            before = read(history_rows, previous["id"])
+                            after = read(history_rows, latest["id"])
+                            summary["change"] = Counter(s for _, _, s in changes(before, after))
+                            summary["base"] = previous["id"]
+                        except (OSError, ValueError, HTTPException):
+                            pass
+                        break
                 cards.append((name, summary, active.get(name)))
-            return render("seo_report", **ctx, cards=cards)
+            if order in ("started", "observed", "health", "errors", "warnings_count", "findings"):
+                def value(card):
+                    return (card[1] or {}).get(order)
+                cards.sort(key=lambda c: value(c) or ("" if order == "started" else 0), reverse=order != "health")
+                cards.sort(key=lambda c: value(c) is None)
+            else:
+                cards.sort(key=lambda c: c[0].casefold())
+            return render("seo_report", **ctx, cards=cards, order=order)
         if not project:
             raise HTTPException(404)
         items = runs(project)
@@ -167,15 +201,15 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 position = next(i for i, r in enumerate(items) if r["id"] == rid)
                 for item in items[position+1:]:
                     m = detail(item["id"])["manifest"]
-                    if ((m["parameters"].get("source") or m["parameters"].get("sitemap")) == meta["site"]
-                            and m["parameters"].get("kind") == ctx["setup"].get("kind") and
+                    if (audit_scope(m) == meta["scope"] and
                             {"findings.json","snapshot.jsonl"} <= set(m["artifacts"])):
                         older.append(item)
                 ctx.update(older=older)
                 if older:
                     base = args.get("base", older[0]["id"])
                     previous = read(older, base)
-                    ctx.update(base=base, differences=list(changes(previous, audit)),
+                    differences = list(changes(previous, audit))
+                    ctx.update(base=base, differences=differences, counts=Counter(s for _, _, s in differences),
                                old_urls={p.url for p in previous.pages}, new_urls={p.url for p in audit.pages})
         return render("seo_report", **ctx)
     return view

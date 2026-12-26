@@ -13,11 +13,13 @@ from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.audit_workspace import saved_audit
 
 
-def ranking_summary(bundle, website):
+def ranking_summary(bundle, website, selected=""):
     groups, scopes, excluded = scopes_for(bundle)
     if not scopes:
         return None
-    key = max(scopes, key=lambda k: (max(groups[scopes[k]]),
+    if selected and selected not in scopes:
+        raise ValueError("Unavailable ranking scope.")
+    key = selected or max(scopes, key=lambda k: (max(groups[scopes[k]]),
               len(groups[scopes[k]][max(groups[scopes[k]])]), scopes[k][-1]))
     scope = scopes[key]
     day = max(groups[scope])
@@ -26,12 +28,12 @@ def ranking_summary(bundle, website):
     sample = groups[scope][day]
     result = analyze({day: sample}, day, [host], "domain")
     ranked = sorted(result["gap_rows"], key=lambda row: row["ranks"][0])
-    return dict(host=host, scope=key, market=scope[1], language=scope[2], engine=scope[0],
+    return dict(host=host, choices=scopes, scope=key, market=scope[1], language=scope[2], engine=scope[0],
                 device=scope[3], depth=scope[4], day=day, terms=len(ranked), total=len(sample),
                 top=ranked[:5], excluded=sum(excluded.values()))
 
 
-def overview(history, project, detail, artifact):
+def overview(history, project, detail, artifact, ranking_scope=""):
     targets = history.targets(project)
     website = targets[0]["url"] if targets else ""
     store = KeywordStore(history)
@@ -61,11 +63,10 @@ def overview(history, project, detail, artifact):
             if tool==tools.AUDIT.id:
                 audit = saved_audit(run,data,artifact)
                 summary["audit"] = audit
-                if audit["observed"] and audit["affected"] is not None:
-                    summary["health"] = round(100*(1-audit["affected"]/audit["observed"]),1)
+                summary["health"] = audit["health"]
             elif tool==BUNDLE_TOOL:
                 bundle = ObservationBundle.model_validate_json(artifact(data,BUNDLE_FILE).read_bytes())
-                ranking = ranking_summary(bundle,website)
+                ranking = ranking_summary(bundle,website,ranking_scope)
                 if ranking:
                     summary["ranking"] = dict(ranking,id=rid)
                 else:
@@ -73,7 +74,7 @@ def overview(history, project, detail, artifact):
             elif tool==AI_TOOL:
                 rows = json.loads(artifact(data,AI_FILE).read_text("utf8"))
                 sample = answers_model(rows, {})
-                summary["ai"] = dict(id=rid, total=sample["total"], domains=len(sample["citations"]),
+                summary["ai"] = dict(id=rid, imported=run['started'][:10], total=sample["total"], domains=len(sample["citations"]),
                                      platforms=len(sample["options"]["platform"]))
             elif website:
                 domain = site(website)

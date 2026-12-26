@@ -4,6 +4,10 @@
 
 The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Review both Word files after regenerating. The generator checks the report names against the menu.
 
+## Investigate a search decline
+
+Open [W2](W2.md) for a four-day example, expected totals and how to interpret incomplete evidence. The testing workbook covers cases 36–40. The next milestone continues from Saved Keywords into tracking.
+
 ## Data providers and position changes
 
 Follow [the provider plan](PROVIDER_PLAN.md) for the offline import format, candidate evaluation and score changes. Use [the Persian sample](example-serpapi.json) with **example.test**, **IR**, **fa** and **mobile**. Tests 33–35 in [the log](TEST_LOG.md) cover import, comparison and discovery.

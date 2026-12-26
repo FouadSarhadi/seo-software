@@ -2,6 +2,8 @@
 
 ## SEO Studio (SR)
 
+Try [the W2 traffic decline example](docs/seo-workspace/W2.md) to follow a drop in clicks from Dashboard to a page, a Persian query, a CSV export and a saved list without a Google account.
+
 Open **Data providers** in the top bar to import [a fictional Persian Google results sample](docs/seo-workspace/example-serpapi.json). Use **example.test**, **IR**, **fa** and **mobile**, then open **Position Changes**. See the [provider plan and updated score](docs/seo-workspace/PROVIDER_PLAN.md) for limits and upcoming work.
 
 **Start here** with the [four-page Word guide](docs/seo-workspace/SEO-Studio-Guide.docx) or the [testing workbook](docs/seo-workspace/SEO-Studio-Testing-Guide.docx). The workbook repeats the guide and adds hands-on checks from page 5.

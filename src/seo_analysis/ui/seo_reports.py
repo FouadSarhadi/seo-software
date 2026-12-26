@@ -148,6 +148,14 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         content_view = register_content(app,history,detail,artifact_path,load_bundle,form,report_url,render)
     register_keyword_actions(app, history, form, verify_token, detail, artifact_path, load_bundle, report_url)
 
+    # Insights uses click ordering and arbitrary query text, independent of SERP sort modes.
+    if insights:
+        @app.get("/seo/organic-traffic-insights")
+        def owned_traffic(request: Request, project: str = ""):
+            if project and project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404, "Unknown project.")
+            return insights(request, project)
+
     @app.get("/seo")
     @app.get("/seo/{report}")
     def seo_report(request: Request, report: str = "dashboard", project: str = "", dataset: str = "", capture: str = "",
@@ -163,8 +171,6 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             raise HTTPException(404, "Unknown project.")
         if audits_view and report == "site-audit":
             return audits_view(request, project)
-        if insights and report == "organic-traffic-insights":
-            return insights(request, project)
         if dashboard and report == "dashboard":
             return dashboard(request, project)
         if not project and projects and not (dashboard and report == "projects"):
@@ -179,6 +185,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
                        seo_url=report_url, audits=audits[:10], datasets=datasets, existing=existing,
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
+        if report == "projects":
+            context["project_order"] = request.query_params.get("order", "name")
         if audits_view and report in PANELS:
             return panels_view(request,context)
         if audits_view and report in CONTENT:

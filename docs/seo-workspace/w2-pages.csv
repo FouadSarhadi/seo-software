@@ -1,0 +1,9 @@
+Date,Page,Clicks,Impressions,Position
+2026-01-01,https://example.test/cars,30,250,3
+2026-01-02,https://example.test/cars,30,250,3
+2026-01-03,https://example.test/cars,10,190,7
+2026-01-04,https://example.test/cars,15,200,6
+2026-01-01,https://example.test/bikes,15,150,4
+2026-01-02,https://example.test/bikes,15,150,4
+2026-01-03,https://example.test/bikes,16,150,4
+2026-01-04,https://example.test/bikes,19,150,3

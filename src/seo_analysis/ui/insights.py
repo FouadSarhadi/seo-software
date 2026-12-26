@@ -1,4 +1,5 @@
 """Studio source bindings, historical snapshots and Organic Traffic Insights."""
+import sqlite3
 from collections import Counter, defaultdict
 from datetime import date, timedelta
 import json
@@ -10,6 +11,7 @@ from fastapi.responses import RedirectResponse
 from seo_analysis.core import tools
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.performance import metrics
+from seo_analysis.research.owned import aligned, contains, delta, mapping
 from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.dashboard import FILE, catalog
 from seo_analysis.ui.keyword_routes import table_export
@@ -71,7 +73,8 @@ def report(data, analytics, start, end, page, term, query_mode):
                     and source["period_start"] <= start <= end <= source["observed"])
 
     origin = ga.get("landing_origin","")
-    comparable = bool(eligible(meta) and eligible(ga) and origin and ga.get("channel") == "google / organic"
+    comparable = bool(analytics.get("allow_join", True) and aligned(meta, ga) and not (ga.get("partial") or ga.get("capped"))
+                      and eligible(meta) and eligible(ga) and origin and ga.get("channel") == "google / organic"
                       and meta.get("search_type") == "web" and (analytics.get("landing") or
                       (start,end)==(ga["period_start"],ga["observed"])))
     grouped, earlier, sessions = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -83,7 +86,9 @@ def report(data, analytics, start, end, page, term, query_mode):
         matches.append(r)
         path = r.get("url","")
         if comparable and path.startswith("/") and not path.startswith("//"):
-            sessions[url_key(origin+path)].append(r)
+            landing = origin.rstrip("/") + path
+            if contains(meta["property"], landing):
+                sessions[url_key(landing)].append(r)
     dimension = "query" if query_mode else "url"
     profile = "pairs" if page else ("queries" if query_mode else "pages")
     for r in data.get(profile, fallback):
@@ -94,20 +99,21 @@ def report(data, analytics, start, end, page, term, query_mode):
             grouped[key].append(r)
         elif prior and prior >= first and prior <= r.get("date","") < start:
             earlier[key].append(r)
-    identities = Counter(url_key(k) for k in grouped) if not query_mode else {}
+    identities = Counter(url_key(k) for k in {r["url"] for r in data.get(profile, fallback)
+                         if r.get("url") and in_scope(r, meta)}) if not query_mode and comparable else Counter()
     ambiguous = {key for key in sessions if identities[key]>1} if not query_mode else set()
     rows = []
     for key, evidence in grouped.items():
         m = metrics(evidence)
-        old = totals(earlier[key],"clicks")
-        delta = m["clicks"]-old if None not in (old,m["clicks"]) else None
+        change = delta(evidence, earlier[key], (b-a).days+1,
+                       meta.get("partial") or meta.get("capped")) if prior else None
         matched = [] if query_mode or not comparable or url_key(key) in ambiguous else sessions.get(url_key(key),[])
-        rows.append(dict(name=key, **m, change=delta, sessions=totals(matched,"sessions"),
+        rows.append(dict(name=key, **m, change=change, sessions=totals(matched,"sessions"),
                          events=totals(matched,"conversions"), evidence=evidence))
     rows.sort(key=lambda r: (r["clicks"] is None, -(r["clicks"] or 0), r["name"]))
     trend = sorted((r for r in daily if r.get("date") and in_scope(r,meta)
                     and r.get("clicks") is not None), key=lambda r:r["date"])
-    return dict(trend=trend, peak=max([1]+[r["clicks"] for r in trend]), rows=rows, meta=meta, ga=ga, comparable=comparable, start=start, end=end,
+    return dict(visible_clicks=totals(rows,"clicks"), trend=trend, peak=max([1]+[r["clicks"] for r in trend]), rows=rows, meta=meta, ga=ga, comparable=comparable, start=start, end=end,
                 ga_start=start if scoped_ga else ga.get("period_start"),
                 ga_end=end if scoped_ga else ga.get("observed"),
                 previous_end=(a-timedelta(days=1)).isoformat() if prior and prior >= first else "",
@@ -126,7 +132,10 @@ def register_insights(app, history, render, detail, artifact_path, form):
         if key not in choices:
             raise HTTPException(404, "Unknown project source.")
         file = FILE if choices[key]["native"] else "dataset.json"
-        return json.loads(artifact_path(detail(key), file).read_text("utf8"))
+        payload = json.loads(artifact_path(detail(key), file).read_text("utf8"))
+        if choices[key]["status"] == "partial":
+            payload["source"]["partial"] = True
+        return payload
 
     @app.post("/seo/insights/sync")
     async def sync(request: Request):
@@ -159,14 +168,26 @@ def register_insights(app, history, render, detail, artifact_path, form):
             raise HTTPException(400)
         data = read(key,catalog(history, project))
         refs = {}
-        for profile in ("queries","pairs","rows"):
-            for row in data.get(profile,[]):
+        if f.get("start") or f.get("end") or f.get("landing_page"):
+            selected = report(data, {}, f.get("start"), f.get("end"), f.get("landing_page",""),
+                              f.get("q",""), True)
+            profiles = [[r["evidence"][0] for r in selected["rows"]]]
+        else:
+            profiles = [data.get(profile, []) for profile in ("queries","pairs","rows")]
+        for evidence in profiles:
+            for row in evidence:
                 if row.get("query") in f.get("terms",[]):
                     refs.setdefault(row["query"], f"{row.get('run',key)}:{row.get('row','')}")
-        if not refs:
+        if not refs or set(refs) != set(f.get("terms", [])):
             raise HTTPException(400,"Select queries from this snapshot.")
         name = f.get("list","")
         try:
+            if f.get("new_list","").strip():
+                name = f["new_list"].strip()
+                try:
+                    store.create_list(project, name, f.get("market", ""))
+                except sqlite3.IntegrityError:
+                    raise HTTPException(400, "This list exists. Select it from the saved lists.") from None
             count = store.add(project,name,[(q,"") for q in refs],source_run=key,source_refs=refs)
             if f.get("campaign"):
                 store.track(project,name,f["campaign"],list(refs),f.get("active_from",""))
@@ -194,7 +215,14 @@ def register_insights(app, history, render, detail, artifact_path, form):
         ga_id = select("ga4_source", "ga4", ga_sources)
         page, term = args.get("landing_page",""),args.get("q","")
         mode = bool(page or args.get("view")=="queries")
-        view = report(read(source,sources),read(ga_id,ga_sources),args.get("start"),args.get("end"),page,term,mode)
+        search = read(source, sources)
+        analytics = read(ga_id, ga_sources)
+        status = mapping(history.targets(project), search.get("source", {}).get("property"),
+                         history.google_connection(project,"gsc"))
+        if status in ("Check website and property scope", "Different from connected property"):
+            analytics = dict(analytics, allow_join=False)
+        view = report(search, analytics, args.get("start"),args.get("end"),page,term,mode)
+        view["mapping"] = status
         if args.get("sort")=="decline":
             view["rows"].sort(key=lambda r:(r["change"] is None,r["change"] or 0))
         state = dict(project=project,source=source or "off",ga4_source=ga_id or "off",start=view["start"],end=view["end"],
@@ -206,9 +234,10 @@ def register_insights(app, history, render, detail, artifact_path, form):
             fields = ["name","clicks","impressions","ctr","position","change"]
             if not mode:
                 fields += ["sessions","events"]
-            return table_export("organic-insights",[*fields,"start","end","GSC","GA4","landing_page","previous_start","previous_end","unavailable_fields"],
+            return table_export("organic-insights",[*fields,"start","end","GSC","GA4","landing_page","previous_start","previous_end","GSC property","GA4 property","GA4 timezone","GA4 channel","unavailable_fields"],
                                 ([r[k] for k in fields]+[view["start"],view["end"],source,ga_id,page,
-                                 view["previous"],view["previous_end"],",".join(k for k in fields if r[k] is None)]
+                                 view["previous"],view["previous_end"],view["meta"].get("property"),
+                                 view["ga"].get("property"),view["ga"].get("timezone"),view["ga"].get("channel"),",".join(k for k in fields if r[k] is None)]
                                  for r in view["rows"]), "csv")
         try:
             n = max(1,int(args.get("p","1")))

@@ -7,6 +7,7 @@ from seo_analysis.connectors.ga4 import LandingPagesInput
 from seo_analysis.connectors.search_console import SearchAnalyticsInput
 from seo_analysis.core import tools
 from seo_analysis.research.performance import metrics
+from seo_analysis.research.owned import window
 from seo_analysis.ui.dashboard import FILE, TOOL
 from seo_analysis.ui.seo_reports import publish
 
@@ -86,5 +87,6 @@ def collect(history, project, service, fields, progress):
     params = {k: source[k] for k in ("property","observed","period_start","partial")}
     if gsc:
         params["summary"] = metrics(primary)
+        params["trend"] = window(payload)
     return publish(history, project, identity, tool, FILE, payload, params,
                    {k:len(payload[k]) for k in profiles})

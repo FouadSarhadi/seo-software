@@ -98,6 +98,11 @@ def test_sync_and_drilldown(tmp_path, monkeypatch):
             collect(history,"Site",service,fields,progress)
             assert progress["reused"]==progress["total"]
         assert len(calls)==10
+        overview = dom("/seo/dashboard?project=Site")
+        comparison = overview.select_one(".recovery")
+        assert "-5 clicks" in comparison.text and "12 sessions" in comparison.text
+        assert "Asia/Tehran" in comparison.text and "properties/123" in comparison.text
+        assert dom(comparison.select_one(".dash-row a")["href"]).select_one("[name=terms]")["value"] == "بیمه"
         scoped=PAGE+"&start=2026-01-02&end=2026-01-02"
         doc=dom(scoped)
         assert "sort=decline" in doc.select_one("section[aria-label='Daily Search Console clicks'] a")["href"]

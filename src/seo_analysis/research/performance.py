@@ -30,7 +30,7 @@ def read_csv(raw):
     reader.fieldnames = [aliases.get(k, k) for k in headers]
     keys = set(reader.fieldnames)
     if (not {"clicks", "impressions"} <= keys or not keys.intersection({"date", "url"})
-            or keys - {"date", "url", "clicks", "impressions", "ctr", "rank"}
+            or keys - {"date", "url", "clicks", "impressions", "ctr", "rank", "query"}
             or len(keys) != len(headers)):
         raise ValueError("Use Date and/or Page, Clicks, Impressions, optional CTR and Position.")
     rows, seen = [], set()
@@ -45,7 +45,12 @@ def read_csv(raw):
             parts = urlsplit(row["url"])
             if parts.scheme not in ("http", "https") or not parts.hostname or parts.username is not None:
                 raise ValueError(f"Expected a complete page URL on line {n}.")
-        identity = row.get("date"), row.get("url")
+        if "query" in keys:
+            query = item["query"].strip()
+            if "date" not in row or "url" not in row or not query or len(query) > 512:
+                raise ValueError(f"Query evidence needs Date, Page and a query of up to 512 characters on line {n}.")
+            row["query"] = query
+        identity = row.get("date"), row.get("url"), row.get("query")
         if identity in seen:
             raise ValueError(f"Duplicate measurement on line {n}. Use one row per date/page.")
         seen.add(identity)
@@ -69,7 +74,7 @@ def snapshot(property_id, start, end, files):
     hashes = {}
     for raw in files:
         rows = read_csv(raw)
-        key = "pages" if "url" in rows[0] else "daily"
+        key = "pairs" if "query" in rows[0] else "pages" if "url" in rows[0] else "daily"
         if key in data or any(not start <= r.get("date", start) <= end for r in rows):
             raise ValueError("Use one CSV per grain and keep dates within the selected period.")
         data[key] = rows

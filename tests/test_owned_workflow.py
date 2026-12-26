@@ -1,0 +1,114 @@
+import csv
+from io import StringIO
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+import pytest
+
+from seo_analysis.research.owned import aligned, contains, window
+from seo_analysis.research.performance import snapshot
+from seo_analysis.storage.history import History
+from seo_analysis.storage.keyword_store import KeywordStore
+from seo_analysis.ui.dashboard import save
+from seo_analysis.ui.insights import report
+from seo_analysis.ui.studio import create_studio, studio_workspace
+
+
+ORIGIN = "http://127.0.0.1:8766"
+FIELDS = dict(property="sc-domain:example.test", start="2026-01-01", end="2026-01-04")
+FILES = [(Path("docs/seo-workspace") / ("w2-" + name + ".csv")).read_bytes()
+         for name in ("chart", "pages", "page-queries")]
+
+
+def test_daily_coverage_and_mapping():
+    data = snapshot(*FIELDS.values(), FILES)
+    assert window(data)["change"] == -30
+    assert window(data, "2026-01-04", "2026-01-04")["change"] == 6
+    assert window(data, "2026-01-01", "2026-01-02") is None
+    data["daily"][0]["clicks"] = None
+    assert window(data)["change"] is None
+    data["pages"].pop(0)
+    view = report(data, {}, "2026-01-03", "2026-01-04", "", "", False)
+    assert {r["name"].split("/")[-1]:r["change"] for r in view["rows"]} == {"cars":None, "bikes":5}
+    assert contains(FIELDS["property"], "https://a.example.test/cars")
+    assert not contains(FIELDS["property"], "https://notexample.test/cars")
+    assert not aligned(data["source"], {"landing_origin":"https://unrelated.test"})
+    assert not aligned({"property":"https://example.test/dir/"}, {"landing_origin":"http://example.test"})
+    assert aligned({"property":"https://example.test/dir/"}, {"landing_origin":"https://example.test"})
+    data["source"]["partial"] = True
+    assert all(r["change"] is None for r in report(data, {}, "2026-01-03", "2026-01-04", "", "", False)["rows"])
+    with pytest.raises(ValueError):
+        snapshot(*FIELDS.values(), [FILES[2] + FILES[2].splitlines()[-1]])
+    with pytest.raises(ValueError):
+        snapshot(*FIELDS.values(), [FILES[2].replace(b",Query", b",Unknown")])
+
+
+def test_decline_to_list_and_property_change(tmp_path):
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("Zulu", website="https://example.test/")
+    history.add_project("Alpha")
+    with TestClient(create_studio(ws), base_url=ORIGIN, headers={"Origin": ORIGIN}) as client:
+        def doc(path):
+            result = client.get(path)
+            assert result.status_code == 200, result.text[:300]
+            return BeautifulSoup(result.content,"html.parser").main
+
+        root = "/seo/dashboard?project=Zulu"
+        token = doc(root).select_one("[name=token]")["value"]
+        response = client.post("/seo/dashboard/import", data=dict(FIELDS, token=token, project="Zulu"),
+                             files=[("file",(str(i)+".csv", f)) for i,f in enumerate(FILES)])
+        assert response.status_code == 200
+        source = response.url.params["source"]
+        board = doc("/seo/projects?order=change")
+        assert "Zulu" in board.select_one("[data-id]").text
+        assert "-30" in board.select_one("[data-id]").text
+        comparison = doc(str(response.url)).select_one(".recovery")
+        assert "-30 clicks" in comparison.text and "-35 clicks" in comparison.text
+        assert "Matches project website" in comparison.text
+        page_link = comparison.select_one(".dash-row a")["href"]
+        query = doc(page_link)
+        assert "19" in query.text and "70" in query.text
+        assert query.select_one("tbody td:nth-child(3)").text == "-24"
+        exported = client.get(query.select_one('a[href*="export=1"]')["href"])
+        records = list(csv.DictReader(StringIO(exported.content.decode("utf-8-sig"))))
+        assert records[0]["name"] == "خرید خودرو" and records[0]["change"] == "-24"
+        assert records[1]["change"] == "" and "sessions" not in records[0]
+        assert records[0]["GSC property"] == FIELDS["property"]
+        back = doc(query.select_one("#return-page")["href"])
+        assert back.select_one("tbody td:nth-child(3)").text == "-35"
+        form = query.select_one("form[action='/seo/insights/save']")
+        fields = {i["name"]:i["value"] for i in form.select("input[type=hidden]")}
+        fields.update(new_list="Recovery", market="IR")
+        assert client.post(form["action"], data=dict(fields,terms="دوچرخه")).status_code == 400
+        assert client.post(form["action"], data=dict(fields,terms="خرید خودرو")).status_code == 200
+        assert KeywordStore(history).members("Zulu","Recovery")[0]["term"] == "خرید خودرو"
+        assert client.get(page_link.replace("Zulu","Alpha")).status_code == 404
+        other = save(history, "Zulu", FIELDS | {"property":"sc-domain:second.test"}, [FILES[0]])
+        history.set_google_connection("Zulu", "gsc", "sc-domain:second.test", "Other")
+        assert client.get(root).url.params["source"] == other
+        assert "Different from connected property" in doc(root+"&source="+source).text
+        history.set_google_connection("Zulu", "gsc", FIELDS["property"], "Main")
+        assert client.get(root).url.params["source"] == source
+        assert "second.test" not in doc("/seo/projects?order=latest").text
+
+
+def test_dashboard_ranking_scope(tmp_path):
+    from seo_analysis.ui.seo_reports import save_bundle
+    from seo_analysis.research.observation_bundle import ObservationBundle
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("Rank")
+    bundle = ObservationBundle.model_validate_json(Path("docs/seo-workspace/example-competition.json").read_bytes())
+    save_bundle(history, "Rank", bundle)
+    with TestClient(create_studio(ws), base_url=ORIGIN) as client:
+        path = "/seo/dashboard?project=Rank"
+        doc = BeautifulSoup(client.get(path).content,"html.parser")
+        options = doc.select("select[name=ranking_scope] option")
+        assert len(options) >= 2
+        for opt in options:
+            response = BeautifulSoup(client.get(path+"&ranking_scope="+opt["value"]).content, "html.parser")
+            assert response.select_one("select[name=ranking_scope] option[selected]").text == opt.text
+            assert opt["value"] in response.select_one(".dash-metrics a[href*='organic-rankings']")["href"]
+        assert "Unavailable source" in client.get(path+"&ranking_scope=invalid").text

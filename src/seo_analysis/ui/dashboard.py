@@ -16,6 +16,7 @@ from starlette.datastructures import UploadFile
 
 from seo_analysis.core import tools
 from seo_analysis.research.performance import metrics, snapshot
+from seo_analysis.research.owned import aligned, mapping, window
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.seo_reports import publish, report_url
 from seo_analysis.ui.uploads import export_form
@@ -38,6 +39,13 @@ def portfolio(history):
         db.execute("INSERT OR IGNORE INTO studio_targets SELECT project,name,lower(hex(randomblob(16))) FROM targets")
         projects = {r["project"]: dict(r, targets=[], audit=None, source=None) for r in db.execute(
             "SELECT * FROM studio_projects ORDER BY project")}
+        for card in projects.values():
+            card.update(gsc=None, ga4=None, campaigns=0)
+        for row in db.execute("SELECT project,service,property_id FROM google_connections"):
+            if row["project"] in projects and row["service"] in ("gsc", "ga4"):
+                projects[row["project"]][row["service"]] = dict(row)
+        for row in db.execute("SELECT project,count(*) AS n FROM tracking_campaigns GROUP BY project"):
+            projects[row["project"]]["campaigns"] = row["n"]
         for r in db.execute("SELECT targets.project,uid,url FROM targets JOIN studio_targets ON name=target "
                             "AND targets.project=studio_targets.project"):
             projects[r["project"]]["targets"].append(dict(r))
@@ -52,9 +60,27 @@ def portfolio(history):
                     continue
                 if kind == "source" and r["status"] not in ("succeeded", "partial"):
                     continue
+                if kind == "source" and card["gsc"] and (
+                        card["gsc"]["property_id"] != run["parameters"].get("property")
+                        or r["status"] != "succeeded" or run["parameters"].get("partial")):
+                    continue
                 if card[kind] is None:
                     card[kind] = dict(r, counts=run["counts"], params=run["parameters"])
         return projects
+
+
+def project_cards(history, order):
+    cards = list(portfolio(history).values())
+    for card in cards:
+        params = card["source"]["params"] if card["source"] else {}
+        card["change"] = (params.get("trend") or {}).get("change")
+        card["clicks"] = (params.get("summary") or {}).get("clicks")
+        card["latest"] = params.get("observed")
+        card["mapping"] = mapping(card["targets"], params.get("property"), card["gsc"])
+    if order in ("change", "clicks", "latest", "campaigns"):
+        cards.sort(key=lambda c: c[order] or ("" if order == "latest" else 0), reverse=order != "change")
+        cards.sort(key=lambda c: c[order] is None)
+    return cards
 
 
 def catalog(history, project):
@@ -79,9 +105,9 @@ def save(history, project, fields, files):
     data = snapshot(fields.get("property", "").strip(), fields.get("start", ""), fields.get("end", ""), files)
     meta = data["source"]
     identity = json.dumps([TOOL, project, meta], sort_keys=True)
-    counts = {key: len(data.get(key, [])) for key in ("daily", "pages")}
+    counts = {key: len(data.get(key, [])) for key in ("daily", "pages", "pairs")}
     summary = metrics(data.get("daily", []))
-    return publish(history, project, identity, TOOL, FILE, data, meta | {"summary": summary}, counts)
+    return publish(history, project, identity, TOOL, FILE, data, meta | {"summary": summary, "trend": window(data)}, counts)
 
 
 def build_view(project, source, data, args):
@@ -139,6 +165,8 @@ def build_view(project, source, data, args):
     shown = rows[(page-1)*25:page*25]
     state = dict(project=project, source=source, start=left, end=right, metric=metric, q=term,
                  order_by=order, direction=direction, col=columns, pick=sorted(selected), page=page)
+    if args.get("ranking_scope"):
+        state["ranking_scope"] = args["ranking_scope"]
     def link(**changes):
         return "/seo/dashboard?" + urlencode(state | changes, doseq=True)
     segments = []
@@ -157,6 +185,46 @@ def build_view(project, source, data, args):
                 columns=columns, labels=LABELS, rows=rows, shown=shown, picked=selected,
                 carried=selected.difference(r["key"] for r in shown), window_only=window_only,
                 href=link, legacy=bool(legacy), has_pages=bool(pages))
+
+
+def review_window(history, project, source, data, view, detail, artifact):
+    # Load optional Analytics evidence only for a matching property and project.
+    from seo_analysis.ui.insights import labels, report
+    interval = window(data, view["state"]["start"], view["state"]["end"])
+    start = interval["start"] if interval else view["state"]["start"]
+    end = interval["end"] if interval else view["state"]["end"]
+    connection = history.google_connection(project, "ga4")
+    bound = history.google_connection(project, "gsc")
+    prop = data["source"].get("property")
+    status = mapping(history.targets(project), prop, bound)
+    ga, gid = {}, "off"
+    if status in ("Matches project website", "No project website to check"):
+        for key, item in labels(history, project).items():
+            if item["status"] != "succeeded" or (connection and item["property"] != connection["property_id"]):
+                continue
+            try:
+                payload = json.loads(artifact(detail(key), FILE if item["native"] else "dataset.json").read_bytes())
+                meta = payload["source"]
+                if not (meta.get("period_start", "") <= start <= end <= meta.get("observed", "")):
+                    continue
+                if aligned(data["source"], meta) and meta.get("channel") == "google / organic":
+                    ga, gid = payload, key
+                    break
+            except (HTTPException, OSError, KeyError, ValueError):
+                continue
+    scoped = dict(project=project, source=source, ga4_source=gid, start=start, end=end, sort="decline")
+    def link(**extra):
+        return report_url("organic-traffic-insights", **(scoped | extra))
+
+    # Period-wide page totals cannot explain a shorter window.
+    pages = data.get("pages", [])
+    detail_data = data if pages and pages[0].get("date") else {"source": data["source"]}
+    evidence = report(detail_data, ga, start, end, "", "", False)
+    losses = sorted((r for r in evidence["rows"] if r["change"] is not None and r["change"] < 0),
+                    key=lambda row: row["change"])
+    return dict(interval=interval, mapping=status, losses=losses[:5], insights_link=link,
+                comparable_pages=sum(r["change"] is not None for r in evidence["rows"]),
+                ga=evidence["ga"], ga_total=evidence["ga_total"], ga_matched=evidence["comparable"])
 
 
 def register_dashboard(app, history, render, detail, artifact_path, verify_token):
@@ -178,7 +246,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
 
     @app.post("/seo/dashboard/import")
     async def upload(request: Request):
-        async with export_form(request, max_files=2) as fields:
+        async with export_form(request, max_files=3) as fields:
             verify_token(fields.get("token"))
             project = fields.get("project")
             if not isinstance(project, str) or project not in portfolio(history):
@@ -229,6 +297,8 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
             if not data["source"].get("observed"):
                 params = detail(source)["manifest"]["parameters"]
                 data["source"].update(period_start=params.get("start"), observed=params.get("end"))
+            if choices[source]["status"] == "partial":
+                data["source"]["partial"] = True
             view = build_view(project, source, data, args)
             if args.get("export"):
                 state = view["state"]
@@ -240,7 +310,8 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                                     "Property", "From", "To", "Snapshot"],
                                     ([r["url"], *[r[k] for k in cols], view["meta"].get("property"),
                                       state["start"], state["end"], source] for r in rows), args["export"])
+            view.update(review_window(history, project, source, data, view, detail, artifact_path))
         return render("seo_report", report="dashboard", title="SEO Dashboard", project=project,
                       selected={"name": project}, card=projects[project], choices=choices,
-                      overview=overview(history, project, detail, artifact_path), **view)
+                      overview=overview(history, project, detail, artifact_path, args.get("ranking_scope", "")), **view)
     return dashboard

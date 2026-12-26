@@ -1,0 +1,7 @@
+Date,Page,Query,Clicks,Impressions,Position
+2026-01-01,https://example.test/cars,خرید خودرو,20,180,3
+2026-01-02,https://example.test/cars,خرید خودرو,20,180,3
+2026-01-03,https://example.test/cars,خرید خودرو,7,160,6
+2026-01-04,https://example.test/cars,خرید خودرو,9,175,5
+2026-01-04,https://example.test/cars,قیمت خودرو,3,20,6
+2026-01-04,https://example.test/bikes,دوچرخه,8,90,3

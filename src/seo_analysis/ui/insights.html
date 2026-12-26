@@ -1,7 +1,7 @@
 {% macro context() %}{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">{% endmacro %}
 {% macro num(x) %}{{ '—' if x is none else x|round(2) }}{% endmacro %}
 <p class="crumbs">SEO / <bdi>{{ project }}</bdi></p><div class="page-head"><h1>Organic Traffic Insights</h1>
-<a href="{{ seo_url('dashboard',project=project,source=state.source) }}">Dashboard</a></div>
+<a href="{{ seo_url('dashboard',project=project,source=state.source if meta else '',start=start if meta else '',end=end if meta else '') }}">Dashboard</a></div>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if auth %}<section>
 {% if auth.state=='starting' %}Waiting for Google consent…<meta http-equiv="refresh" content="3">
@@ -36,10 +36,10 @@
 {% for id,item in choices.items() %}<option value="{{ id }}" {% if state[key]==id %}selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>{% endfor %}<button>Open snapshots</button></form>
 <div class="tiles">
 {% if meta %}<article>Search Console clicks<strong>{{ num(current.clicks) }}</strong>{{ meta.property or 'Imported detail' }} · {{ start }} – {{ end }} · Pacific</article>{% endif %}
-{% if ga %}<article>GA4 sessions<strong>{{ num(ga_total) }}</strong>{{ ga.property }} · {{ ga.channel or 'Unspecified channel' }} · {{ ga.timezone or 'Property time' }} · {{ ga_start }} – {{ ga_end }}</article>{% endif %}
+{% if ga %}<article>GA4 sessions<strong>{{ num(ga_total) }}</strong>{{ ga.property }} · Stream {{ ga.stream_id or 'unspecified' }} · {{ ga.channel or 'Unspecified channel' }} · {{ ga.timezone or 'Property time' }} · {{ ga_start }} – {{ ga_end }}</article>{% endif %}
 </div>
 {% for m in [meta,ga] %}{% if m.partial or m.capped %}<p role="alert">Partial coverage · {{ m.warnings|default([])|join(' ') }}</p>{% endif %}{% endfor %}
-{% if ga and meta %}<p>{% if comparable %}Matched by confirmed origin and landing URL. Dates use each provider’s clock. Sessions are never assigned to queries.{% else %}Independent reports. Page matching needs overlapping dates covering the selection, Google organic sessions, Web search and a confirmed origin.{% endif %}</p>{% endif %}
+{% if ga and meta %}<p>{% if comparable %}Matched by confirmed origin and landing URL. Dates use each provider’s clock.{% if ga.timezone!=meta.timezone %} Daily boundaries may differ.{% endif %} Sessions are never assigned to queries.{% else %}Independent reports. Page matching needs matching project and property scopes, overlapping dates covering the selection, Google organic sessions, Web search and a confirmed origin.{% endif %}</p>{% endif %}
 {% if ga %}<details {% if not meta %}open{% endif %}><summary>GA4 landing paths · {{ ga_rows|length }} source rows</summary><div class="table"><table><tr><th>Day</th><th>Path</th><th>Sessions</th><th>Key events</th></tr>{% for r in ga_rows %}<tr><td>{{ r.date or 'Period' }}</td><td>{{ r.url }}</td><td>{{ num(r.sessions) }}</td><td>{{ num(r.conversions) }}</td></tr>{% endfor %}</table></div></details>{% endif %}
 {% if trend %}
 <section aria-label="Daily Search Console clicks">
@@ -50,22 +50,28 @@
  style="flex:1;min-width:9px;max-width:48px;border-radius:3px;background:#2675df;height:{{ 3 + point.clicks * 94 / peak }}%"></a>{% endfor %}
 </div><small>{{ trend[0].date }} to {{ trend[-1].date }} &middot; Select a day to inspect page declines. Only reported days are shown.</small></section>
 {% endif %}
-{% if meta %}<nav class="tabs"><a href="{{ link(view='pages',landing_page='',q='') }}">Pages</a><a href="{{ link(view='queries',landing_page='',q='') }}">Queries</a><a href="{{ link(export=1) }}">Export filtered CSV</a></nav>
+{% if meta %}<p>{{ mapping }} · Visible {{ 'query' if mode else 'page' }} clicks <b>{{ num(visible_clicks) }}</b> · Property clicks <b>{{ num(current.clicks) }}</b>. Rows may be filtered, anonymized or aggregated differently. Change requires a reading every day in both periods.</p>
+{% if state.landing_page and not rows %}<p role="status">No visible queries for this page and window. Sync Google or include a dated Page and Query file in the Dashboard import.</p>{% endif %}
+<nav class="tabs"><a href="{{ link(view='pages',landing_page='',q='') }}">Pages</a><a href="{{ link(view='queries',landing_page='',q='') }}">Queries</a><a href="{{ link(export=1) }}">Export filtered CSV</a></nav>
 {% if state.landing_page %}<p><bdi>{{ state.landing_page }}</bdi> · <a href="{{ link(view='pages',landing_page='',q=state.back_q,p=state.back_p) }}" id="return-page">Back to filtered pages</a></p>{% endif %}
 <form class="controls">{% for k in ['project','source','ga4_source','view','landing_page','back_q','back_p'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}
 <label>Start<input type="date" name="start" value="{{ start }}"></label><label>End<input type="date" name="end" value="{{ end }}"></label>
 <label>Contains<input name="q" value="{{ state.q }}"></label><label>Order<select name="sort"><option>Clicks</option><option value="decline" {% if state.sort=='decline' %}selected{% endif %}>Largest decline</option></select></label><button>Apply</button></form>
 <p>{{ rows|length }} results · {{ start }} – {{ end }}{% if previous %} · Click change vs equal period from {{ previous }}{% endif %}. Missing observations are unknown.</p>
-<form method="post" action="/seo/insights/save">{{ context() }}<input type="hidden" name="source" value="{{ state.source }}">
+<form method="post" action="/seo/insights/save">{{ context() }}
+{% for k in ['start','end','landing_page','q'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}<input type="hidden" name="source" value="{{ state.source }}">
 <div class="table"><table><thead><tr><th>{{ 'Query' if mode else 'Page' }}</th><th>Clicks</th><th>Change</th><th>Impressions</th><th>CTR %</th><th>Position</th>{% if not mode %}<th>Sessions</th><th>Key events</th>{% endif %}</tr></thead>
 <tbody>{% for r in rows[(n-1)*25:n*25] %}<tr><td>{% if mode %}<label><input type="checkbox" name="terms" value="{{ r.name }}"> <bdi>{{ r.name }}</bdi></label> <a href="{{ seo_url('search-discovery',project=project,seed=r.name) }}">Explore</a>
 {% else %}<a href="{{ link(landing_page=r.name,view='queries',q='',back_q=state.q,back_p=n) }}"><bdi>{{ r.name }}</bdi></a>{% endif %}
 <details><summary>Daily trend and evidence</summary>{% for e in r.evidence %}<p>{{ e.date or 'Period' }} &middot; {{ num(e.clicks) }} clicks / {{ num(e.impressions) }} impressions · {{ e.run or state.source }} · Row {{ e.row }}</p>{% endfor %}</details></td>
 {% for k in ['clicks','change','impressions','ctr','position'] %}<td>{{ num(r[k]) }}</td>{% endfor %}
 {% if not mode %}<td>{{ num(r.sessions) }}</td><td>{{ num(r.events) }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>
-{% if mode %}<button type="button" id="copy-queries">Copy selected queries</button>{% if lists %}<div class="controls"><label>Save selected to<select name="list">{% for l in lists %}<option value="{{ l.name }}">{{ l.name }} · {{ l.market }}</option>{% endfor %}</select></label>
+{% if mode %}<button type="button" id="copy-queries">Copy selected queries</button><div class="controls">{% if lists %}<label>Save selected to<select name="list">{% for l in lists %}<option value="{{ l.name }}">{{ l.name }} · {{ l.market }}</option>{% endfor %}</select></label>
+{% endif %}
+<label>{{ 'Or create list' if lists else 'New list name' }}<input name="new_list" placeholder="Recovery" {% if not lists %}required{% endif %}></label>
+<label>New list market<input name="market" value="WORLDWIDE"></label>
 <label>Also track<select name="campaign"><option value="">Skip</option>{% for c in campaigns %}<option value="{{ c.name }}">{{ c.name }} · {{ c.market }}</option>{% endfor %}</select></label>
 <label>Track from<input type="date" name="active_from" value="{{ end }}"></label><button>Save selected</button></div>
-{% else %}<a href="{{ seo_url('saved-keywords',project=project) }}">Create a keyword list to save queries</a>{% endif %}{% endif %}</form>
+{% endif %}</form>
 {% if n>1 %}<a href="{{ link(p=n-1) }}">Previous</a>{% endif %} Page {{ n }} {% if rows|length>n*25 %}<a href="{{ link(p=n+1) }}">Next</a>{% endif %}
 {% endif %}{% endif %}

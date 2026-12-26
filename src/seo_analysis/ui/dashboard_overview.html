@@ -45,9 +45,10 @@
 {% else %}<p class="dash-note">{{ overview.website or (rank.host ~ " (ranking sample)" if rank else "No project website set") }} · Latest available sources · Each report keeps its own date and market.</p>{% endif %}
 <nav class="dash-nav" aria-label="Dashboard sections"><a href="#overview">Overview</a><a href="#performance">Site performance</a>
 {% if project %}<a href="#search-console">Search Console</a><a href="{{ seo_url('organic-traffic-insights',project=project,source=source if source else '') }}">Google sources &amp; insights</a>{% endif %}</nav>
+{% if source %}{% include 'decline.html' %}{% endif %}
 {% for warning in overview.unavailable %}<p role="alert">{{ warning }}</p>{% endfor %}
 <div class="dash-metrics">
-<a href="{{ '#search-console' if project else setup }}" style="--tone:#1969cd">Organic clicks
+<a href="{{ '#search-console' if project else setup }}" style="--tone:#1969cd">Organic clicks · selected dates
 <b>{{ number(metrics.clicks) if source and trend else '—' }}</b><small>{{ state.start ~ ' – ' ~ state.end if source and trend else 'Connect Search Console or import daily totals' }}</small>
 {% if source and trend and missing %}<small>{{ missing }} {{ "day" if missing==1 else "days" }} missing</small>{% endif %}</a>
 <a href="{{ organic }}" style="--tone:#7050b6">Organic keywords
@@ -55,25 +56,32 @@
 <a href="{{ backlinks }}" style="--tone:#a95618">Referring domains
 <b>{{ number(links.domains) if links else '—' }}</b><small>{{ links.pairs ~ ' backlink pairs · ' ~ (links.day or 'Undated') if links else 'Add a site and backlink export' }}</small>{% if links and links.skipped %}<small>{{ links.skipped }} invalid rows excluded</small>{% endif %}</a>
 <a href="{{ answers }}" style="--tone:#107365">AI sources
-<b>{{ number(ai.domains) if ai else '—' }}</b><small>{{ 'Cited domains across ' ~ ai.total ~ ' answers' if ai else 'Import AI answers and citations' }}</small></a>
+<b>{{ number(ai.domains) if ai else '—' }}</b><small>{{ 'Cited domains across ' ~ ai.total ~ ' answers · Imported ' ~ ai.imported if ai else 'Import AI answers and citations' }}</small></a>
 </div>
 <h2 id="performance" style="margin-top:24px">Site performance</h2>
 <div class="dash-grid">
 <section><div class="dash-head"><h2>Top keywords</h2><small>Best organic position</small></div>
-{% if rank %}<p>{{ rank.host }} · {{ rank.engine|capitalize }} {{ rank.market }} · {{ rank.language }} · {{ rank.device }} · Top {{ rank.depth }} · {{ rank.day }} UTC</p>
+{% if rank %}
+<form class="controls" action="/seo/dashboard#performance">
+{% if source %}{{ pinned(state, ['ranking_scope']) }}{% else %}<input type="hidden" name="project" value="{{ project }}">{% endif %}
+<label style="min-width:0">Ranking sample<select name="ranking_scope">
+{% for key,scope in rank.choices.items() %}<option value="{{ key }}" {% if key==rank.scope %}selected{% endif %}>{{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}</option>{% endfor %}
+</select></label><button>Apply sample</button></form>
+<small>Only verified samples are listed. Tracking campaigns keep their own markets.</small>
+<p>{{ rank.host }} · {{ rank.engine|capitalize }} {{ rank.market }} · {{ rank.language }} · {{ rank.device }} · Top {{ rank.depth }} · {{ rank.day }} UTC</p>
 {% for item in rank.top %}<div class="dash-row"><a href="{{ seo_url('keyword-overview',project=project,dataset=rank.id,capture=item.capture.id) }}"><bdi>{{ item.query }}</bdi></a><b>{{ item.ranks[0] }}</b></div>
 {% else %}<p>No rankings for this host within the observed depth.</p>{% endfor %}
-{% if rank.excluded %}<small>{{ rank.excluded }} incomplete, superseded or unverified captures excluded.</small>{% endif %}
+{% if rank.excluded %}<small>{{ rank.excluded }} incomplete, superseded, fallback or unverified captures excluded.</small>{% endif %}
 {% else %}<p>See which queries rank for your site and open the dated results behind each position.</p>{% endif %}
 <a href="{{ organic }}">{{ 'View organic rankings' if rank else 'Set up organic rankings' }} →</a></section>
 <section><div class="dash-head"><h2>Site Audit</h2><small>{{ audit.started[:10] if audit else 'No crawl yet' }}</small></div>
 <div class="dash-health"><div class="dash-ring" style="--score:{{ overview.health or 0 }}%"><b>{{ number(overview.health) ~ '%' if audit and overview.health is not none else '—' }}</b></div>
 <div><strong>Site Health</strong><small style="display:block">Crawled pages without findings</small>
 <div class="dash-row">Crawled pages<b>{{ number(audit.observed) if audit else '—' }}</b></div><div class="dash-row">Findings<b>{{ number(audit.findings) if audit else '—' }}</b></div></div></div>
-{% if audit %}<small>{{ audit.site }} · {{ audit.status }}</small>{% endif %}
+{% if audit %}<small>{{ audit.site }} · {{ audit.status }}{% if audit.limited %} · Limited crawl{% endif %}{% if audit.rules is not none %} · {{ audit.errors }} errors · {{ audit.warnings_count }} warnings{% endif %}</small>{% endif %}
 <a href="{{ crawl }}">{{ 'Review audit' if audit else 'Set up Site Audit' }} →</a></section>
 <section><div class="dash-head"><h2>Position Tracking</h2><small>{{ overview.campaign_count or 0 }} campaigns</small></div>
-{% for c in overview.campaigns %}<div class="dash-row"><a href="{{ seo_url('position-tracking',project=project,campaign=c.name) }}">{{ c.name }}</a><b>{{ c.terms }} keywords</b></div><small>{{ c.host }} · {{ c.engine }} · {{ c.market }} · {{ c.language }} · {{ c.device }}</small>
+{% for c in overview.campaigns %}<div class="dash-row"><a href="{{ seo_url('position-tracking',project=project,campaign=c.name) }}">{{ c.name }}</a><b>{{ c.terms }} keywords</b></div><small>{{ c.host }} · {{ c.engine }} · {{ c.market }} · {{ c.language }} · {{ c.device }} · From {{ c.start }}</small>
 {% else %}<p>Track a keyword list by location, language and device. Compare daily positions against a competitor.</p>{% endfor %}
 <a href="{{ tracking }}">{{ 'View campaigns' if overview.campaigns else 'Create a campaign' }} →</a></section>
 <section><h2>Analysis and improvements</h2>
