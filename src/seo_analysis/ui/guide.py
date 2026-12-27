@@ -10,7 +10,7 @@ TOOL_HELP = {
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",
     "compare-domains": "Add rivals, then compare organic results, recorded ads or a backlink sample. Monthly totals count each search once per day.",
-    "keyword-gap": "Choose a match mode for each rival. Filter with a dated keyword catalog. Weaker shows searches where every rival ranks ahead.",
+    "keyword-gap": "Choose a match mode for each rival. Compare dates and open Who moved ahead? Select earlier and current ranks to see the saved results.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
     "keyword-magic-tool": "Choose a match type. Pick a group beside the results or above them on a phone. Select All groups to go back.",

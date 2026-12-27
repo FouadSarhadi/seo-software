@@ -155,7 +155,7 @@ def checks(doc):
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
     # Cases 05 and 28 each span two distinct steps in the workbook.
-    if ids.count('05')!=2 or ids.count('28')!=2 or set(ids)!={f"{n:02}" for n in range(1,200)}:
+    if ids.count('05')!=2 or ids.count('28')!=2 or set(ids)!={f"{n:02}" for n in range(1,201)}:
         raise ValueError("Practice check numbering is incomplete")
 
 

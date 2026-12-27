@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** R4 paired coverage now exports query-level evidence and uses fixed catalog weights when available. Extend the dated comparison to keyword gaps and changes of SERP ownership. Distinguish overtaking from one-sided ranking losses and missing observations. Inspect the saved Keyword Gap and Compare Domains examples before making changes. Page discovery and field validation remain open.
+**Next batch.** R4 paired coverage and rival lead changes now have reproducible local evidence. Inspect Top Pages against its archived example. Extend page discovery to trace which competing URLs replaced or challenged a page across common searches, with explicit depth and missing coverage. Then review outstanding R4 checks before R5.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

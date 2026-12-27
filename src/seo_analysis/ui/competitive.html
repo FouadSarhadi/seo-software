@@ -76,6 +76,7 @@
 <a href="{{ go('organic-rankings',section='positions',band='') }}">Target keywords<strong>{{ matrix[0].keywords }}</strong></a>
 <a href="{{ go('organic-rankings',section='positions',band='') }}">Organic slots<strong>{{ slots }}</strong></a>
 <a href="{{ go('top-pages',section='overview') }}">Ranking URLs<strong>{{ pages|length }}</strong></a></div>
+{% if duels %}{% include 'rival_changes.html' %}{% endif %}
 {% if report=='organic-rankings' %}<nav class="tabs">{% for key in ['overview','positions','features','changes','competitors'] %}<a href="{{ go(section=key,band="") }}" {% if state.section==key %}aria-current="page"{% endif %}>{{ 'Position Changes' if key=='changes' else 'SERP Features' if key=='features' else key|capitalize }}</a>{% endfor %}</nav>{% endif %}
 {% if report=='organic-rankings' %}
 {% include 'organic_filters.html' %}

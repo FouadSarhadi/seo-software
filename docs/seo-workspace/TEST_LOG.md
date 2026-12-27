@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R4 rival changes, 27 December 2026
+
+- [ ] Workbook 200. Review both captures for red car. Compare the earlier and current rank pairs with the exported row. Verify each competitor uses the selected match mode. In Compare Domains switch to Paid and confirm the organic comparison disappears.
+- [ ] On held-out data check a strict reversal with both domains present on both dates. Ties and changes of presence have separate labels. A comparison uses the report date and Compare with date before current gap segmentation, independent of the chart interval.
+
+Reviewed the saved Keyword Gap and Compare Domains controls. The new comparison extends their local organic analysis. Eleven focused tests passed including all 256 combinations of two sites, two dates and four rank states. Screens 2 and 4 remain at 62.5 and historical parity at 62.91/100. Broader market coverage and observed paid comparisons remain separate.
+
 ## R4 matched ranking coverage, 27 December 2026
 
 - [ ] Workbook 199. Compare January 1 and 2, 2026 using the IR mobile sample in Domain Overview and Organic Rankings. Confirm the paired export lists red car once per target. In Organic Rankings select the matching January 2 volume catalog. Confirm that the earlier and current coverage use the same weight.

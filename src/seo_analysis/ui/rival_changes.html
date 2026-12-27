@@ -1,0 +1,16 @@
+<details class="rival-changes"><summary>Who moved ahead? / {{ common }} matched {{ 'search' if common==1 else 'searches' }}</summary>
+<p><bdi>{{ targets[0] }}</bdi> against each rival, {{ baseline }} to {{ state.day }} UTC. {{ samples|length - common }} {{ 'current search lacks' if samples|length - common == 1 else 'current searches lack' }} an earlier capture. This comparison uses both snapshots before any current gap segment or chart interval.</p>
+{% if common %}
+<p>Overtook and Fell behind require both sites to rank on both dates. A dash means outside the observed top {{ scope[-1] }}. Same standing can include changes in position.</p>
+{% for pair in duels %}<h3><bdi>{{ pair.rival }}</bdi> / {{ pair.mode }}</h3>
+{% for category in duel_categories %}{% set n=pair.counts.get(category,0) %}
+{% if n %}<details><summary>{{ category }} ({{ n }})</summary>
+<div class="table"><table aria-label="{{ pair.rival }} / {{ category }}"><thead><tr><th>Query</th><th>Earlier target / rival</th><th>Current target / rival</th><th>Standing</th></tr></thead><tbody>
+{% for r in (pair.rows|selectattr('change','eq',category)|list)[:25] %}
+<tr><td><bdi>{{ r.query }}</bdi></td>
+{% for id in [r.before,r.after] %}{% set j=loop.index0*2 %}<td><a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=id) }}">{{ r.ranks[j] or '&ndash;'|safe }} / {{ r.ranks[j+1] or '&ndash;'|safe }}</a></td>{% endfor %}
+<td>{{ r.old }} &rarr; {{ r.new }}</td></tr>{% endfor %}</tbody></table></div>
+{% if n>25 %}<p>Showing 25 of {{ n }}. Export for all rows.</p>{% endif %}</details>{% else %}<small>{{ category }} (0) </small>{% endif %}
+{% endfor %}{% endfor %}
+<a href="{{ go(download=1,duels=1,inspect='') }}">Export all rival changes</a>
+{% else %}<p>No matching searches on these dates. Choose another comparison date.</p>{% endif %}</details>

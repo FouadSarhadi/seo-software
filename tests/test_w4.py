@@ -21,6 +21,27 @@ SAMPLE = ObservationBundle.model_validate_json((DOCS/"example-competition.json")
 ORIGIN = "http://127.0.0.1:8766"
 
 
+def test_rival_changes_all_standings():
+    from itertools import product
+    from types import SimpleNamespace
+    from seo_analysis.research.competitive_panels import rival_changes
+    ranks=list(product([None,1,2,3],repeat=4))
+    rows=[dict(query=str(i),capture=SimpleNamespace(id="new"),ranks=[c,d],
+               previous=dict(capture=SimpleNamespace(id="old"),ranks=[a,b]))
+          for i,(a,b,c,d) in enumerate(ranks)]
+    rows.append(dict(query="missing",previous=None))
+    result,=rival_changes(rows,["a","b"],["domain","host"])
+    assert sum(result["counts"].values())==256
+    for (a,b,c,d), row in zip(ranks,result["rows"],strict=True):
+        if None in (a,b,c,d):
+            expected="Same standing" if (bool(a),bool(b))==(bool(c),bool(d)) else "Entered or left depth"
+        elif (a-b)*(c-d)<0:
+            expected="Overtook" if c<d else "Fell behind"
+        else:
+            expected="Tie change" if (a==b)!=(c==d) else "Same standing"
+        assert row["change"]==expected
+
+
 def test_paired_weighting():
     from types import SimpleNamespace
     from seo_analysis.research.competitive_panels import paired_reach
@@ -98,6 +119,18 @@ def test_competitive_evidence(tmp_path):
             return list(csv.DictReader(StringIO(get(report,download=1,**extra).content.decode("utf-8-sig"))))
         mixed=dict(target="a.test",rival1="a.test",match1="host",rival2="https://b.test/item",match2="url")
         gap=get("keyword-gap",**mixed).text
+        panel=BeautifulSoup(gap,"html.parser").select_one(".rival-changes")
+        assert "1 matched search" in panel.text
+        assert "Entered or left depth (1)" in panel.text
+        for anchor in panel.select("td a"):
+            assert client.get(anchor["href"]).status_code==200
+        download=client.get(panel.find("a",string="Export all rival changes")["href"])
+        pairs=list(csv.DictReader(StringIO(download.content.decode("utf-8-sig"))))
+        assert [p["Rival mode"] for p in pairs]==["host","url"]
+        assert pairs[1]["Earlier standing"]=="Rival only" and pairs[1]["Current standing"]=="Behind"
+        assert pairs[1]["Current target"]=="2" and pairs[1]["Current rival"]=="1"
+        assert BeautifulSoup(get("compare-domains").content,"html.parser").select_one(".rival-changes")
+        assert not BeautifulSoup(get("compare-domains",channel="paid").content,"html.parser").select_one(".rival-changes")
         assert "Shared 2 of 3" in gap and "Shared 2 of 4" in gap
         assert "Exact host" in gap and "Exact URL" in gap
         assert {r["Query"] for r in export("keyword-gap",**mixed,segment="Unique")}=={"red bike"}

@@ -42,6 +42,8 @@ R3.08,Keyword Strategy Builder,List plan,Local,Reject changed membership on save
 R4.01,Domain Overview,Paired coverage,Local,Count only common queries with one best rank per target and query,test_w4.py
 R4.02,Organic Rankings,Paired coverage,Local,Use the same volume weights on both dates and exclude missing or ambiguous measurements,test_w4.py
 R4.03,Organic Rankings,Paired coverage,Local,Export exact queries with both capture IDs and reproducible coverage flags,test_w4.py
+R4.04,Keyword Gap,Rank changes,Local,Check all 256 combinations of absent and three observed ranks against independent transition rules,test_w4.py
+R4.05,Compare Domains,Rank changes,Local,Verify organic-only access and inspect dated captures and exported mixed rival match modes,test_w4.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

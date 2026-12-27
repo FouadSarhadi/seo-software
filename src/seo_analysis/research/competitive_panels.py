@@ -9,6 +9,40 @@ from seo_analysis.core.urls import url_key
 PERIODS = {"1M":1,"6M":6,"1Y":12,"2Y":24,"All time":0}
 
 
+def rival_changes(samples, targets, modes):
+    """Compare exact paired observations before applying a current gap segment."""
+    def standing(own, other):
+        if own is None:
+            return "Rival only" if other is not None else "Neither"
+        if other is None:
+            return "Target only"
+        return "Ahead" if own<other else "Behind" if own>other else "Tied"
+
+    paired = [s for s in samples if s.get("previous")]
+    for i, rival in enumerate(targets[1:],1):
+        rows = []
+        counts = Counter()
+        for row in paired:
+            earlier = row["previous"]
+            a,b = earlier["ranks"][0],earlier["ranks"][i]
+            c,d = row["ranks"][0],row["ranks"][i]
+            old, new = standing(a,b), standing(c,d)
+            if (old,new)==("Behind","Ahead"):
+                change = "Overtook"
+            elif (old,new)==("Ahead","Behind"):
+                change = "Fell behind"
+            elif old==new:
+                change = "Same standing"
+            elif None in (a,b,c,d):
+                change = "Entered or left depth"
+            else:
+                change = "Tie change"
+            counts[change] += 1
+            rows.append(dict(query=row["query"],before=earlier["capture"].id,after=row["capture"].id,
+                             ranks=(a,b,c,d),old=old,new=new,change=change))
+        yield dict(rival=rival,mode=modes[i],counts=counts,rows=rows)
+
+
 def paired_reach(samples, targets, depth):
     """Fixed current-day demand on exact queries measured on both dates."""
     limit = min(depth,10)

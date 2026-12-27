@@ -13,7 +13,7 @@ from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, matches, target
 from seo_analysis.analysis.fa_text import tokenize
-from seo_analysis.research.competitive_panels import paired_reach, observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
+from seo_analysis.research.competitive_panels import rival_changes, paired_reach, observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.catalog_metrics import keyword_metrics
 from seo_analysis.ui.audit_read import load_audit
@@ -389,6 +389,18 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                 "Current capture","Earlier rank","Current rank","Earlier reached","Current reached","Weight status","Volume"],
                 ([dataset,*scope,mode,baseline,day,reach["limit"],state.get("metrics",""),*entry]
                  for entry in reach["evidence"]))
+    if baseline and len(targets)>1 and (report=="keyword-gap" or
+            (report=="compare-domains" and channel=="organic")):
+        duels = list(rival_changes(model["samples"],targets,target_modes))
+        categories = ("Overtook","Fell behind","Entered or left depth","Tie change","Same standing")
+        ctx.update(duels=duels,duel_categories=categories)
+        if params.get("download") and params.get("duels")=="1":
+            return table_export("rival-changes",["Corpus","Engine","Market","Language","Device","Depth",
+                "Baseline UTC","Current UTC","Target","Mode","Rival","Rival mode","Query","Earlier capture",
+                "Current capture","Earlier target","Earlier rival","Current target","Current rival",
+                "Earlier standing","Current standing","Change"],
+                ([dataset,*scope,baseline,day,targets[0],mode,p["rival"],p["mode"],r["query"],r["before"],
+                  r["after"],*r["ranks"],r["old"],r["new"],r["change"]] for p in duels for r in p["rows"]))
     totals = Counter(label for s in model["samples"] for label in s["labels"])
     totals["All"] = sum(any(s["ranks"]) for s in model["samples"])
     ctx.update(model, totals=totals, targets=targets, canonical=url_key,
