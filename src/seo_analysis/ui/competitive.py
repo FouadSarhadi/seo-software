@@ -12,7 +12,7 @@ from seo_analysis.research.links import normalize, edges, site
 from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, target
-from seo_analysis.research.competitive_panels import matched_pages, rank_bands, panel, trend
+from seo_analysis.research.competitive_panels import matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
@@ -153,6 +153,13 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         model = analyze(days,day,targets,mode,term,segment,topic,peer_host)
     except ValueError as exc:
         return show(error=str(exc))
+    period = params.get("period","All time")
+    if period not in PERIODS:
+        raise HTTPException(400,"Unknown history period.")
+    window = history_days(days,day,period)
+    if period!="All time":
+        state["period"]=period
+    ctx.update(period=period,periods=PERIODS)
     if order != "keyword":
         def sort_value(s):
             ranks = s["ranks"] if order=="rank" else s["ranks"][1:]
@@ -170,7 +177,6 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         previous = {row["query"]: row for row in before["samples"]}
     changes = []
     groups = ("All", "Improved", "Declined", "New", "Lost", "Unchanged")
-    counts = Counter()
     for row in model["samples"]:
         old = previous.get(row["query"])
         row["previous"] = old
@@ -184,8 +190,6 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         row["movement"] = label
         row["delta"] = start - end if start and end else None
         changes.append(row)
-        counts[label] += 1
-    counts["All"] = len(changes)
     movement = params.get("movement", "All") if section == "changes" else "All"
     if movement not in groups:
         raise HTTPException(400, "Unknown position filter.")
@@ -193,6 +197,21 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         state["baseline"] = baseline
     if movement != "All":
         state["movement"] = movement
+    change_filter = params.get("change_filter","any") if section=="changes" else "any"
+    if change_filter not in ("any","switched","three","ten"):
+        raise HTTPException(400,"Unknown movement filter.")
+    if change_filter!="any":
+        state["change_filter"]=change_filter
+    for row in changes:
+        row["switched"] = bool(row["previous"]["hits"][0] and row["hits"][0] and
+            url_key(row["previous"]["hits"][0][0].url)!=url_key(row["hits"][0][0].url))
+    if change_filter=="switched":
+        changes = [r for r in changes if r["switched"]]
+    elif change_filter!="any":
+        threshold = 3 if change_filter=="three" else 10
+        changes = [r for r in changes if r["delta"] is not None and abs(r["delta"])>=threshold]
+    counts = Counter(r["movement"] for r in changes)
+    counts["All"]=len(changes)
     selected_changes = [row for row in changes if movement in ("All", row["movement"])]
     ctx.update(earlier=earlier, baseline=baseline, movement=movement, movements=groups,
                changes=selected_changes, movement_counts=counts,
@@ -206,7 +225,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     current = {s["query"]: s for s in model["samples"]}
     ctx.update(matrix=panel(current.values(),targets,bands), bands=bands)
     if report in ("domain-overview", "compare-domains", "organic-rankings") and section in ("overview","positions"):
-        ctx["trends"] = list(trend(days,current,targets,mode,bands))
+        ctx["trends"] = list(trend(window,current,targets,mode,bands))
     if report == "domain-overview":
         markets = []
         for code, other in scopes.items():
@@ -224,16 +243,26 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             raise HTTPException(400,"Unknown page cohort.")
         if selection!="All":
             state["cohort"]=selection
-        pages = matched_pages(current,previous)
-        series = []
-        for date in sorted(days):
-            if date>day:
-                continue
+        contains = params.get("page_url","").strip()
+        if contains:
+            state["page_url"]=contains
+        def include(value):
+            return contains.casefold() in value.casefold()
+        pages = [p for p in matched_pages(current,previous) if include(p["url"])]
+        series,timeline = [],[]
+        inspected = params.get("inspect")
+        evidence_day = params.get("evidence_day") or day
+        if inspected and evidence_day not in window and evidence_day!=baseline:
+            raise HTTPException(400,"Choose a date in this history or the comparison date.")
+        for date in window:
             matched = current.keys() & days[date].keys()
             by_date = analyze({date:{q:days[date][q] for q in matched}},date,targets[:1],mode)
-            series.append((date,len(matched),len(by_date["pages"]),
-                           len({url_key(r.url) for q in matched for r in current[q]["hits"][0]})))
-        ctx["page_series"]=series
+            series.append((date,len(matched),sum(include(u) for u,_ in by_date["pages"]),
+                           len({url_key(r.url) for q in matched for r in current[q]["hits"][0] if include(url_key(r.url))})))
+            if inspected:
+                ranks = dict(by_date["pages"]).get(inspected,{})
+                timeline.append((date,len(matched),len(ranks) if matched else None,min(ranks.values(),default=None)))
+        ctx.update(page_series=series,page_history=timeline,evidence_day=evidence_day)
         visible = [p for p in pages if selection in ("All",p["change"])]
         ctx.update(page_rows=visible,cohort=selection,cohorts=choices,
                    page_counts=Counter(p["change"] for p in pages),page_total=len(pages))
@@ -254,13 +283,21 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     ctx.update(positions=own, distribution=distribution, slots=sum(len(s["hits"][0]) for s in model["samples"]))
     url = params.get("inspect")
     if url:
-        related = [(s,r) for s in model["samples"] for hit in s["hits"] for r in hit if url_key(r.url)==url]
+        if report=="top-pages":
+            historic = analyze({evidence_day:days[evidence_day]},evidence_day,targets[:1],mode,term,topic=topic)
+            related = [(s,r) for s in historic["samples"] for r in s["hits"][0] if url_key(r.url)==url and include(url)]
+        else:
+            related = [(s,r) for s in model["samples"] for hit in s["hits"] for r in hit if url_key(r.url)==url]
         if not related:
             raise HTTPException(404,"Page outside these observations.")
         ctx.update(inspect=url, related=related, crawl=crawl_evidence(url,runs,detail,artifact))
     view_key = [project,report,dataset,key,mode,targets[0],section]
     ctx["report_view"] = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),
         target=targets[0],effective_market=scope[1],period=day,source=dataset)
+    if report=="top-pages" and url and params.get("timeline"):
+        return table_export("page-history",["Corpus","Engine","Market","Language","Device","Depth","Target",
+            "Page","Reference date","Observation date","Shared searches","Ranking searches","Best position"],
+            ([dataset,*scope,targets[0],url,day,date,common,n,rank] for date,common,n,rank in timeline))
     if params.get("download") and url:
         return table_export("page-evidence",["Corpus","Capture","Observed","Query","Page","Position","Title"],
                             ([dataset,s["capture"].id,s["capture"].observed_at.isoformat(),s["query"],r.url,r.rank,r.title]
@@ -270,12 +307,12 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             return table_export("position-changes",
                 ["Corpus", "Engine", "Market", "Language", "Device", "Depth", "Mode", "Target",
                  "Query", "Previous UTC", "Date UTC", "Previous capture", "Capture", "Previous position",
-                 "Position", "Change", "Places gained", "Previous URL", "URL"],
+                 "Position", "Change", "Places gained", "Previous URL", "URL", "Ranking URL changed"],
                 ([dataset, *scope, mode, targets[0], row["query"], baseline, day,
                   row["previous"]["capture"].id, row["capture"].id, row["previous"]["ranks"][0],
                   row["ranks"][0], row["movement"], row["delta"],
                   next((r.url for r in row["previous"]["hits"][0]), None),
-                  next((r.url for r in row["hits"][0]), None)] for row in selected_changes))
+                  next((r.url for r in row["hits"][0]), None),row["switched"] if row["delta"] is not None else None] for row in selected_changes))
         if report=="top-pages":
             return table_export(report,["Corpus","Engine","Market","Language","Device","Depth","Mode","Target",
                 "Previous UTC","Date UTC","Common queries","Page","Current keywords","Best position",

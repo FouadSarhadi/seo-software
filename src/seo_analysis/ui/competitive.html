@@ -2,7 +2,7 @@
 {% macro page_link(r) %}<a href="{{ go(inspect=canonical(r.url)) }}"><bdi>{{ r.url }}</bdi></a>{% endmacro %}
 {% macro serp(s) %}<a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.capture.id) }}"><bdi>{{ s.query }}</bdi></a>{% endmacro %}
 <p class="crumbs">SEO / Competitive analysis / {{ project }}</p>
-<div class="page-head"><h1>{{ title }}</h1>{% if targets %}<a class="button" href="{{ go(download=1,inspect=inspect|default("")) }}">Export ranking evidence</a>{% endif %}</div>
+<div class="page-head"><h1>{{ title }}</h1>{% if targets %}<a class="button" href="{{ go(download=1,inspect=inspect|default(""),evidence_day=evidence_day if inspect and report=="top-pages" else "") }}">Export ranking evidence</a>{% endif %}</div>
 {% if datasets %}<details {% if error or not scopes %}open{% endif %}><summary>Sources and saved views · {{ bundle.collector }} · {{ dataset[:8] }}{% if scope %} · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}{% endif %}</summary>{% endif %}
 {% include "saved_views.html" %}
 {% if not project %}<a href="/seo/projects">Create a project to begin</a>
@@ -25,6 +25,10 @@
 <label>Date UTC<select name="day">{% for d in days %}<option {% if state.day==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
 {% if earlier %}<label>Compare with<select name="baseline"><option value="">Previous observation</option>
 {% for d in earlier %}<option {% if state.baseline==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>{% endif %}
+{% if state.period %}{{ field('period',state.period) }}{% endif %}
+{% if report=='top-pages' %}<label>URL contains<input name="page_url" value="{{ state.page_url }}" dir="auto"></label>{% endif %}
+{% if report=='organic-rankings' and state.section=='changes' %}
+<label>Movement<select name="change_filter">{% for k,label in [('any','Any size'),('three','At least 3 places'),('ten','At least 10 places'),('switched','Ranking URL changed')] %}<option value="{{ k }}" {% if state.change_filter==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
 {% if state.movement %}{{ field('movement',state.movement) }}{% endif %}
 <label>Keyword contains<input name="q" dir="auto" value="{{ state.q }}"></label>
 {% if report=='keyword-gap' %}<label>Gap<select name="segment">{% for value in filters %}<option {% if value==state.segment %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% endif %}
@@ -32,14 +36,23 @@
 <button>Analyze</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
 {% import "report_controls.html" as controls %}
-{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',order='keyword'),go(inspect=inspect or '')) }}
+{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
 <a href="{{ seo_url('backlink-gap',project=project,target=primary_host) }}">Explore backlink coverage</a>
 <nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All',band='',cohort='',movement='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
 <p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Only organic slots count. Absence applies to this sample.</p>
+{% if report in ['organic-rankings','top-pages'] and (report=='top-pages' or state.section in ['overview','positions']) and not inspect %}
+<nav class="match-strip" aria-label="History period">{% for label in periods %}<a href="{{ go(period=label) }}" {% if period==label %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<p>History ends on {{ state.day }} UTC. The comparison date is set separately.</p>{% endif %}
 {% if not samples %}<p role="status">No queries match this filter. Ranking coverage cannot be assessed.</p>{% endif %}
 {% if inspect %}
 <a id="back-report" href="{{ go() }}">← Back to {{ title }}</a><h2>{{ inspect }}</h2>
+{% if report=='top-pages' %}
+<div class="page-head"><h3>URL history / {{ period }}</h3><a href="{{ go(inspect=inspect,evidence_day=evidence_day,timeline=1) }}">Export URL history</a></div>
+<p>Each row compares queries measured on that date and {{ state.day }}. No shared searches means coverage is unknown. Open a date to see all matching results for this URL on that date.</p>
+<div class="table"><table data-layout="url-history"><thead><tr><th>Date UTC</th><th>Shared searches</th><th>Ranking searches</th><th>Best position</th></tr></thead><tbody>
+{% for date,n,ranked,rank in page_history %}<tr><td>{% if ranked %}<a href="{{ go(inspect=inspect,evidence_day=date) }}">{{ date }}</a>{% else %}{{ date }}{% endif %}</td><td>{{ n }}</td><td>{% if n %}<meter min="0" max="{{ n }}" value="{{ ranked }}"></meter> {{ ranked }}{% else %}Unknown{% endif %}</td><td>{{ rank or 'Unobserved' }}</td></tr>{% endfor %}</tbody></table></div>
+<h3>URL evidence / {{ evidence_day }} UTC</h3>{% endif %}
 {% if crawl %}<p>Project crawl {{ crawl[0].started }} · HTTP {{ crawl[1].status_text }} · {{ crawl[1].title }} · <a href="{{ seo_url('site-audit',project=project,audit=crawl[0].id,url=crawl[1].url) }}">Open crawl evidence</a></p>
 {% else %}<p>No matching project crawl evidence. Only search observations are available.</p>{% endif %}
 <div class="table"><table data-layout="detail"><tr><th>Keyword</th><th>Position</th><th>Observed</th><th>Result title</th></tr>
@@ -123,7 +136,7 @@
 <p>{{ common }} of {{ samples|length }} searches also measured {{ baseline or 'on a previous date' }}. Changes use only those searches. New and Lost refer to this sample. Current counts include every measured query today.</p>
 <nav class="match-strip" aria-label="Page changes">{% for label in cohorts %}<a href="{{ go(cohort=label) }}" {% if label==cohort %}aria-current="page"{% endif %}>{{ label }} {{ page_total if label=='All' else page_counts[label] }}</a>{% endfor %}</nav>
 <div class="table"><table data-layout="pages"><tr><th>Page</th><th>Current keywords</th><th>Best position</th><th>Matched keywords</th><th>Change</th><th>Gained / lost searches</th></tr>
-{% for p in page_rows %}<tr><td>{% if p.total %}<a href="{{ go(inspect=p.url) }}">{{ p.url }}</a>{% else %}<a href="{{ go(day=baseline,baseline='',cohort='All',inspect=p.url) }}">{{ p.url }} · previous</a>{% endif %}</td>
+{% for p in page_rows %}<tr><td>{% if p.total %}<a href="{{ go(inspect=p.url) }}">{{ p.url }}</a>{% else %}<a href="{{ go(evidence_day=baseline,inspect=p.url) }}">{{ p.url }} · previous</a>{% endif %}</td>
 <td>{{ p.total }}</td><td>{{ p.best or '—' }}</td><td>{% if p.delta is not none %}{{ p.before }} → {{ p.after }}{% else %}—{% endif %}</td><td>{{ p.change }}</td>
 <td>{% for q in p.gained %}<div>+ {{ q }}</div>{% endfor %}{% for q in p.lost %}<div>− {{ q }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="6">No matching pages.</td></tr>{% endfor %}</table></div>
 {% elif report=='keyword-gap' and state.rivals %}
@@ -142,11 +155,11 @@
 </form>
 {% elif report=='organic-rankings' and state.section=='changes' %}
 <h2>Position Changes</h2>
-<p>Best organic result per exact query. New and Lost mean entering or leaving the measured top {{ scope[4] }}. Unmeasured queries are skipped.</p>
+<p>Use Movement to filter by the number of places gained or lost, or by a change in the best ranking URL. Both require a ranking on each date. Best organic result per exact query. New and Lost mean entering or leaving the measured top {{ scope[4] }}. Unmeasured queries are skipped.</p>
 {% if changes %}
 <div class="table"><table data-layout="changes"><thead><tr><th>Keyword</th><th>Prev. position</th><th>Position</th><th>Change</th><th>Previous URL</th><th>URL</th></tr></thead><tbody>
 {% for s in changes %}<tr><td>{{ serp(s) }}</td><td>{{ s.previous.ranks[0] or 'Outside' }}</td><td>{{ s.ranks[0] or 'Outside' }}</td>
-<td>{{ s.movement }}{% if s.delta %} {{ '%+d'|format(s.delta) }}{% endif %}</td>
+<td>{{ s.movement }}{% if s.switched %} / URL changed{% endif %}{% if s.delta %} {{ '%+d'|format(s.delta) }}{% endif %}</td>
 <td>{% if s.previous.hits[0] %}<a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.previous.capture.id) }}"><bdi>{{ s.previous.hits[0][0].url }}</bdi></a>{% endif %}</td>
 <td>{% if s.hits[0] %}{{ page_link(s.hits[0][0]) }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 {% elif baseline %}<p role="status">No matching rankings on comparable queries.</p>{% endif %}

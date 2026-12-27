@@ -170,7 +170,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Bulk targets and Best exclusions](W5.md#bulk-targets-and-best-exclusions) cover screens 34 and 33 with scoped target lists and per-row decisions. Bulk controls rise from 2 to 3. The overall estimate is **60.07/100**. Data ratings remain unchanged.
 
-1. Improve Top Pages history and previous-date return on screen 8, followed by date presets and movement controls on 5 and 7. Keep cohort, source, date, market and target intact through evidence and downloads. Verify changed URLs and queries missing on one date.
+[Page history and movement filters](W4.md#page-history-and-movement-filters) now cover the local portions of screens 5, 7 and 8. Existing ratings of 3 for task and controls hold. Traffic share, historical SERP features and independent market coverage remain open. Overall SEO parity stays at **60.07/100**.
+
+1. Address the lowest-rated local workflows next. Start with Topic Research results (12), including graph exploration, filters, source evidence and export. Continue with On Page SEO Checker (14) and campaign history and setup on 28, 29 and 37. Preserve manual review boundaries and avoid inferring unavailable source metrics.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

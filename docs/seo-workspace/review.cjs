@@ -362,6 +362,15 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:900});
     const args='?project=Demo&target=a.test&rivals=b.test&dataset='+corpus;
+    await p.goto(root+'top-pages'+args);
+    await p.getByRole('link',{name:'1M',exact:true}).click();
+    await p.getByRole('textbox',{name:'URL contains'}).fill('a.test/item');
+    await p.getByRole('button',{name:'Analyze',exact:true}).click();
+    await p.locator('table[data-layout=pages] a').filter({hasText:'https://a.test/item'}).first().click();
+    assert.equal(await p.locator('table[data-layout=url-history] tbody tr').count(),2);
+    await p.locator('#back-report').click();
+    assert.equal(await p.getByRole('textbox',{name:'URL contains'}).inputValue(),'a.test/item');
+    assert.equal(new URL(p.url()).searchParams.get('period'),'1M');
     for(const report of ['domain-overview','compare-domains','keyword-gap','top-pages','organic-rankings']){
       await p.goto(root+report+args);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Competitive overflow '+report+width);

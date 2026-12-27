@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–26 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–27 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Page history and movement filters, 27 December 2026
+
+- [ ] Workbook page 26, cases 106 to 108. Compare the URL filter, calendar period, shared searches and best position with the exported timeline. Confirm the historical evidence file is for the opened day.
+- [ ] Cases 109 and 110. Check the New and Lost paths. With an authorized multi-date file, check a ranking switch, a three-place move and a period containing a day without shared searches. Verify the original filters after returning from a previous URL.
+
+The full suite passed 336 tests with optional Hazm and standalone Chromium skipped. A synthetic URL swap verified the previous evidence date, six places gained and return to Lost. The first browser check selected a hidden saved-view field as well as the visible URL filter. The rerun targeted the visible textbox and passed the history journey at 390 and 1440 pixels and all 120 route loads. All 43 archive hashes matched. Word rendered 4 and 27 pages.
 
 ## Bulk Analysis and Best exclusions, 27 December 2026
 

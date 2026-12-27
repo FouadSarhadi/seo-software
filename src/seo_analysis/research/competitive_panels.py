@@ -1,6 +1,23 @@
 """Paired organic evidence. Never treat an unmeasured query as an absence."""
 from collections import defaultdict
+from calendar import monthrange
+from datetime import date
 from seo_analysis.core.urls import url_key
+
+
+PERIODS = {"1M":1,"6M":6,"1Y":12,"2Y":24,"All time":0}
+
+
+def history_days(days, end, period):
+    """Inclusive calendar window ending at the selected snapshot, not wall time."""
+    months = PERIODS[period]
+    start = ""
+    if months:
+        anchor = date.fromisoformat(end)
+        year,month = divmod(anchor.year*12+anchor.month-1-months,12)
+        if year>0:
+            start = date(year,month+1,min(anchor.day,monthrange(year,month+1)[1])).isoformat()
+    return {day:days[day] for day in sorted(days) if start<=day<=end}
 
 
 def pages_by_query(rows):

@@ -21,6 +21,13 @@ SAMPLE = ObservationBundle.model_validate_json((DOCS/"example-competition.json")
 ORIGIN = "http://127.0.0.1:8766"
 
 
+def test_history_calendar_boundary():
+    from seo_analysis.research.competitive_panels import history_days
+    days=dict.fromkeys(["2024-02-28","2024-02-29","2024-03-31","2024-04-01"])
+    assert list(history_days(days,"2024-03-31","1M"))==["2024-02-29","2024-03-31"]
+    assert list(history_days(days,"2024-03-31","All time"))==list(days)[:3]
+
+
 def test_page_swap_and_depth():
     days = index(SAMPLE)[0]["google","IR","fa","mobile",10]
     current = {r["query"]:r for r in analyze(days,max(days),["a.test","b.test"],"domain")["samples"]}
@@ -78,6 +85,13 @@ def test_competitive_evidence(tmp_path):
         pages=export("top-pages",cohort="New")
         assert len(pages)==1 and pages[0]["Current keywords"]=="2" and pages[0]["Delta"]=="1"
         assert not export("organic-rankings",section="positions",band="4")
+        assert len(export("top-pages",page_url="shop.a.test"))==1
+        timeline=export("top-pages",inspect="https://a.test/item",timeline=1,period="1M")
+        assert [(r["Shared searches"],r["Ranking searches"],r["Best position"]) for r in timeline]==[
+            ("1","0",""),("5","2","1")]
+        assert len(export("top-pages",day="2026-01-01",inspect="https://a.test/item",timeline=1))==1
+        assert not export("organic-rankings",section="changes",change_filter="switched")
+        assert client.get("/seo/top-pages",params=state|dict(period="bad")).status_code==400
         assert export("organic-rankings",section="competitors")[0]["Union"]=="4"
         doc=BeautifulSoup(get("keyword-gap",segment="Weaker").text,"html.parser")
         form=doc.select_one("form[action*=save-gap]")
@@ -96,3 +110,30 @@ def test_competitive_evidence(tmp_path):
         assert "2 answers · 1 mentioning Atlas Bikes · 1 citing" in text
         assert "1 answer · 1 mentioning Atlas Bikes · 0 citing" in text
         assert client.get("/seo/domain-overview",params=state|dict(links=ai)).status_code==404
+
+
+def test_lost_url_returns_to_original_cohort(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("QA")
+    captures = [c.model_copy(deep=True) for c in SAMPLE.captures]
+    old = next(c for c in captures if c.id=="old")
+    old.results[0].url="https://a.test/old-page"
+    old.results[0].rank=8
+    rid=save_bundle(history,"QA",SAMPLE.model_copy(update={"captures":captures,
+        "captures_sha256":payload_digest(captures)}))
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as client:
+        args=dict(project="QA",dataset=rid,target="a.test",period="1M",baseline="2026-01-01",day="2026-01-02")
+        report=client.get("/seo/top-pages",params=args|dict(cohort="Lost",page_url="old-page",q="red"))
+        prior=BeautifulSoup(report.text,"html.parser").select_one("table[data-layout=pages] a")
+        detail=BeautifulSoup(client.get(prior["href"]).text,"html.parser")
+        assert "URL evidence / 2026-01-01" in detail.text
+        returned=client.get(detail.select_one("#back-report")["href"])
+        for key,val in report.url.params.items():
+            assert returned.url.params[key]==val
+        for kind,count in [("three",1),("ten",0),("switched",1)]:
+            csv_data=client.get("/seo/organic-rankings",params=args|dict(section="changes",change_filter=kind,download=1))
+            rows=list(csv.DictReader(StringIO(csv_data.content.decode("utf-8-sig"))))
+            assert len(rows)==count
+            if count:
+                assert rows[0]["Places gained"]=="6" and rows[0]["Ranking URL changed"]=="True"
