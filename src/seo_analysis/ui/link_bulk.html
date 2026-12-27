@@ -1,0 +1,29 @@
+{% import "report_controls.html" as controls %}
+{% if bulk_only %}
+<nav class="tabs">{% for name in ['Overview','All','Best','Anchors','Indexed pages','Outbound','Bulk','Network'] %}<a href="{{ seo_url(report,project=project,source=rid,target=raw,link_scope=link_scope,panel=name) }}" {% if name=='Bulk' %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+{% endif %}
+<h2>Bulk Analysis</h2>
+<p>Compare up to 200 targets against one saved sample. Auto treats full HTTP and HTTPS addresses as exact pages and bare domains as domains with subdomains. Start a line with prefix and a space to check a folder.</p>
+<details {% if not batch %}open{% endif %}><summary>Enter targets</summary>
+<form method="post" action="/seo/links/targets" enctype="multipart/form-data">{{ csrf() }}{{ field('project',project) }}
+<div class="controls"><label>Link source<select name="source">{% for id,m in sources.items() %}<option value="{{ id }}" {% if id==rid %}selected{% endif %}>{{ m.day }} / {{ m.provider }} / {{ id[:8] }}</option>{% endfor %}</select></label>
+<label>Results scope<select name="mode">{% for key,label in bulk_modes.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label></div>
+<label>One target per line<textarea name="targets" rows="5" style="display:block;width:100%" dir="auto" placeholder="example.test&#10;https://example.test/a&#10;prefix https://example.test/blog/"></textarea></label>
+<p>Optional line overrides are domain, url and prefix. Compare saves valid targets in this project. Omit private query strings and credentials. Invalid entries keep their line number only.</p>
+<label>Or choose a UTF-8 text file (1 MB)<input type="file" name="file" accept=".txt,text/plain"></label>
+<button>Compare targets</button> <button class="quiet" type="reset">Clear input</button></form></details>
+{% if batches %}<details><summary>Saved target lists</summary>
+{% for id,stamp in batches.items() %}<a href="{{ seo_url(report,project=project,panel='Bulk',source=rid,batch=id) }}">{{ stamp[:19] }} / {{ id[:8] }}</a><br>{% endfor %}</details>{% endif %}
+{% if batch %}
+{{ controls.toolbar(bulk_view,bulk_href(bulk_sort='line'),bulk_href()) }}
+<div class="page-head"><h3>Analyzed targets ({{ bulk_rows|length }})</h3><a class="button" href="{{ bulk_href(download=1) }}">Export target CSV</a></div>
+<p>{{ bulk_meta.provider }} / {{ bulk_meta.day }} / {{ bulk_meta.status }} / {{ bulk_skipped }} invalid source links skipped. Scope {{ bulk_modes[bulk_mode] }}.</p>
+<p>Counts show observed external URL pairs before filters. Multiple attributes can apply to one pair. Unknown attributes do not count. Non-follow includes sponsored and user-generated links. Missing coverage stays blank. Choose a target to see evidence.</p>
+<form class="controls">{{ field('project',project) }}{{ field('panel','Bulk') }}{{ field('batch',batch) }}
+<label>Evidence source<select name="source">{% for id,m in sources.items() %}<option value="{{ id }}" {% if id==rid %}selected{% endif %}>{{ m.day }} / {{ m.provider }} / {{ id[:8] }}</option>{% endfor %}</select></label>
+<label>Sort by<select name="bulk_sort">{% for k in bulk_sorts %}<option value="{{ k }}" {% if bulk_sort==k %}selected{% endif %}>{{ bulk_fields[k] }}{% if k!='line' %} (high first){% endif %}</option>{% endfor %}</select></label><button>Apply to list</button></form>
+<div class="table"><table data-layout="targets"><thead><tr>{% for k,label in bulk_fields.items() %}<th>{{ label }}</th>{% endfor %}</tr></thead><tbody>
+{% for r in bulk_rows %}<tr>{% for k in bulk_fields %}<td>{% if k=='target' and r.target %}<a href="{{ seo_url(report,project=project,source=rid,panel='All',target=r.target,link_scope=r.scope) }}"><bdi>{{ r.target }}</bdi></a>{% else %}<bdi>{{ r.get(k,'') }}</bdi>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+{% elif bulk_only %}<a href="{{ seo_url(report,project=project,panel='Bulk',matrix=1,target=raw,source=rid) }}">Compare referring domains for up to 50 domains</a>{% endif %}
+{% if not bulk_only %}<h2>Referring domain comparison</h2>{% endif %}

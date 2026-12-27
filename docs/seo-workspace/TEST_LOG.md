@@ -1,8 +1,16 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–25 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–26 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Bulk Analysis and Best exclusions, 27 December 2026
+
+- [ ] Workbook page 25, cases 101 to 103. Check the three scopes and error rows. Reopen a list on a different sample. Confirm that the old evidence stays available and absent targets have blank metrics.
+- [ ] Cases 104 and 105. Reconcile the four candidate rows against the single surviving Best row. Check a real export with missing attributes and compare the unknown and failed columns separately.
+- [ ] Try an authorized UTF-8 file with 200 targets on the intended computer. Check the sorted target export, a long Persian URL and the browser Back action after opening a single target.
+
+The full suite passed 334 tests. Optional Hazm and standalone Chromium skipped. Edge verified pasted targets, per-row errors, opening evidence, Best decisions and 120 route loads with no external requests. The file fixture accepted 200 rows, rejected 201 and preserved six input outcomes in CSV. All 43 reference hashes matched. Word rendered 4 and 26 pages.
 
 ## Backlink network, 27 December 2026
 

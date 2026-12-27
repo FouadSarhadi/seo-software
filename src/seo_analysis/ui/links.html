@@ -4,6 +4,8 @@
 <p class="crumbs">SEO / Off-page optimization / {{ project }}</p>
 <div class="page-head"><h1>{{ title }}</h1>{% if state %}<a class="button" href="{{ go(download=1) }}">Export filtered CSV</a>{% endif %}</div>
 {% if not project %}<a href="/seo/projects">Create a project to begin</a>{% else %}
+{% if bulk_modes %}{% include "link_bulk.html" %}{% endif %}
+{% if not bulk_only %}
 {% if not sources or not state or report in ['backlinks','backlink-audit'] %}
 <details {% if not sources or not state or readiness %}open{% endif %}><summary>Find backlink evidence in this project</summary>
 <h2>{{ 'Set up a backlink audit' if report=='backlink-audit' else 'Check backlinks for a domain or page' }}</h2>
@@ -30,7 +32,7 @@
 <button>Apply</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
 {% import "report_controls.html" as controls %}
-{{ controls.toolbar(report_view,go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',stage='',q='',node='',center='',ref_page='',ref='',dest='',anchor=''),go(page=page,history=1 if sightings else '')) }}
+{{ controls.toolbar(report_view,go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',stage='',q='',node='',center='',ref_page='',ref='',dest='',anchor=''),go(page=page,history=1 if sightings else '',matrix=1 if state.panel=='Bulk' else '')) }}
 <nav class="tabs">{% for slug,name in link_reports.items() %}<a href="{{ go(slug,panel='Overview' if slug=='sources-overview' else 'All',direction='',ref='',dest='',anchor='',q='',stage='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 <p>{{ meta.provider }} · Observed {{ meta.day }} · {{ 'Imported' if meta.imported else 'Crawled' }} {{ meta.retrieved }} · {{ meta.status }} · {{ skipped }} invalid links skipped.</p>
 {% for warning in meta.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
@@ -115,7 +117,13 @@
 {% else %}<a href="{{ go('backlinks',panel='All',ref=key) }}">{{ key }}</a>{% endif %}
 </td><td>{{ pairs|length }}</td>{% if state.panel=='Anchors' %}<td>{{ anchor_refs[key] }}</td><td><meter value="{{ pairs|length }}" max="{{ edge_count }}"></meter> {{ (100*pairs|length/edge_count)|round(1) }}%</td>{% endif %}</tr>{% endfor %}</table></div>{{ pager(summary_count) }}
 {% else %}
-{% if state.panel=='Best' %}<p>Active, follow, text, content placement and mobile-friendly must all be confirmed. One representative per referring domain, ordered by source then destination URL.</p>{% endif %}
+{% if state.panel=='Best' %}<p>Active, follow, text, content placement and mobile-friendly must all be confirmed. One representative per referring domain, ordered by source then destination URL.</p>
+<details><summary>Why rows were excluded</summary>
+<p>{{ best_review.kept }} of {{ best_review.rows|length }} filtered evidence rows kept for {{ edge_count }} pair{{ 's' if edge_count!=1 }}. One row can fail several checks. Missing attributes cannot confirm eligibility.</p>
+<div class="table"><table><thead><tr><th>Check</th><th>Failed</th><th>Unknown</th></tr></thead><tbody>
+{% for label,failed,missing in best_review.criteria %}<tr><td>{{ label }}</td><td>{{ failed }}</td><td>{{ missing }}</td></tr>{% endfor %}</tbody></table></div>
+<a href="{{ go(exclusions=1) }}">Export row decisions CSV</a>
+</details>{% endif %}
 <p><a href="{{ go(history=1,page=page) }}">Check first and last sightings across project samples</a></p>
 {% if not outbound %}<a href="{{ go('backlink-audit' ,panel='All') }}">Review these sources</a>{% endif %}
 {% if outbound %}<details open><summary>Destination domains</summary>{% for key,pairs in network.items() %}<a href="{{ go(dest=key[1]) }}">{{ key[1] }} · {{ pairs|length }}</a> {% endfor %}</details>{% endif %}
@@ -132,4 +140,4 @@
 {% for event in pair_events.get(key,[]) %}<p>{{ event.created_at }} · {{ event.detail }}</p>{% endfor %}</details>{% endif %}
 {% set seen=dates.get((r.src,r.dst)) %}{% if seen %}<p>First observed {{ seen|min }} &middot; Last observed {{ seen|max }}</p>{% endif %}{{ meta.day }} · {{ rid }} · Rows {% for e in r.evidence %}{{ e.row }} {% endfor %}</td></tr>
 {% else %}<tr><td colspan="3">No matching external links in this sample.</td></tr>{% endfor %}</table></div>{{ pager(edge_count) }}
-{% endif %}{% endif %}{% endif %}{% endif %}
+{% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

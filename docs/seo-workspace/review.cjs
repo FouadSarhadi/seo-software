@@ -171,7 +171,7 @@ module.exports=async function review(browser,p,root){
     const scope=Number(id)<=8?'&target=a.test&rivals=b.test&section='+({5:'positions',6:'competitors'}[id]||'overview'):'';
     const links=id=='1'||(Number(id)>=27&&Number(id)<=38);
     const panel=({30:'Anchors',33:'Best',34:'Bulk',35:'Network',36:'Outbound',37:'Overview'})[id]||'All';
-    const project=links?(id=='31'?'Other':'Links&target=example.test&rivals=rival.test&panel='+panel+'&audit_tab='+({28:'Overview',29:'About'}[id]||'Audit')):'Demo';
+    const project=links?(id=='31'?'Other':id=='34'?'Links&target=example.test&panel=Bulk':'Links&target=example.test&rivals=rival.test&panel='+panel+'&audit_tab='+({28:'Overview',29:'About'}[id]||'Audit')):'Demo';
     await p.goto(editorial[id]||root+slug+'?project='+project+scope+(mode?'&seed=car&mode='+mode:''));
     if(id==='20'||id==='23')await p.getByText('Bulk reconciliation',{exact:true}).waitFor();
     if(id==='26')await p.getByText('Create a keyword list',{exact:true}).waitFor();
@@ -397,6 +397,18 @@ module.exports=async function review(browser,p,root){
     await p.locator('form[action="/seo/links/review"] select').selectOption('Keep');
     await p.getByRole('button',{name:'Save pair'}).click();
     await p.getByText('Review pair · Keep',{exact:true}).waitFor();
+    await p.goto(root+'backlinks?project=Links&target=example.test&panel=Bulk');
+    const targets=p.locator('form[action="/seo/links/targets"]');
+    await targets.locator('textarea').fill('example.test\nhttps://example.test/a\nbad target\nunknown.test');
+    await targets.getByRole('button',{name:'Compare targets'}).click();
+    await p.getByText('Analyzed targets (4)',{exact:true}).waitFor();
+    assert.equal(await p.locator('table[data-layout=targets] tbody tr').count(),4);
+    await p.getByText('Invalid domain or URL',{exact:true}).waitFor();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bulk target overflow '+width);
+    await p.locator('table[data-layout=targets] a').first().click();
+    await p.getByRole('link',{name:'Best',exact:true}).click();
+    await p.getByText('Why rows were excluded',{exact:true}).click();
+    await p.getByRole('link',{name:'Export row decisions CSV'}).waitFor();
     await p.goto(root+'backlinks?project=Links&target=example.test&panel=Network&status=Active');
     assert.equal(await p.locator('main svg[aria-label="Directed referring domain network"] g').count(),5);
     await p.getByRole('link',{name:'1 tier',exact:true}).click();

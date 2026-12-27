@@ -6,13 +6,19 @@ import json
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from seo_analysis.core import tools
 from seo_analysis.research.links import (ATTRIBUTES, CHANGES, pair, pair_status, review_flags, transition, network_slice)
+from seo_analysis.research.links import bulk_profile, bulk_target, BULK_COLUMNS, explain_best
 from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site, endpoint
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
 
+BULK_TOOL = "studio.link-targets"
+BULK_FILE = "targets.json"
+BULK_MODES = {"auto":"Auto","domain":"Domain","url":"Exact URL","prefix":"URL prefix"}
+BULK_SORT = ("line","pairs","domains","active","follow","nofollow","text","image","form","frame")
 REPORTS = {"backlinks":"Backlinks",
            "referring-domains":"Referring Domains","backlink-gap":"Backlink Gap",
            "backlink-audit":"Backlink Audit","link-building":"Link Building"}
@@ -75,6 +81,40 @@ def register_links(app,history,detail,artifact,form,verify,link):
         raw = json.loads(path.read_text("utf8"))["rows"] if meta["imported"] else crawl_rows(path)
         return normalize(raw)
 
+    @app.post("/seo/links/targets")
+    async def save_targets(request: Request):
+        from seo_analysis.ui.seo_reports import publish
+        async with export_form(request) as f:
+            verify(f.get("token"))
+            project,rid = f.get("project"), f.get("source")
+            if not project or rid not in catalog(project):
+                raise HTTPException(404,"Unknown project source.")
+            mode = f.get("mode","auto")
+            raw = f.get("targets","")
+            upload = f.get("file")
+            if isinstance(upload,UploadFile) and upload.filename:
+                if raw.strip():
+                    raise HTTPException(400,"Choose a file or paste targets.")
+                try:
+                    raw = (await upload.read(1_000_001)).decode("utf-8-sig")
+                except UnicodeError:
+                    raise HTTPException(400,"Use UTF-8 text.") from None
+            if len(raw.encode("utf8"))>1_000_000:
+                raise HTTPException(413,"Limit the target list to 1 MB.")
+            lines = [[i,s.strip()] for i,s in enumerate(raw.splitlines(),1) if s.strip()]
+            if not 1<=len(lines)<=200 or mode not in BULK_MODES:
+                raise HTTPException(400,"Choose a scope and supply 1 to 200 targets.")
+            for line in lines:
+                try:
+                    bulk_target(line[1],mode)
+                except (ValueError,UnicodeError):
+                    line[1]="[invalid input]"
+            data = dict(lines=lines,mode=mode)
+            identity = sha256(json.dumps([project,BULK_TOOL,data]).encode()).hexdigest()
+            batch = await run_in_threadpool(publish,history,project,identity,BULK_TOOL,
+                BULK_FILE,data,{"mode":mode},{"targets":len(lines)})
+        return RedirectResponse(link("backlinks",project=project,panel="Bulk",source=rid,batch=batch),303)
+
     @app.post("/seo/links/import")
     async def upload(request: Request):
         async with export_form(request) as f:
@@ -136,6 +176,32 @@ def register_links(app,history,detail,artifact,form,verify,link):
             return render("seo_report",**(ctx | dict(link_reports=REPORTS,sources=sources,rid=rid,raw=raw,link_scope=scope) | extra))
         if rid and rid not in sources:
             raise HTTPException(404,"Unknown project link source.")
+        if report=="backlinks" and args.get("panel")=="Bulk" and rid:
+            batches = {r["id"]:r["started"] for r in history.list_runs(project,archived=False)
+                       if r["tool"]==BULK_TOOL and r["status"]=="succeeded"}
+            batch = args.get("batch","")
+            if batch and batch not in batches:
+                raise HTTPException(404,"Unknown project target list.")
+            if batch:
+                targets_file = json.loads(artifact(detail(batch),BULK_FILE).read_text("utf8"))
+                sort = args.get("bulk_sort","line")
+                if sort not in BULK_SORT:
+                    raise HTTPException(400,"Unknown bulk sort.")
+                sample,skipped = read(sources,rid)
+                results = bulk_profile(sample,targets_file["lines"],targets_file["mode"],sort)
+                meta = sources[rid]
+                if args.get("download"):
+                    return table_export("bulk-targets",[*BULK_COLUMNS.values(),"Source","Observed","Provider","Source status"],
+                        ([*(r.get(k) for k in BULK_COLUMNS),rid,meta["day"],meta["provider"],meta["status"]] for r in results))
+                current = dict(project=project,panel="Bulk",source=rid,batch=batch,bulk_sort=sort)
+                ctx.update(bulk_rows=results,bulk_fields=BULK_COLUMNS,bulk_sort=sort,bulk_meta=meta,
+                           bulk_mode=targets_file["mode"],bulk_skipped=skipped,
+                           bulk_view=dict(key=sha256(json.dumps([project,rid,batch]).encode()).hexdigest(),
+                                          target="Bulk Analysis",source=rid,period=meta["day"]),
+                           bulk_href=lambda **changes:link("backlinks",**(current|changes)))
+            ctx.update(bulk_modes=BULK_MODES,batch=batch,batches=batches,bulk_sorts=BULK_SORT)
+            if batch or (not args.get("rivals") and not args.get("matrix") and not args.get("download")):
+                return show(bulk_only=True)
         if not rid and not args.get("lookup"):
             return show()
         try:
@@ -189,6 +255,8 @@ def register_links(app,history,detail,artifact,form,verify,link):
                 changes.setdefault("rivals","")
             if dest_report!=report or "panel" in changes:
                 changes.setdefault("overlap","")
+            if changes.get("panel",panel)=="Bulk" and panel=="Bulk":
+                changes.setdefault("matrix",1)
             if changes.get("panel",panel)!="Network":
                 for k in ("node","center","depth","limit","ref_page"):
                     changes[k]=""
@@ -258,9 +326,17 @@ def register_links(app,history,detail,artifact,form,verify,link):
                          incoming=incoming[(ref_page-1)*20:ref_page*20],
                          height=max(y for x,y in graph["nodes"].values())+34,width=220+245*depth)
             state.update(center=graph["center"],node=graph["active"],depth=depth,limit=limit,ref_page=ref_page)
+        best_review = None
         if panel=="Best":
+            candidates = scoped
             scoped = [r for r in scoped if statuses[pair(r)]=="Active"]
         selected = edges(scoped,"best" if panel=="Best" else "all")
+        if panel=="Best":
+            best_review = explain_best(candidates,statuses,selected)
+            if args.get("exclusions"):
+                return table_export("best-review",["Source","Observed","Row","From","To","Anchor","Pair status","Result","Reasons"],
+                    ([rid,meta["day"],r["row"],r["src"],r["dst"],r["anchor"],statuses[pair(r)],
+                      "Excluded" if why else "Included"," / ".join(why)] for r,why in best_review["rows"]))
         groups, anchors, pages, network = (defaultdict(set) for _ in range(4))
         for r in selected:
             key = pair(r)
@@ -342,7 +418,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
         view_key = [project,report,rid,scope,target_url or target,panel,state.get("audit_tab")]
         report_view = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),
                            target=target_url or target,period=meta["day"],source=rid)
-        return show(sightings=bool(args.get('history')),report_view=report_view,readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
+        return show(best_review=best_review,sightings=bool(args.get('history')),report_view=report_view,readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
                     meta=meta,state=state,go=go,tabs=TABS,sites=sites,groups=groups,anchors=anchors,pages=pages,
                     network=network,domains=domains,entries=subset,entries_count=len(matrix),tasks=tasks,events=events,
                     stages=STAGES[kind],kind=kind,skipped=skipped,edge_count=len(selected),page=page,

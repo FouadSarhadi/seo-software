@@ -1,5 +1,6 @@
 """Directional link observations. Absence from a sample never proves loss."""
-from collections import defaultdict
+from collections import Counter, defaultdict
+import idna
 from functools import lru_cache
 from ipaddress import ip_address
 import json
@@ -79,9 +80,97 @@ def normalize(rows):
     return links, skipped
 
 
+BEST_RULES = (("status","Active",{"active"}), ("follow","Follow",{"yes"}),
+              ("kind","Text",{"text"}), ("placement","In content",{"content"}),
+              ("mobile","Mobile friendly",{"yes","true","1"}))
+
+
 def best(link):
-    return (link["status"]=="active" and link["follow"]=="yes" and link["kind"]=="text"
-            and link["placement"]=="content" and link["mobile"] in ("yes","true","1"))
+    return all(link[key] in values for key,_,values in BEST_RULES)
+
+
+def explain_best(rows, statuses, selected):
+    chosen = {pair(item) for item in selected}
+    missing, failed = Counter(), Counter()
+    reasons = []
+    for r in rows:
+        why = []
+        for key,label,values in BEST_RULES:
+            if r[key] not in values:
+                unknown = r[key] in ("","unknown")
+                (missing if unknown else failed)[label] += 1
+                why.append(label+(" unknown" if unknown else " failed"))
+        if statuses[pair(r)]=="Conflict":
+            failed["Consistent pair status"] += 1
+            why.append("Conflicting status")
+        if not why and pair(r) not in chosen:
+            failed["One pair per domain"] += 1
+            why.append("Another pair represents this domain")
+        reasons.append((r,why))
+    return dict(rows=reasons,kept=sum(not why for _,why in reasons),
+                criteria=[(label,failed[label],missing[label]) for label in
+                          [rule[1] for rule in BEST_RULES]+["Consistent pair status","One pair per domain"]])
+
+
+BULK_COLUMNS = {"line":"Line","input":"Input","scope":"Scope","target":"Analyzed target","result":"Result",
+                "pairs":"Backlinks","domains":"Domains","active":"Active","follow":"Follow","nofollow":"Non-follow",
+                "text":"Text","image":"Image","form":"Form","frame":"Frame"}
+
+
+def bulk_target(value, default):
+    scope = default
+    parts = value.split(maxsplit=1)
+    if len(parts)==2 and parts[0].lower() in ("domain","url","prefix"):
+        scope,value = parts[0].lower(),parts[1]
+    if scope=="auto":
+        scope = "url" if "://" in value else "domain"
+    if len(value)>2048 or "#" in value:
+        raise ValueError
+    if scope=="domain" and "://" not in value:
+        if "/" in value or "?" in value:
+            raise ValueError
+        value = "https://"+value
+    url,domain_name = endpoint(value)
+    hostname = urlsplit(url).hostname
+    if "." not in hostname:
+        raise ValueError
+    idna.encode(hostname,uts46=True)
+    return scope,domain_name,domain_name if scope=="domain" else url
+
+
+def bulk_profile(rows, lines, default, sort):
+    by_domain = defaultdict(list)
+    for r in rows:
+        by_domain[r["dest"]].append(r)
+    statuses = pair_status(rows)
+    results,seen = [],{}
+    for number,value in lines:
+        item = dict(line=number,input=value)
+        results.append(item)
+        try:
+            scope,domain_name,target = bulk_target(value,default)
+        except (ValueError,UnicodeError):
+            item["result"]="Invalid domain or URL"
+            continue
+        item.update(scope=scope,target=target)
+        if (scope,target) in seen:
+            item["result"]=f"Duplicate of line {seen[scope,target]}"
+            continue
+        seen[scope,target]=number
+        evidence = [r for r in by_domain.get(domain_name,()) if scope=="domain" or
+                    (r["dst"].startswith(target) if scope=="prefix" else r["dst"]==target)]
+        if not evidence:
+            item["result"]="No evidence"
+            continue
+        pairs = {pair(r) for r in evidence}
+        item.update(result="Observed",pairs=len(pairs),domains=len({r["ref"] for r in evidence}),
+                    active=sum(statuses[p]=="Active" for p in pairs))
+        for name,key,expected in [("follow","follow","yes"),("nofollow","follow","no"),
+                                  *((t,"kind",t) for t in ("text","image","form","frame"))]:
+            item[name]=len({pair(r) for r in evidence if r[key]==expected})
+    if sort!="line":
+        results.sort(key=lambda r:(r.get(sort) is None,-r.get(sort,0),r["line"]))
+    return results
 
 
 def edges(rows, preset="all"):

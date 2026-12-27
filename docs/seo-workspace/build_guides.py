@@ -131,7 +131,7 @@ def checks(doc):
         p=doc.add_paragraph(steps)
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
-    assert ids=={f"{n:02}" for n in range(1,101)}
+    assert ids=={f"{n:02}" for n in range(1,106)}
 
 
 if __name__=="__main__":

@@ -69,6 +69,30 @@ def test_studio_links(tmp_path):
         assert len({(r["From"],r["To"]) for r in all_rows})==3
         assert {r["Domain"] for r in all_rows}=={"alpha.co.ir","beta.test"}
         assert [r["Anchor"] for r in export("Best")]==["More"]
+        best=doc(c.get("/seo/backlinks",params=dict(params,panel="Best")))
+        assert "1 of 4 filtered evidence rows kept for 1 pair." in best.text
+        decisions=c.get(best.find("a",string="Export row decisions CSV")["href"])
+        review=list(csv.DictReader(StringIO(decisions.content.decode("utf-8-sig"))))
+        assert [r["Anchor"] for r in review if r["Result"]=="Included"]==["More"]
+        assert "Another pair" in next(r["Reasons"] for r in review if r["Anchor"]=="Guide")
+        assert "Follow failed" in next(r["Reasons"] for r in review if r["Anchor"]=="Details")
+        def batch(value):
+            return c.post("/seo/links/targets",data=dict(token=token,project="Site",source=rid,mode="auto"),
+                          files={"file":("targets.txt",value.encode())})
+        sample="example.test\nhttps://example.test/a\nprefix https://example.test/b\nhttps://user:secret@example.test/\nunknown.test\nwww.example.test"
+        receipt=batch(sample)
+        report=doc(receipt)
+        assert "Analyzed targets (6)" in report.text and "secret" not in report.text
+        assert batch(sample).url==receipt.url
+        assert c.get(str(receipt.url).replace("Site","Other")).status_code==404
+        exported=c.get(str(receipt.url)+"&download=1&bulk_sort=pairs")
+        compare=list(csv.DictReader(StringIO(exported.content.decode("utf-8-sig"))))
+        assert [r["Backlinks"] for r in compare]==["3","2","1","","",""]
+        assert compare[0]["Follow"]=="2" and compare[0]["Non-follow"]=="2"
+        assert [r["Result"] for r in compare[3:]]==["Invalid domain or URL","No evidence","Duplicate of line 1"]
+        assert "secret" not in exported.text
+        assert "Analyzed targets (200)" in doc(batch("example.test\n"*200)).text
+        assert batch("example.test\n"*201).status_code==400
         assert [r["Anchor"] for r in export("Outbound")]==["Resource"]
         gap=doc(c.get("/seo/backlink-gap",params=params))
         assert {row.select_one("td").text:row.select("td")[3].text for row in gap.select("tbody tr")}=={
