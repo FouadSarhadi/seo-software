@@ -132,7 +132,20 @@ def test_studio_links(tmp_path):
         chart=doc(c.get(root+"&source="+changed+"&panel=Network&status=Active"))
         assert len(chart.select("svg g"))==5
         assert len(chart.select("svg path[marker-end]"))==len(filtered(panel="Network",status="Active"))==4
-        assert "Third" in doc(c.get(next(a["href"] for a in chart.select("a") if "third.test" in a.text))).text
+        assert "Third" in doc(c.get(next(a["href"] for a in chart.select("table a") if "third.test" in a.text))).text
+        network_args=dict(panel="Network",status="Active",source=changed,project="Site",target="example.test")
+        one=doc(c.get("/seo/backlinks",params=dict(network_args,depth=1,node="new.test")))
+        assert len(one.select("svg g"))==3
+        assert "Outside map" in one.text
+        expanded=doc(c.get(one.find("a",string="Expand new.test")["href"]))
+        assert len(expanded.select("svg g"))==2
+        assert "second.test" in expanded.select_one("section[aria-label='Domain details']").text
+        subset=filtered(panel="Network",status="Active",depth=1,center="new.test")
+        assert [(r["Domain"],r["Graph center"]) for r in subset]==[("second.test","new.test")]
+        assert len(filtered(panel="Network",status="Active",depth=1,center="rival.test"))==2
+        assert len(filtered(panel="Network",status="Active",depth=1))==2
+        assert c.get("/seo/backlinks",params=dict(network_args,depth=4)).status_code==400
+        assert c.get("/seo/backlinks",params=dict(network_args,limit=9999)).status_code==400
         form=doc(c.get(root+"&source="+changed+"&ref=beta.test")).select_one("form[action*=review]")
         fields={e["name"]:e.get("value","") for e in form.select("input[name]")}
         fields["decision"]="Keep"
@@ -149,6 +162,18 @@ def test_studio_links(tmp_path):
         assert c.post("/seo/links/review",data=fields|{"domain":"gamma.test"}).status_code==404
         assert "No source coverage" in doc(c.get("/seo/backlink-gap",params=dict(params,
             rivals="unseen.test"))).text
+
+
+def test_graph_keeps_pair_evidence_beyond_display_cap():
+    from seo_analysis.research.links import network_slice
+    rows=[dict(ref=str(i),dest="root",src=str(i),dst="root") for i in range(40)]
+    rows.extend([rows[-1],dict(rows[-1],dst="root/other")])
+    subset, graph=network_slice(rows,"root",None,None,1,18)
+    assert graph["truncated"] and len(graph["nodes"])==18
+    assert graph["incoming"][0]==("39",2)
+    assert len(graph["incoming"])==40 and len(subset)==19
+    expanded, graph=network_slice(rows,"root","absent",None,1,72)
+    assert graph["missing_focus"] and not graph["truncated"] and expanded==rows
 
 
 def test_w5_cycles_conflicts_and_limits():

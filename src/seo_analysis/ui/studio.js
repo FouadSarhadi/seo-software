@@ -213,6 +213,18 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
   });
 }
 
+// Center the chosen domain inside the map without moving the page.
+const domainMap = document.querySelector('.network-map');
+if (domainMap) {
+  const box = domainMap.querySelector('[aria-current] rect');
+  if (box) {
+    const viewport = domainMap.getBoundingClientRect();
+    const node = box.getBoundingClientRect();
+    domainMap.scrollBy(node.left-viewport.left+(node.width-domainMap.clientWidth)/2,
+                       node.top-viewport.top+(node.height-domainMap.clientHeight)/2);
+  }
+}
+
 // View presets store the applied query only. Never persist tokens or draft fields.
 const strip = document.querySelector('[data-view-key]');
 if (strip) {
@@ -378,7 +390,8 @@ function configureColumns(table,viewKey) {
   actions.append(button('Apply columns',()=>apply(Array.from(choices.querySelectorAll(':checked'),c=>Number(c.value)))),
     button('Reset columns',()=>apply(defaults)),
     button('Cancel',()=>{menu.open=false; summary.focus();}));
-  menu.ontoggle=()=>{if (menu.open) draft();};
+  // Prepare before native activation. A deferred toggle can erase the first edit.
+  summary.onclick=()=>{ if (!menu.open) draft(); };
   render();
 }
 const chart = document.querySelector('[data-series]');

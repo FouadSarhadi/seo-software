@@ -71,6 +71,12 @@ aside a{padding-left:15px;font-size:13px}
 .report-strip,.report-actions,.match-strip,.column-menu>div,.plot-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .report-strip,.plot-head,.column-menu>div{justify-content:space-between}
 .report-strip{padding:10px 0 15px;border-bottom:1px solid #d5deeb;margin-bottom:14px}
+.network-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,28%);gap:14px;align-items:start}
+.network-map{overflow:auto;max-height:540px;padding:12px 0;border:1px solid var(--line);border-radius:9px;background:#fff;direction:rtl}
+.network-map svg{direction:ltr;display:block}
+.network-map a:is(:focus,:hover) rect{stroke:#c65a00;stroke-width:3}
+.network-panel section{margin:0;overflow-wrap:anywhere;max-height:540px;overflow:auto}
+@media(max-width:840px){.network-panel{grid-template-columns:minmax(0,1fr)}}
 .report-strip>div{min-width:0;overflow-wrap:anywhere}
 .layout-menu{padding:8px 12px;margin:8px 0;max-width:100%;overflow-wrap:anywhere}
 .layout-menu section{padding:4px 10px;margin:6px 0}

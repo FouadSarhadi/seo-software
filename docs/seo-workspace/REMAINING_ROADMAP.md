@@ -166,7 +166,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [W8D](W8D.md) now matches separate forecast and outcome exports, checks demand ranges, enforces entity and time isolation and exports exact outcomes for validation. The candidate feature definitions are documented. Real holdouts, source independence and production calibration remain unverified. No estimates were enabled. The SEO score holds at **60.02/100** because this is a local evidence check outside the 43 reference states.
 
-1. Continue with remaining link interactions. Start with network node selection and expansion on screen 35, then improve bulk intake on 34 and the exclusion breakdown on 33. Retain saved source, filters and direction. Verify the graph against the observed pairs and document the display limits.
+[Network selection](W5.md#network-selection-and-coverage) on screen 35 increases controls from 2 to 3. The overall score is **60.05/100**. The score for data remains unchanged. The saved reference has a failed load and restricted detail, so the official help article informed the domain inspection flow.
+
+1. Improve bulk intake on 34 and the exclusion breakdown on 33. Retain saved source, filters and direction. Check row-level errors and make the relationship between exclusions, domain coverage and exported evidence explicit.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

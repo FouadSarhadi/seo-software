@@ -21,7 +21,7 @@ TOOL_HELP = {
     "topic-research": "Enter a topic and market to find saved ideas. Add your domain to check page titles in a saved crawl.",
     "seo-content-template": "Enter the target URL and phrases. Preview the brief, inspect dated references and create a local draft.",
     "sources-overview": "Enter one brand per line. Separate alternate names with |. Compare repeated prompts and open answers without citations.",
-    "backlinks": "Open Find backlink evidence. Choose a domain, one page or a URL prefix. End a folder prefix with a slash.",
+    "backlinks": "Look up a domain, page or folder prefix. In Network, choose a domain and expand it to see who links to it.",
     "referring-domains": "Choose Active and Follow yes to find confirmed links. Open a domain to check the source pages.",
     "backlink-audit": "Open About to compare saved files. Choose one with inbound links, then open Audit to review domains.",
     "sensor": "Choose a date range and list your queries. Check which ones were excluded. Set a percentage to flag high turnover.",

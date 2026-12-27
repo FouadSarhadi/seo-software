@@ -8,7 +8,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from seo_analysis.core import tools
-from seo_analysis.research.links import (ATTRIBUTES, CHANGES, pair, pair_status, review_flags, transition, upstream)
+from seo_analysis.research.links import (ATTRIBUTES, CHANGES, pair, pair_status, review_flags, transition, network_slice)
 from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site, endpoint
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
@@ -189,6 +189,9 @@ def register_links(app,history,detail,artifact,form,verify,link):
                 changes.setdefault("rivals","")
             if dest_report!=report or "panel" in changes:
                 changes.setdefault("overlap","")
+            if changes.get("panel",panel)!="Network":
+                for k in ("node","center","depth","limit","ref_page"):
+                    changes[k]=""
             if changes.get("panel")=="Network":
                 changes["direction"]=""
             if "source" in changes:
@@ -237,9 +240,24 @@ def register_links(app,history,detail,artifact,form,verify,link):
                   and (not state["blank"] or not r["anchor"])
                   and (not state["anchor"] or r["anchor"]==state["anchor"])
                   and needle in " ".join((r["src"],r["dst"],r["anchor"])).casefold()]
-        nodes, truncated = {}, False
+        graph = {}
         if panel=="Network":
-            scoped,nodes,truncated = upstream(scoped,target)
+            try:
+                depth = int(args.get("depth","3"))
+                limit = int(args.get("limit","18"))
+                ref_page = max(1,int(args.get("ref_page","1")))
+            except ValueError:
+                raise HTTPException(400,"Choose valid graph settings.") from None
+            if depth not in (1,2,3) or limit not in (18,36,72):
+                raise HTTPException(400,"Choose a supported graph depth and domain limit.")
+            scoped,graph = network_slice(scoped,target,args.get("center"),args.get("node"),depth,limit)
+            incoming = graph["incoming"]
+            last = max(1,(len(incoming)+19)//20)
+            ref_page = min(ref_page,last)
+            graph.update(total=len(incoming),pairs=sum(n for _,n in incoming),last=last,
+                         incoming=incoming[(ref_page-1)*20:ref_page*20],
+                         height=max(y for x,y in graph["nodes"].values())+34,width=220+245*depth)
+            state.update(center=graph["center"],node=graph["active"],depth=depth,limit=limit,ref_page=ref_page)
         if panel=="Best":
             scoped = [r for r in scoped if statuses[pair(r)]=="Active"]
         selected = edges(scoped,"best" if panel=="Best" else "all")
@@ -291,10 +309,12 @@ def register_links(app,history,detail,artifact,form,verify,link):
                     ([rid,meta["day"],d,*cells,label,tasks.get(d,{}).get("progress"),tasks.get(d,{}).get("note"),scope,target_url or target]
                      for d,cells,label in matrix))
             return table_export(report,["Source","Observed","Provider","Row","From","To","Domain","Anchor","Rel",
-                                        "Follow","Type","Placement","Mobile","Status","Pair status","Baseline","Change","Review flags","Pair decision","Target scope","Analyzed target"],
+                                        "Follow","Type","Placement","Mobile","Status","Pair status","Baseline","Change","Review flags","Pair decision","Target scope","Analyzed target",
+                                        "Graph center","Graph depth","Domain limit"],
                 ([rid,meta["day"],meta["provider"],r["row"],r["src"],r["dst"],r["ref"],r["anchor"],r["rel"],
                   r["follow"],r["kind"],r["placement"],r["mobile"],r["status"],statuses[pair(r)],base,changes[pair(r)],", ".join(sorted(flags[identity(r)])),
-                  pair_tasks.get(identity(r),{}).get("progress"),scope,target_url or target]
+                  pair_tasks.get(identity(r),{}).get("progress"),scope,target_url or target,
+                  graph.get("center"),graph.get("depth"),graph.get("limit")]
                  for item in selected for r in item["evidence"]))
         try:
             page = max(1,int(args.get("page","1")))
@@ -331,8 +351,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
                     prior_counts=prior_counts,prior_active=prior_active,pair_counts=pair_counts,
                     labels=dict(ATTRIBUTES,status="Pair status",flag="Review flag"),coverage=coverage,
                     change_labels=CHANGES,changes=changes,statuses=statuses,missing=missing,identity=identity,
-                    pair_tasks=pair_tasks,reasons=reasons,flags=flags,nodes=nodes,truncated=truncated,
-                    graph_height=max((y for x,y in nodes.values()),default=0)+32,
+                    pair_tasks=pair_tasks,reasons=reasons,flags=flags,graph=graph,
                     flag_counts=Counter(f for values in reasons.values() for f in values),
                     decisions=Counter(tasks.get(d,{}).get("progress",STAGES[kind][0]) for d in groups),
                     counts=Counter(statuses[pair(r)] for r in selected),

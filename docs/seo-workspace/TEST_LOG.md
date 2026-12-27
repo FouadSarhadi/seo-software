@@ -1,8 +1,16 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–24 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–25 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Backlink network, 27 December 2026
+
+- [ ] Workbook page 24, cases 96 to 98. Check the active graph, one-tier view, outside-map links and exported pairs after expansion.
+- [ ] Cases 99 and 100. Return to the target, open evidence, then verify restore, keyboard selection and touch scrolling. In a larger authorized sample, compare the 18, 36 and 72 domain limits and check a long domain label.
+- [ ] Keep domain relevance, category and authority comparisons pending independent data. An empty branch in a partial file cannot establish absence of backlinks.
+
+The suite passed 334 tests with optional Hazm and standalone Chromium skipped. The first browser pass caught a timing issue that could undo the first column change after reopening a menu. Preparing column choices before opening fixed it. The Edge rerun verified the retained selection, graph expansion and return at two widths, and 120 route loads across four widths. All 43 archive hashes matched. Word rendered 4 and 25 pages.
 
 ## Matched forecast windows, 27 December 2026
 

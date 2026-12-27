@@ -156,6 +156,31 @@ def review_flags(row, status):
     return flags
 
 
+def network_slice(rows, target, center, node, depth, limit):
+    """Only follow observed inbound edges, even when recentering beyond the initial tiers."""
+    inbound = defaultdict(lambda: defaultdict(set))
+    for r in rows:
+        inbound[r["dest"]][r["ref"]].add(pair(r))
+    root = target
+    if center and center!=target:
+        seen, pending = {target}, [target]
+        while pending and center not in seen:
+            for ref in inbound.get(pending.pop(), {}):
+                if ref not in seen:
+                    seen.add(ref)
+                    pending.append(ref)
+        if center in seen:
+            root = center
+    selected, nodes, truncated = upstream(rows, root, limit, depth)
+    active = node if node in nodes else root
+    refs = sorted(((ref,len(pairs)) for ref,pairs in inbound.get(active,{}).items()),
+                  key=lambda x:(-x[1],x[0]))
+    displayed = {(r["ref"],r["dest"]) for r in selected}
+    return selected,dict(nodes=nodes, truncated=truncated, center=root, active=active,
+                         missing_focus=bool((center and center!=root) or (node and node!=active)),
+                         incoming=refs, displayed=displayed, depth=depth,limit=limit)
+
+
 def upstream(rows, target, limit=18, depth=3):
     """Keep a deterministic bounded incoming neighborhood and all evidence for its edges."""
     incoming = defaultdict(lambda: defaultdict(set))
@@ -178,8 +203,9 @@ def upstream(rows, target, limit=18, depth=3):
                 connections.add((ref,dest))
         frontier = next_level
     nodes = {}
+    height = max(sum(v==level for v in levels.values()) for level in range(depth+1))
     for level in range(depth+1):
         names = [name for name,v in levels.items() if v==level]
         for i,name in enumerate(names):
-            nodes[name] = (800-level*245, 30+50*i)
+            nodes[name] = (110+(depth-level)*245, 34+54*i+27*(height-len(names)))
     return ([r for r in rows if (r["ref"],r["dest"]) in connections],nodes,truncated)

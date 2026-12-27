@@ -25,12 +25,12 @@
 <label>Source<select name="source">{% for k,s in sources.items() %}<option value="{{ k }}" {% if k==rid %}selected{% endif %}>{{ s.day }} · {{ s.provider }} · {{ k[:8] }} · {{ s.status }}</option>{% endfor %}</select></label>
 <label>Domain or URL<input name="target" value="{{ raw }}" required></label>
 {{ scope_picker() }}<label>Other domains · {{ 'up to 49' if state and state.panel=='Bulk' else 'up to four' }}<textarea style="display:block;max-width:100%" name="rivals" rows="2">{{ state.rivals if state }}</textarea></label>
-{% if state %}{{ field('panel',state.panel) }}{% if state.audit_tab %}{{ field('audit_tab',state.audit_tab) }}{% endif %}{{ field('direction',state.direction) }}<label>Filter<input name="q" value="{{ state.q }}" placeholder="{{ 'Referring domain' if report in ['backlink-gap','link-building'] else 'URL or anchor' }}"></label>
+{% if state %}{{ field('panel',state.panel) }}{% if state.panel=='Network' %}{{ field('depth',state.depth) }}{{ field('limit',state.limit) }}{% endif %}{% if state.audit_tab %}{{ field('audit_tab',state.audit_tab) }}{% endif %}{{ field('direction',state.direction) }}<label>Filter<input name="q" value="{{ state.q }}" placeholder="{{ 'Referring domain' if report in ['backlink-gap','link-building'] else 'URL or anchor' }}"></label>
 {% if report in ['link-building','backlink-audit'] %}<label>Decision<select name="stage"><option value="">All</option>{% for s in stages %}<option {% if state.stage==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
 <button>Apply</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
 {% import "report_controls.html" as controls %}
-{{ controls.toolbar(report_view,go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',stage='',q='',ref='',dest='',anchor=''),go(page=page,history=1 if sightings else '')) }}
+{{ controls.toolbar(report_view,go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',stage='',q='',node='',center='',ref_page='',ref='',dest='',anchor=''),go(page=page,history=1 if sightings else '')) }}
 <nav class="tabs">{% for slug,name in link_reports.items() %}<a href="{{ go(slug,panel='Overview' if slug=='sources-overview' else 'All',direction='',ref='',dest='',anchor='',q='',stage='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 <p>{{ meta.provider }} · Observed {{ meta.day }} · {{ 'Imported' if meta.imported else 'Crawled' }} {{ meta.retrieved }} · {{ meta.status }} · {{ skipped }} invalid links skipped.</p>
 {% for warning in meta.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
@@ -95,12 +95,7 @@
 {% elif report=='referring-domains' or state.panel in ['Overview','Anchors','Indexed pages','Network'] %}
 {% if state.panel=='Anchors' %}<p>Each share uses distinct filtered URL pairs. A pair with multiple anchors can appear in several rows.</p>{% endif %}
 {% if state.panel=='Network' %}
-<h2>Incoming network</h2><p>Up to three steps and 18 domains. Arrows point to the linked site. Each row below opens the underlying URL pairs.{% if truncated %} Additional domains omitted at the display limit.{% endif %}</p>
-<div style="overflow:auto"><svg width="910" height="{{ graph_height }}" role="img" aria-label="Directed referring domain network">
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#28569b"/></marker></defs>
-{% for a,b in network %}{% set x,y=nodes[a] %}{% set u,v=nodes[b] %}
-<path d="M{{ x+95 }} {{ y }} C{{ x+130 }} {{ y }},{{ u-130 }} {{ v }},{{ u-95 }} {{ v }}" fill="none" stroke="#28569b" stroke-width="1.5" marker-end="url(#arrow)"><title>{{ a }} → {{ b }} · {{ network[a,b]|length }} pairs</title></path>{% endfor %}
-{% for name,(x,y) in nodes.items() %}<g><title>{{ name }}</title><rect x="{{ x-94 }}" y="{{ y-16 }}" width="188" height="32" rx="6" fill="{{ '#134b92' if name==sites[0] else '#deedff' }}"/><text x="{{ x }}" y="{{ y+5 }}" text-anchor="middle" font-size="13" fill="{{ 'white' if name==sites[0] else '#153a69' }}">{{ name|truncate(23,true) }}</text></g>{% endfor %}</svg></div>
+{% include "link_network.html" %}
 {% endif %}
 {% if state.panel=='Overview' and state.baseline %}
 <h2>Confirmed active pairs by site</h2>

@@ -1,0 +1,35 @@
+<h2 id="network">Incoming network</h2>
+<p>Arrows point from a referring domain to the site it links to. Select a domain to see who links to it. Expand follows those links using the same filtered sample.</p>
+<nav class="match-strip" aria-label="Network depth">
+{% for depth in [1,2,3] %}<a href="{{ go(depth=depth,node='',ref_page=1) }}#network" {% if graph.depth==depth %}aria-current="page"{% endif %}>{{ depth }} tier{{ 's' if depth!=1 }}</a>{% endfor %}
+</nav>
+<nav class="match-strip" aria-label="Network size">
+{% for limit in [18,36,72] %}<a href="{{ go(limit=limit,ref_page=1) }}#network" {% if graph.limit==limit %}aria-current="page"{% endif %}>Up to {{ limit }} domains</a>{% endfor %}
+<a href="{{ go(center='',node='',depth=3,limit=18,ref_page=1) }}#network">Return to {{ sites[0] }}</a>
+</nav>
+{% if graph.missing_focus %}<p role="status">The selected domain is outside this view. Showing the nearest available center.</p>{% endif %}
+<p>{{ graph.nodes|length }} domains / {{ network|length }} connections / {{ edge_count }} distinct URL pairs. Export includes the evidence rows behind these connections.{% if graph.truncated %} Additional domains omitted at the display limit.{% endif %}</p>
+<div class="network-panel">
+<div class="network-map" tabindex="0" aria-label="Scrollable domain map">
+<svg width="{{ graph.width }}" height="{{ graph.height }}" role="group" aria-label="Directed referring domain network">
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#28569b"/></marker></defs>
+{% for a,b in network %}{% set x,y=graph.nodes[a] %}{% set u,v=graph.nodes[b] %}
+{% set step=1 if u>=x else -1 %}
+<path d="M{{ x+95*step }} {{ y }} C{{ x+130*step }} {{ y }},{{ u-130*step if x!=u else u+130 }} {{ v }},{{ u-95*step if x!=u else u+95 }} {{ v }}" fill="none" stroke="#28569b" stroke-width="{{ 2 if graph.active in (a,b) else 1 }}" opacity="{{ 1 if graph.active in (a,b) else 0.5 }}" marker-end="url(#arrow)"><title>{{ a }} to {{ b }} / {{ network[a,b]|length }} pairs</title></path>{% endfor %}
+{% for name,(x,y) in graph.nodes.items() %}
+<a href="{{ go(node=name,ref_page=1) }}#network" aria-label="Inspect {{ name }}" {% if name==graph.active %}aria-current="true"{% endif %}>
+<g><title>{{ name }}</title><rect x="{{ x-94 }}" y="{{ y-17 }}" width="188" height="34" rx="7" stroke="{{ '#134b92' if name==graph.center else '#a2bbdc' }}" fill="{{ '#134b92' if name==graph.active else '#deedff' }}"/><text x="{{ x }}" y="{{ y+5 }}" text-anchor="middle" font-size="13" fill="{{ 'white' if name==graph.active else '#153a69' }}">{{ name|truncate(23,true) }}</text></g></a>{% endfor %}
+</svg></div>
+<section aria-label="Domain details">
+<h3>Domains linking to <bdi>{{ graph.active }}</bdi></h3>
+<p>{{ graph.total }} referring domains / {{ graph.pairs }} URL pairs in the filtered sample, including links beyond the map.</p>
+{% if graph.active!=graph.center %}<a href="{{ go(center=graph.active,node='',ref_page=1) }}#network">Expand {{ graph.active }}</a>{% endif %}
+{% for ref,n in graph.incoming %}
+<p><a href="{{ go(center=ref,node='',ref_page=1) }}#network" aria-label="Explore {{ ref }}"><bdi>{{ ref }}</bdi></a>
+{% if (ref,graph.active) not in graph.displayed %}<small>Outside map</small>{% endif %}
+<br><a href="{{ go('backlinks',panel='All',target=graph.active,rivals='',ref=ref,dest=graph.active,direction='') }}">{{ n }} URL pair{{ 's' if n!=1 }} from {{ ref }}</a></p>
+{% else %}<p>No incoming evidence in this selection.</p>{% endfor %}
+{% if state.ref_page>1 %}<a href="{{ go(ref_page=state.ref_page-1) }}#network">Previous domains</a>{% endif %}
+{% if state.ref_page<graph.last %}<a href="{{ go(ref_page=state.ref_page+1) }}#network">More domains</a>{% endif %}
+</section></div>
+<h3>Connections on the map</h3>

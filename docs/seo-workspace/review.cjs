@@ -341,6 +341,7 @@ module.exports=async function review(browser,p,root){
     await menu.locator('summary').click();
     await menu.locator('input').nth(1).uncheck();
     await menu.getByRole('button',{name:'Move '+original[2]+' up',exact:true}).click();
+    assert.equal(await menu.locator('input').nth(2).isChecked(),false);
     await menu.getByText('Apply columns',{exact:true}).click();
     await p.locator('[data-pin]').click();
     const applied=await p.locator('[data-view-key]').getAttribute('data-applied');
@@ -398,6 +399,14 @@ module.exports=async function review(browser,p,root){
     await p.getByText('Review pair · Keep',{exact:true}).waitFor();
     await p.goto(root+'backlinks?project=Links&target=example.test&panel=Network&status=Active');
     assert.equal(await p.locator('main svg[aria-label="Directed referring domain network"] g').count(),5);
+    await p.getByRole('link',{name:'1 tier',exact:true}).click();
+    await p.getByRole('link',{name:'Inspect new.test',exact:true}).click();
+    await p.getByRole('link',{name:'Expand new.test',exact:true}).click();
+    await p.getByRole('link',{name:'Inspect second.test',exact:true}).waitFor();
+    assert.equal(await p.locator('.network-map svg g').count(),2);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Network overflow '+width);
+    await p.getByRole('link',{name:'Return to example.test',exact:true}).click();
+    await p.locator('.network-map svg g').nth(4).waitFor();
     await p.getByRole('link',{name:/third.test → second.test/}).click();
     await p.getByText('https://third.test/page',{exact:true}).waitFor();
   }
