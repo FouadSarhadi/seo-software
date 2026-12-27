@@ -77,6 +77,24 @@ def test_competitive_evidence(tmp_path):
             return response
         def export(report,**extra):
             return list(csv.DictReader(StringIO(get(report,download=1,**extra).content.decode("utf-8-sig"))))
+        mixed=dict(target="a.test",rival1="a.test",match1="host",rival2="https://b.test/item",match2="url")
+        gap=get("keyword-gap",**mixed).text
+        assert "Shared 2 of 3" in gap and "Shared 2 of 4" in gap
+        assert "Exact host" in gap and "Exact URL" in gap
+        assert {r["Query"] for r in export("keyword-gap",**mixed,segment="Unique")}=={"red bike"}
+        assert {r["Peer mode"] for r in export("keyword-gap",**mixed)}=={"domain","host","url"}
+        source=ToolRunner(ws).run(tools.IMPORT,ExportInput(str(DOCS/"example-gap.csv"),
+            "keywords","Gap sample","2026-01-02",locale="fa-IR"),project="QA",log=lambda _:None)
+        metrics=dict(metrics=source.run_id)
+        measured=get("keyword-gap",**metrics).text
+        assert "Multiple rows" in measured and "Transactional" in measured and "Missing" in measured
+        assert "Shared 1 of 1" in get("keyword-gap",**metrics,min_demand="1").text
+        zero=export("keyword-gap",**metrics,intent="informational",min_demand="0")
+        assert {r["Query"] for r in zero}=={"blue bike"} and float(zero[0]["Reported volume"])==0
+        assert all(r["Catalog"]==source.run_id for r in zero)
+        for invalid in [dict(metrics=links),dict(metrics=source.run_id,day="2026-01-01"),
+                        dict(metrics=source.run_id,min_demand="-1")]:
+            assert client.get("/seo/keyword-gap",params=state|invalid).status_code==400
         overview=BeautifulSoup(get("domain-overview").text,"html.parser")
         market=next(a for a in overview.select("a") if "GB · 1 sampled" in a.text)
         assert "different market" in client.get(market["href"]).text

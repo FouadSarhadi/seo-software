@@ -119,7 +119,8 @@ def test_competitive_views_survive_restart(tmp_path):
         for report in REPORTS:
             path="/seo/"+report
             result=c.get(path,params=dict(project="QA",dataset=rid,focus_capture="both",
-                                          target="a.test",rivals="b.test",q="red"))
+                                          target="a.test",rivals="https://b.test/item" if report=="keyword-gap" else "b.test",
+                                          match1="url" if report=="keyword-gap" else "",q="red"))
             page=BeautifulSoup(result.text,"html.parser")
             form=page.select_one('form[action="/seo/panels/view"]')
             fields={i["name"]:i["value"] for i in form.select("input[type=hidden]")}
@@ -133,6 +134,8 @@ def test_competitive_views_survive_restart(tmp_path):
         for report in REPORTS:
             saved,=jobs.views("QA",report)
             assert saved["params"]["q"]=="red"
+            if report=="keyword-gap":
+                assert saved["params"]["match1"]=="url"
             assert (jobs.root/saved["last_file"]).read_bytes()==manual[report]
         history.set_archived(rid,True)
         jobs.tick(utcnow()+timedelta(days=8))

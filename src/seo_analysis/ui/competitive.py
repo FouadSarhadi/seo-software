@@ -1,5 +1,5 @@
 """Atlas competitive report screens in Studio."""
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -13,7 +13,8 @@ from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, target
 from seo_analysis.research.competitive_panels import observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
-from seo_analysis.storage.keyword_store import KeywordStore
+from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
+from seo_analysis.research.keyword_views import catalog_rows
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
 
@@ -85,6 +86,38 @@ def supplements(params, runs, detail, artifact, targets):
     return state, evidence
 
 
+def gap_metrics(params, runs, detail, artifact, day, scope, state):
+    catalogs = {}
+    for run in runs:
+        if run["tool"]!=IMPORT.id or run["status"]!="succeeded":
+            continue
+        meta = detail(run["id"])["manifest"]["parameters"]
+        locale = (meta.get("locale") or "").replace("_","-").casefold()
+        if (meta.get("kind")=="keywords" and meta.get("observed")==day
+                and locale==f"{scope[2]}-{scope[1]}".casefold()):
+            catalogs[run["id"]] = meta.get("provider") or "Keyword import"
+    chosen = params.get("metrics")
+    grouped = defaultdict(list)
+    intent = params.get("intent","").strip()
+    minimum = params.get("min_demand","").strip()
+    if chosen:
+        if chosen not in catalogs:
+            raise HTTPException(400,"Choose a project catalog matching date, market and language.")
+        data = json.loads(artifact(detail(chosen),"dataset.json").read_text("utf8"))
+        for row in catalog_rows(data,"","all","",""):
+            grouped[keyword_key(row["term"])].append(row)
+        state["metrics"]=chosen
+        if intent:
+            state["intent"]=intent
+        if minimum:
+            if not minimum.isdecimal() or len(minimum)>15:
+                raise HTTPException(400,"Minimum reported volume must be a nonnegative integer.")
+            state["min_demand"]=minimum
+    elif minimum or intent:
+        raise HTTPException(400,"Select a keyword catalog before filtering its measurements.")
+    return catalogs, grouped
+
+
 def competitive(params, context, render, history, load_bundle, detail, artifact, runs, link):
     report, project, datasets = context["report"], context["project"], context["datasets"]
     ctx = dict(context, reports=REPORTS, modes=MODES, filters=FILTERS)
@@ -135,7 +168,32 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         raise HTTPException(400,"Unknown sort.")
     state = dict(order=order, project=project,dataset=dataset,scope=key,day=day,mode=mode,target=primary,
                  rivals=rivals,q=term,section=section,segment=segment,topic=topic)
+    peers = [t.strip() for t in rivals.splitlines() if t.strip()]
+    target_modes = [mode]
+    if report=="keyword-gap":
+        if any(f"rival{i}" in params for i in range(1,5)):
+            pairs = [(params.get(f"rival{i}","").strip(),params.get(f"match{i}") or mode)
+                     for i in range(1,5) if params.get(f"rival{i}","").strip()]
+            peers = [name for name,_ in pairs]
+            state["rivals"] = "\n".join(peers)
+            target_modes.extend(m for _,m in pairs)
+        else:
+            default_mode = "host" if params.get("peer")=="host" else mode
+            target_modes.extend(params.get(f"match{i}") or default_mode for i in range(1,len(peers)+1))
+        for i,m in enumerate(target_modes[1:],1):
+            if m!=mode:
+                state[f"match{i}"]=m
+        ctx.update(peer_names=peers,target_modes=target_modes)
+    else:
+        target_modes.extend([mode]*len(peers))
     def href(dest=report, **changes):
+        if report=="keyword-gap" and ("day" in changes or "scope" in changes):
+            changes.update(metrics="",intent="",min_demand="")
+        if report=="keyword-gap" and dest!=report:
+            if any(m!=mode for m in target_modes):
+                changes.setdefault("rivals","")
+            for k in ("match1","match2","match3","match4","metrics","intent","min_demand"):
+                changes[k]=""
         if report=="compare-domains":
             if "day" in changes or dest!=report:
                 changes.update(from_day="",to_day="")
@@ -144,18 +202,34 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         return link(dest, **(state | changes))
     ctx.update(state=state, scope=scope, days=sorted(days,reverse=True), go=href)
     try:
-        peer_mode = "host" if report=="keyword-gap" and params.get("peer")=="host" else mode
-        targets = [target(primary,mode)]+[target(t.strip(),peer_mode) for t in rivals.splitlines() if t.strip()]
-        if not primary or not targets or len(targets)>5 or len(set(targets))!=len(targets):
-            raise ValueError("Choose one target and up to four distinct competitors.")
-        peer_host = report=="keyword-gap" and params.get("peer")=="host"
-        if peer_host:
-            state["peer"]="host"
+        targets = [target(t,m) for t,m in zip([primary,*peers],target_modes,strict=True)]
+        if len(targets)>5 or len(set(zip(targets,target_modes)))!=len(targets):
+            raise ValueError("Choose one target and up to four distinct competitors or scopes.")
         if report in ("domain-overview","compare-domains"):
             extra, evidence = supplements(params,runs,detail,artifact,targets)
             state.update(extra)
             ctx.update(evidence)
-        model = analyze(days,day,targets,mode,term,segment,topic,peer_host)
+        if report=="keyword-gap":
+            catalogs, grouped = gap_metrics(params,runs,detail,artifact,day,scope,state)
+            ctx.update(metric_catalogs=catalogs)
+            if state.get("metrics"):
+                if day not in days:
+                    raise ValueError("Unknown observation date.")
+                def eligible(query):
+                    found = grouped.get(keyword_key(query),[])
+                    if not state.get("intent") and not state.get("min_demand"):
+                        return True
+                    return (len(found)==1 and (not state.get("intent") or
+                            found[0]["intent"].casefold()==state["intent"].casefold())
+                            and (not state.get("min_demand") or found[0]["volume"] is not None
+                                 and found[0]["volume"]>=int(state["min_demand"])))
+                days = {**days,day:{q:c for q,c in days[day].items() if eligible(q)}}
+        model = analyze(days,day,targets,mode,term,segment,topic,target_modes=target_modes)
+        if report=="keyword-gap" and state.get("metrics"):
+            for sample in model["samples"]:
+                found = grouped.get(keyword_key(sample["query"]),[])
+                sample["metric"] = found[0] if len(found)==1 else {}
+                sample["metric_status"] = "Matched" if len(found)==1 else "Multiple rows" if found else "Missing"
     except ValueError as exc:
         return show(error=str(exc))
     period = params.get("period","All time")
@@ -213,7 +287,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                     earlier=earlier)
     previous = {}
     if baseline:
-        before = analyze({baseline: days[baseline]}, baseline, targets, mode, term, topic=topic, peer_host=peer_host)
+        before = analyze({baseline: days[baseline]}, baseline, targets, mode, term, topic=topic, target_modes=target_modes)
         previous = {row["query"]: row for row in before["samples"]}
     changes = []
     groups = ("All", "Improved", "Declined", "New", "Lost", "Unchanged")
@@ -367,10 +441,17 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
                                 "Mode","Target","Host","Queries","Shared","Union"],
                                 ([dataset,day,*scope,mode,targets[0],*row,len(own)+row[1]-row[2]] for row in model["competitors"]))
+        extra_fields = ["Catalog","Provider","Metric status","Catalog row","Reported volume","Intent"] if report=="keyword-gap" and state.get("metrics") else []
+        def values(sample):
+            if not extra_fields:
+                return []
+            metric = sample["metric"]
+            return [state["metrics"],catalogs[state["metrics"]],sample["metric_status"],metric.get("row"),
+                    metric.get("volume"),metric.get("intent")]
         return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
-                            "Mode","Peer mode","Query","Capture","Target","Organic rank","URL","Segment"],
-                            ([dataset,day,*scope,mode,peer_mode,s["query"],s["capture"].id,name,
-                              r.rank if r else None,r.url if r else None,", ".join(s["labels"])]
-                             for s in selected for name,hit in zip(targets,s["hits"])
+                            "Mode","Peer mode","Query","Capture","Target","Organic rank","URL","Segment",*extra_fields],
+                            ([dataset,day,*scope,mode,match_mode,s["query"],s["capture"].id,name,
+                              r.rank if r else None,r.url if r else None,", ".join(s["labels"]),*values(s)]
+                             for s in selected for name,match_mode,hit in zip(targets,target_modes,s["hits"])
                              for r in hit or [None]))
     return show()

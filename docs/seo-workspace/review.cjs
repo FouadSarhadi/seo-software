@@ -423,6 +423,18 @@ module.exports=async function review(browser,p,root){
       await p.goto(root+report+args);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Competitive overflow '+report+width);
     }
+    await p.goto(root+'keyword-gap'+args);
+    await p.locator('[name=rival1]').fill('a.test');
+    await p.locator('[name=match1]').selectOption('host');
+    await p.locator('[name=rival2]').fill('https://b.test/item');
+    await p.locator('[name=match2]').selectOption('url');
+    await p.getByRole('button',{name:'Analyze',exact:true}).click();
+    await p.getByText('Shared 2 of 3 distinct ranked searches',{exact:false}).first().waitFor();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mixed scope overflow');
+    await p.getByRole('link',{name:'Unique (1)',exact:true}).click();
+    assert.equal(await p.locator('[data-layout=gap] tbody tr').count(),1);
+    assert.equal(await p.locator('select[name=match2]').inputValue(),'url');
+    await p.goto(root+'organic-rankings'+args);
     await p.getByRole('link',{name:'Competitors',exact:true}).click();
     await p.getByRole('link',{name:'2 shared',exact:true}).first().click();
     await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();

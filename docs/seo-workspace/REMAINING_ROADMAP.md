@@ -192,7 +192,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Bulk volume history](W3.md#bulk-volume-history) on screen 23 compares successful catalogs with matching provider and locale. Estimated parity remains **61.57/100**. Measurement methods still need independent validation.
 
-1. Continue with Keyword Gap on screen 4. Support per-site matching modes with clear denominators, then evidence-backed demand and intent filters. Revisit Organic Rankings feature history and brand filters next.
+[Keyword Gap](W4.md#keyword-gap-scopes-and-measurements) on screen 4 now supports a different match mode per competitor and scoped catalog filters. Data rises from 1 to 2 with traceable volume and intent evidence. Estimated parity is **61.82/100**. Paid and shopping gaps remain open, subject to observation coverage.
+
+1. Revisit Organic Rankings feature history, intent, demand and explicit brand filters on screens 5 and 7. Then address scope filters for the competitor plot and more regional controls on Domain Overview.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

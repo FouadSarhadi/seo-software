@@ -1,0 +1,5 @@
+Keyword,Volume,Intent
+red car,50,Transactional
+blue bike,0,Informational
+blue car,25,Commercial
+blue car,30,Commercial

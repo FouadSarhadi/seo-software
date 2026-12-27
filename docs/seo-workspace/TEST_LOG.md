@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–35 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–36 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -23,6 +23,12 @@ The command checks tracked changes for whitespace errors, validates both committ
 ### Verification workflow, 27 December 2026
 
 The compact check passed eight competitive tests. Ruff 0.17.6 passed on src, tests and the changed Python scripts. The synthetic rehearsal passed 120 browser checks and scripted journeys with no external requests. Both current guides passed and deliberately altered temporary copies failed. A missing test returned a nonzero exit and the archive option was rejected in CI mode. The workflow parsed locally. Hosted execution is pending an approved push.
+
+## Keyword Gap scopes and measurements, 27 December 2026
+
+Thirteen focused tests passed, including a scheduled mixed-scope export after restart. Guide validation, Ruff, mypy and the synthetic Edge rehearsal passed. The browser check distinguishes the visible scope selector from hidden saved-view fields. No live market data was used.
+
+- [ ] Workbook checks 151 to 155. Compare a domain with its exact host and one competitor URL. Inspect the two overlap denominators and verify red bike remains unique. Check duplicate catalog rows and measured zero in the filtered export. Repeat with representative site data before relying on market coverage.
 
 ## Bulk volume history, 27 December 2026
 

@@ -174,6 +174,12 @@ Compare keyword volume over time|Import example-history.csv dated January 1, 202
 148|Blue bike|Expand blue bike. Expect 15 on January 1. The second catalog has no row for it. Its change should be unavailable.
 149|Export all volume history CSV|Expect six data rows. Check both dates for missing. Neither has a numeric volume. Choose a catalog ID in the report to inspect its evidence.
 150|Bulk lookup → Minimum volume|Set 20. Open volume history again. The red car comparison should still include the reported zero and 10 because history checks requested phrases before row filters.
+Compare keyword gaps|Use example-competition.json from check 04. Choose Google, IR, fa, mobile, top 10 for January 2, 2026. Import example-gap.csv into Keyword Magic Tool with provider Gap sample, locale fa-IR and the same date.
+151|Keyword Gap → Analyze|Use a.test with subdomains as the target. For competitor 1 enter a.test and choose Exact host. For competitor 2 enter https://b.test/item and choose Exact URL.
+152|Keyword overlap|Expect two shared searches out of three for the exact host and two out of four for the URL. Unique should contain red bike. Check that the match controls survive changing segments.
+153|All → Keyword measurements|Choose Gap sample and filter keywords. Expect two conflicting rows for blue car to show Multiple rows. The missing red bike measurement is unknown.
+154|Minimum reported volume|Enter 1 and filter. Only red car qualifies. Both comparisons should show one shared search out of one.
+155|Intent label|Enter Informational and lower the minimum to 0. Expect blue bike with measured volume zero. Export ranking evidence and check the catalog ID, source row and match modes.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

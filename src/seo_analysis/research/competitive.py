@@ -76,11 +76,15 @@ def classify(ranks):
     return labels
 
 
-def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_host=False):
+def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_host=False, target_modes=None):
     if segment not in FILTERS or day not in days:
         raise ValueError("Unknown segment or observation date.")
     domains, pages, topics = defaultdict(set), defaultdict(dict), defaultdict(set)
-    sets = {name:set() for name in targets}
+    modes = target_modes or [mode]+["host" if peer_host else mode]*(len(targets)-1)
+    if len(modes)!=len(targets) or modes[0]!=mode or any(m not in MODES for m in modes):
+        raise ValueError("Choose one match mode per target.")
+    names = [name if targets.count(name)==1 else f"{name} ({MODES[m]})" for name,m in zip(targets,modes)]
+    sets = {name:set() for name in names}
     rows, results = [], []
     for query, capture in sorted(days[day].items()):
         if term.casefold() not in query.casefold():
@@ -97,9 +101,9 @@ def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_hos
             host = urlsplit(url).hostname
             domains[host].add(query)
             for i, name in enumerate(targets):
-                if matches(host,url,name,"host" if i and peer_host else mode):
+                if matches(host,url,name,modes[i]):
                     hits[i].append(r)
-                    sets[name].add(query)
+                    sets[names[i]].add(query)
                     if i == 0:
                         pages[url].setdefault(query,r.rank)
                         topics[group].add(query)
@@ -109,7 +113,7 @@ def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_hos
         results.append(item)
         if any(ranks) and (segment == "All" or segment in labels):
             rows.append(item)
-    own = sets[targets[0]]
+    own = sets[names[0]]
     competitors = []
     for host, terms in domains.items():
         if mode in ("domain","host") and matches(host,"",targets[0],mode):
@@ -128,11 +132,15 @@ def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_hos
                 url = url_key(r.url)
                 host = urlsplit(url).hostname
                 for i,name in enumerate(targets):
-                    if matches(host,url,name,"host" if i and peer_host else mode):
+                    if matches(host,url,name,modes[i]):
                         scores[i].add(query)
         history.append((date,len(common),[len(s) for s in scores],
-                        [len(common & sets[t]) for t in targets]))
+                        [len(common & sets[t]) for t in names]))
+    comparisons = competitor_gaps(sets,names[0])
+    if target_modes:
+        for comparison in comparisons:
+            comparison["match_mode"] = modes[names.index(comparison["host"])]
     return dict(samples=results, gap_rows=rows, counts=sets, competitors=competitors,
-                comparisons=competitor_gaps(sets,targets[0]), timeline=history,
+                comparisons=comparisons, timeline=history,
                 pages=sorted(pages.items(),key=lambda i:(-len(i[1]),i[0])),
                 topics=sorted(topics.items(),key=lambda i:(-len(i[1]),i[0])))
