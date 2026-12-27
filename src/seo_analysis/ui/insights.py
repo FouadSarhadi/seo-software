@@ -15,6 +15,7 @@ from seo_analysis.research.owned import aligned, contains, delta, mapping
 from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.dashboard import FILE, catalog
 from seo_analysis.ui.keyword_routes import table_export
+from seo_analysis.ui.investigation import inspect_samples, query_case, review_key
 from seo_analysis.ui.owned_sync import collect, ANALYTICS
 from seo_analysis.ui.seo_reports import report_url
 
@@ -137,6 +138,30 @@ def register_insights(app, history, render, detail, artifact_path, form):
             payload["source"]["partial"] = True
         return payload
 
+    @app.post("/seo/insights/action")
+    async def save_action(request: Request):
+        f = await form(request,repeated=("board_col",),max_bytes=64000)
+        project,source = f.get("project"),f.get("source")
+        page,query = f.get("landing_page",""),f.get("investigate","")
+        action = f.get("action","").strip()
+        if not project or not source or not 1<=len(action)<=500:
+            raise HTTPException(400,"Enter an action of up to 500 characters.")
+        data = read(source,catalog(history,project))
+        observed = report(data,{},f.get("start"),f.get("end"),page,"",True)
+        case = query_case(observed,source,page,query)
+        row = case["row"]
+        change = row["change"] if row["change"] is not None else "unavailable"
+        note = (f'{observed["meta"].get("property","")} / {observed["start"]} to {observed["end"]} / '
+                f'Click change {change}')
+        history.save_task(project,case["rule"],page,action=action,title=query,note=note,
+                          baseline_run=source,criterion="Check the page again and compare a later search period independently.")
+        params = {key:f.get(key) for key in ("ga4_source","view","q","p","sort","back_q","back_p")}
+        for key in ("start","end","metric","ranking_scope","order_by","direction","q","page"):
+            params["board_"+key] = f.get("board_"+key)
+        return RedirectResponse(report_url(REPORT,project=project,source=source,landing_page=page,
+            start=observed["start"],end=observed["end"],investigate=query,
+            board_col=f.get("board_col",[]),**params)+"#investigation",303)
+
     @app.post("/seo/insights/sync")
     async def sync(request: Request):
         f = await form(request)
@@ -252,12 +277,23 @@ def register_insights(app, history, render, detail, artifact_path, form):
             n = max(1,int(args.get("p","1")))
         except ValueError:
             raise HTTPException(400) from None
+        if page and source:
+            tasks = {item["rule"] for item in history.tasks(project) if item["page_key"]==page}
+            for row in view["rows"][(n-1)*25:n*25]:
+                row["tracked_action"] = review_key(view,source,page,row["name"]) in tasks
+        investigation = None
+        if args.get("investigate"):
+            query = args["investigate"]
+            investigation = query_case(view,source,page,query)
+            investigation.update(inspect_samples(history,project,detail,artifact_path,page,query,
+                                                view["start"],view["end"]))
+            investigation["task"] = history.task(project,investigation["rule"],page)
         job = app.state.google_jobs.get(args.get("connect"))
         last = date.today()-timedelta(days=4)
         return render("seo_report", report=REPORT,title="Organic Traffic Insights",project=project,
                       selected={"name":project},connections={k:history.google_connection(project,k) for k in ("gsc","ga4")},
                       auth=job if job and job["project"]==project else None, sync=jobs.get(project),
                       error=args.get("error"),first_day=last-timedelta(days=55),last_day=last,
-                      dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
+                      investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
                       lists=store.lists(project),campaigns=store.campaigns(project),**view)
     return insights

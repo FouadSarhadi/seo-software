@@ -1,0 +1,28 @@
+{% set case=investigation %}
+<section id="investigation" aria-label="Query investigation">
+<div class="page-head"><h2 dir="auto">{{ case.query }}</h2><a href="{{ link(p=n) }}">Close investigation</a></div>
+<p><bdi>{{ case.page }}</bdi></p>
+<p>Search Console / {{ meta.property }} / {{ start }} to {{ end }} / {{ mapping }}</p>
+<div class="tiles">{% for k,label in [('clicks','Clicks'),('change','Click change'),('impressions','Impressions'),('position','Average position')] %}
+<article>{{ label }}<strong>{{ num(case.row[k]) }}</strong></article>{% endfor %}</div>
+{% if case.row.change is not none %}<p>Compared with {{ previous }} to {{ previous_end }}.</p>
+{% else %}<p>No complete comparison for this query. A missing day is not a measured zero.</p>{% endif %}
+<p>Checked up to five recent ranking imports and five recent audits in this project. Independent samples can suggest what to check. They cannot establish the cause of a change.</p>
+{% if case.skipped %}<p role="alert">{{ case.skipped }} saved sources could not be read.</p>{% endif %}
+<div class="grid">
+<section><h3>Ranking observations</h3>
+<p>Same query and selected dates in UTC. Search Console uses its own reporting clock. Check each market and device.</p>
+{% for r in case.rankings %}<p><a href="{{ r.url }}">{{ r.day }} / {{ r.scope[:4]|join(' / ') }}</a>
+<strong>{{ 'Position ' ~ r.rank if r.rank is not none else 'Page not observed' }}</strong> in top {{ r.scope[4] }}</p>
+{% else %}<p>No matching verified sample.</p><a href="{{ seo_url('keyword-overview',project=project,term=case.query) }}">Check keyword history</a>{% endfor %}</section>
+<section><h3>Page audits</h3><p>Separate crawl dates for this exact URL.</p>
+{% for a in case.audits %}<p><a href="{{ a.url }}">{{ a.date }} / {{ a.run[:8] }}</a> / {{ a.status }} / {{ a.rules|length }} recorded rules</p>
+{% else %}<p>No matching page in the reviewed crawls.</p>{% endfor %}
+<a href="{{ seo_url('site-audit',project=project,setup=1) }}">Set up a crawl</a></section></div>
+<form method="post" action="/seo/insights/action">{{ csrf() }}
+{% for k,v in state.items() if v %}{% for val in (v if k=='board_col' else [v]) %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}{% endfor %}
+<input type="hidden" name="investigate" value="{{ case.query }}"><input type="hidden" name="p" value="{{ n }}">
+{% if case.task %}<p role="status">Saved action / {{ case.task.note }}</p>{% endif %}
+<label>Next action<textarea dir="auto" name="action" required maxlength="500" rows="2" placeholder="What will you check or change on this page?">{{ case.task.action if case.task else '' }}</textarea></label>
+<button>{{ 'Update action' if case.task else 'Save action' }}</button> <small>Saved locally for this query, URL, snapshot and period.</small>
+</form></section>

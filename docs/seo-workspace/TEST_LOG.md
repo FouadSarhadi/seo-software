@@ -4,6 +4,12 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R2 decline investigations, 27 December 2026
+
+Cases 185 to 187 cover the path from a losing page to a query, independent ranking evidence, a matching audit and a saved action. Use an authorized property later to compare reporting dates, device and market, verify isolation across projects and periods and check the response time with large crawls. The panel checks up to five recent runs of each type.
+
+Eleven focused tests passed with one existing Starlette warning. The browser rehearsal covered the mobile investigation and saved action, 30 routes at four widths and both export comparisons. The log shows zero page failures and no external requests. Both guides, Ruff and mypy passed. Live Google reconciliation and subsequent performance verification remain open. Organic Traffic Insights is outside the 43-state score, which stays at 62.91/100.
+
 ## R1 tracking and backlink history, 27 December 2026
 
 The original screens 41 and 37 matched their saved hashes. Seven tests passed in the compact keyword and backlink suites after moving chart assertions from the legacy application into the Studio fixture. The full browser rehearsal passed 30 reports at four widths and both export comparisons. Ruff, mypy and guide checks passed. No live collection.

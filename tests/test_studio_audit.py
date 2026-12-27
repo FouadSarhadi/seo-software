@@ -62,6 +62,14 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         pages = dom(issues.main.select_one('a[href*="seo.missing-title"]')["href"])
         page = dom(pages.main.select_one("table a")["href"])
         url = page.select_one("main input[name=url][type=hidden]")["value"]
+        from seo_analysis.ui.dashboard import save
+        source=save(history,"First",dict(property=site.base+"/",start="2026-01-01",end="2026-01-01"),
+                    [f"Date,Page,Query,Clicks,Impressions\n2026-01-01,{url},sample,1,10\n".encode()])
+        case=c.get("/seo/organic-traffic-insights",params=dict(project="First",source=source,
+                   landing_page=url,investigate="sample"))
+        assert case.status_code==200
+        audit_link=BeautifulSoup(case.content,"html.parser").select_one('#investigation a[href*="audit="]')
+        assert first in audit_link["href"] and url in dom(audit_link["href"]).main.text
         def indexed(ctx, request):
             write_json(ctx.directory / "inspection.json", {
                 "url": request.url, "retrieved_at": "2026-03-01", "property": "example",

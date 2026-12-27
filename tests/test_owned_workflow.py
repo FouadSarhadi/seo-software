@@ -80,6 +80,40 @@ def test_decline_to_list_and_property_change(tmp_path):
         query = doc(page_link)
         assert "19" in query.text and "70" in query.text
         assert query.select_one("tbody td:nth-child(3)").text == "-24"
+        investigate = query.select_one('a[href*="investigate="]')["href"]
+        detail = doc(investigate).select_one("#investigation")
+        assert "No matching verified sample" in detail.text and "No matching page" in detail.text
+        fields = {i["name"]:i["value"] for i in detail.select("form input")}
+        fields["board_col"] = [i["value"] for i in detail.select('[name=board_col]')]
+        fields["action"] = "Review page headings"
+        action_url = "/seo/insights/action"
+        assert client.post(action_url,data=fields|{"project":"Alpha"}).status_code==404
+        assert client.post(action_url,data=fields|{"landing_page":"https://example.test/fake"}).status_code==404
+        assert client.post(action_url,data=fields|{"investigate":"other query"}).status_code==404
+        assert not history.tasks("Zulu") and not history.tasks("Alpha")
+        result = client.post(action_url,data=fields)
+        assert result.status_code==200 and "Saved action" in result.text
+        assert result.url.params.get_list("board_col")==["clicks","position"]
+        assert client.post(action_url,data=fields|{"action":"Recheck headings"}).status_code==200
+        task,=history.tasks("Zulu")
+        assert task["action"]=="Recheck headings" and task["baseline_run"]==source
+        assert "-24" in task["note"] and task["page_key"]==fields["landing_page"]
+        assert doc(investigate).select_one("#investigation textarea").text=="Recheck headings"
+        from seo_analysis.research.observation_bundle import Capture, ObservationBundle, payload_digest
+        from seo_analysis.ui.seo_reports import save_bundle
+        samples = [Capture(id=key,query=fields["investigate"],engine="Google",language="fa",device="mobile",
+                           requested_market="IR",effective_market=market,status="complete",depth=10,
+                           observed_at=f"2026-01-{day}T08:00:00Z",
+                           results=[dict(id="r",kind="organic",rank=4,url=fields["landing_page"])])
+                   for key,day,market in [("same","04","IR"),("future","05","IR"),("fallback","03","US")]]
+        bundle=ObservationBundle(schema_version=1,kind="serp",target="example.test",collector="Fixture",
+                              collector_version="1",source_run_id="example",captures=samples,
+                              captures_sha256=payload_digest(samples))
+        save_bundle(history,"Zulu",bundle)
+        case = doc(investigate).select_one("#investigation")
+        assert "Position 4" in case.text
+        observations=case.select('a[href*="capture="]')
+        assert len(observations)==1 and "capture=same" in observations[0]["href"]
         exported = client.get(query.select_one('a[href*="export=1"]')["href"])
         records = list(csv.DictReader(StringIO(exported.content.decode("utf-8-sig"))))
         assert records[0]["name"] == "خرید خودرو" and records[0]["change"] == "-24"

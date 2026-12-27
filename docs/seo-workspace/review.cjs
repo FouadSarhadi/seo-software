@@ -336,6 +336,14 @@ module.exports=async function review(browser,p,root){
   await p.locator('tbody').getByText('خرید خودرو',{exact:true}).waitFor();
   assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'-24');
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.getByRole('link',{name:'Investigate',exact:true}).first().click();
+  const casePanel=p.locator('#investigation');
+  await casePanel.locator('textarea').fill('Review the landing page title');
+  await casePanel.getByRole('button',{name:'Save action'}).click();
+  await casePanel.getByText(/Saved action/).waitFor();
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await casePanel.getByRole('link',{name:'Close investigation'}).click();
+  await p.getByRole('link',{name:'Review action',exact:true}).first().waitFor();
   const [csv]=await Promise.all([p.waitForEvent('download'),p.getByText('Export filtered CSV',{exact:true}).click()]);
   await csv.saveAs(folder+'/w2-decline.csv');
   assert(fs.readFileSync(folder+'/w2-decline.csv','utf8').includes('خرید خودرو'));

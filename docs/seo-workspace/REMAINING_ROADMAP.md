@@ -8,7 +8,9 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **Current milestone.** The [R0 and R1 pilot](R0_R1.md) raised estimated parity from 62.37 to 62.87. The tracking and link history batch brings it to **62.91/100**. See the [interaction register](W0_WITNESSES.csv) and [feature checks](R_ACCEPTANCE.csv). The two scores to track separately are historical parity and demonstrated workflow coverage. Do not conflate fixture checks with live accuracy.
 
-**Next batch.** Start R2 with a GSC decline investigation. Preserve the project, property, URL, query and comparison interval from Traffic Insights through available ranking and Site Audit evidence to a recorded action. Offer a useful next step when no matching crawl exists. Check the return path and subsequent crawl independently of ranking outcomes. Keep extending the shared R1 controls where these workflows require them. Continue other local work if live reconciliation is blocked.
+**R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
+
+**Next batch.** Make saved investigation actions discoverable across snapshots. Compare a subsequent crawl with its original baseline and measure the same page and query in a later complete search period. Keep technical verification separate from search performance. Preserve evidence on partial data, changed properties and missed dates. Then extend the R2 diagnostics to decay, CTR and competing URLs. Continue independent work when external checks are blocked.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|
