@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–21 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–22 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Competitive and link controls, 27 December 2026
+
+- [ ] Workbook page 21, cases 81 to 83. Save a Keyword Gap segment, reset and restore, drill to the URL and back. Compare exported ranks with the full evidence, including hidden columns.
+- [ ] Cases 84 and 85. Check that the pair table retains the identity column, Ctrl+P or Print / PDF opens a readable preview, and notes still save after reordering. Test touch and keyboard navigation. Check another target for isolation.
+
+The full suite passed 322 tests with optional Hazm and standalone Chromium skipped. Edge verified cancel, apply, reload, reset and forget in the Keyword Gap and Backlinks tables at 390 and 1440 pixels. The route sweep passed 120 loads across four widths with no external requests. All 43 archive hashes matched. Word rendered 4 guide pages and 22 workbook pages. Only applied filters are saved by Save view. Apply columns remembers the display separately in this browser. Check print layout manually.
 
 ## Topic Research and Saved Keywords, 27 December 2026
 

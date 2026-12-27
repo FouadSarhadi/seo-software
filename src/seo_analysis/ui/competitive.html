@@ -31,6 +31,8 @@
 <label>Order<select name="order">{% for k,label in [('keyword','Keyword'),('rank','Best target rank'),('opportunity','Best competitor rank')] %}<option value="{{ k }}" {% if state.order==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 <button>Analyze</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
+{% import "report_controls.html" as controls %}
+{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',order='keyword'),go(inspect=inspect or '')) }}
 <a href="{{ seo_url('backlink-gap',project=project,target=primary_host) }}">Explore backlink coverage</a>
 <nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All',band='',cohort='',movement='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
@@ -40,7 +42,7 @@
 <a id="back-report" href="{{ go() }}">← Back to {{ title }}</a><h2>{{ inspect }}</h2>
 {% if crawl %}<p>Project crawl {{ crawl[0].started }} · HTTP {{ crawl[1].status_text }} · {{ crawl[1].title }} · <a href="{{ seo_url('site-audit',project=project,audit=crawl[0].id,url=crawl[1].url) }}">Open crawl evidence</a></p>
 {% else %}<p>No matching project crawl evidence. Only search observations are available.</p>{% endif %}
-<div class="table"><table><tr><th>Keyword</th><th>Position</th><th>Observed</th><th>Result title</th></tr>
+<div class="table"><table data-layout="detail"><tr><th>Keyword</th><th>Position</th><th>Observed</th><th>Result title</th></tr>
 {% for s,r in related %}<tr><td>{{ serp(s) }}</td><td>{{ r.rank }}</td><td>{{ s.capture.observed_at.isoformat() }}</td><td>{{ r.title }}</td></tr>{% endfor %}</table></div>
 {% else %}
 <div class="tiles">
@@ -86,12 +88,12 @@
 <p>{% for lo,hi in bands %}<span style="border-left:10px solid {{ colors[loop.index0] }};padding:0 10px 0 4px">{{ lo }}–{{ hi }}</span>{% endfor %}</p>
 {% endif %}
 <p>Each date uses only searches also measured on {{ state.day }}. Read each pair as row date / selected date. Paid, shopping and traffic estimates are excluded.</p>
-<div class="table"><table><tr><th>Date UTC</th><th>Common queries</th><th>Target</th><th>Ranked</th>{% for lo,hi in bands %}<th>{{ lo }}–{{ hi }}</th>{% endfor %}</tr>
+<div class="table"><table data-layout="series"><tr><th>Date UTC</th><th>Common queries</th><th>Target</th><th>Ranked</th>{% for lo,hi in bands %}<th>{{ lo }}–{{ hi }}</th>{% endfor %}</tr>
 {% for date,n,past,present in trends %}{% for row in past %}{% set now=present[loop.index0] %}
 <tr><td><a href="{{ go(day=date,baseline='') }}">{{ date }}</a></td><td>{{ n }}</td><td>{{ row.target }}</td><td>{{ row.keywords ~ ' / ' ~ now.keywords if n else '—' }}</td>
 {% for count in row.buckets %}<td>{{ count ~ ' / ' ~ now.buckets[loop.index0] if n else '—' }}</td>{% endfor %}</tr>{% endfor %}{% endfor %}</table></div>
 {% if comparisons and state.section=='overview' %}<h2>Pairwise overlap with {{ targets[0] }}</h2>
-<div class="table"><table><tr><th>Competitor</th><th>Keywords</th><th>Shared</th><th>Target only</th><th>Competitor only</th></tr>
+<div class="table"><table data-layout="comparison"><tr><th>Competitor</th><th>Keywords</th><th>Shared</th><th>Target only</th><th>Competitor only</th></tr>
 {% for c in comparisons %}<tr><td><a href="{{ go('keyword-gap',rivals=c.host) }}">{{ c.host }}</a></td><td>{{ c.observed_queries }}</td><td>{{ c.shared_with_owned }}</td><td>{{ c.only_in_owned_sample|length }}</td><td>{{ c.only_in_competitor_sample|length }}</td></tr>{% endfor %}</table></div>{% endif %}
 {% endif %}
 {% if report=='domain-overview' or (report=='organic-rankings' and state.section in ['overview','competitors']) or (report in ['compare-domains','keyword-gap'] and not state.rivals) %}
@@ -105,7 +107,7 @@
 <title>{{ hosts[:6]|join(', ') }} · {{ hosts|length }} hosts · {{ n }} ranked · {{ shared }} shared</title></circle>{% endfor %}</svg></section>
 {% endif %}
 <h2>Competing hosts</h2><p>Overlap is shared keywords divided by all distinct keywords ranking for either side. Open the shared count to compare this target with that exact host.</p>
-<div class="table"><table><tr><th>Host</th><th>Keywords</th><th>Shared with current target</th><th>Overlap</th><th>Compare</th></tr>
+<div class="table"><table data-layout="competitors"><tr><th>Host</th><th>Keywords</th><th>Shared with current target</th><th>Overlap</th><th>Compare</th></tr>
 {% for host,n,shared in competitors %}{% set union=positions|length+n-shared %}
 <tr><td>{{ host }}</td><td>{{ n }}</td><td>{% if host!=targets[0] %}<a href="{{ go('keyword-gap',peer='host',rivals=host,segment='Shared',section='overview') }}">{{ shared }} shared</a>{% else %}{{ shared }}{% endif %}</td>
 <td><meter value="{{ shared }}" max="{{ union }}"></meter> {{ shared }}/{{ union }} · {{ (100*shared/union)|round(1) }}%</td>
@@ -113,14 +115,14 @@
 {% endif %}
 {% if report=='organic-rankings-2-0' %}
 <h2>Topic coverage</h2><p>Local grouping by first normalized word. These are observed organic queries. AI visibility is unmeasured.</p>
-<div class="table"><table><tr><th>Topic</th><th>Distinct queries</th><th>Keywords</th></tr>
+<div class="table"><table data-layout="topics"><tr><th>Topic</th><th>Distinct queries</th><th>Keywords</th></tr>
 {% for name,terms in topics %}<tr><td><a href="{{ go('organic-rankings',topic=name,section='positions') }}">{{ name }}</a></td><td>{{ terms|length }}</td><td>{{ terms|sort|join(' · ') }}</td></tr>{% endfor %}</table></div>
 {% elif report=='top-pages' %}
 <h2>Ranking pages</h2>
 <div class="tiles">{% for date,n,then,now in page_series %}<a href="{{ go(day=state.day,baseline=date if date!=state.day else '',cohort='All') }}">{{ date }} · {{ n }} paired searches<strong>{{ then ~ ' → ' ~ now if n else '—' }} URLs</strong></a>{% endfor %}</div>
 <p>{{ common }} of {{ samples|length }} searches also measured {{ baseline or 'on a previous date' }}. Changes use only those searches. New and Lost refer to this sample. Current counts include every measured query today.</p>
 <nav class="match-strip" aria-label="Page changes">{% for label in cohorts %}<a href="{{ go(cohort=label) }}" {% if label==cohort %}aria-current="page"{% endif %}>{{ label }} {{ page_total if label=='All' else page_counts[label] }}</a>{% endfor %}</nav>
-<div class="table"><table><tr><th>Page</th><th>Current keywords</th><th>Best position</th><th>Matched keywords</th><th>Change</th><th>Gained / lost searches</th></tr>
+<div class="table"><table data-layout="pages"><tr><th>Page</th><th>Current keywords</th><th>Best position</th><th>Matched keywords</th><th>Change</th><th>Gained / lost searches</th></tr>
 {% for p in page_rows %}<tr><td>{% if p.total %}<a href="{{ go(inspect=p.url) }}">{{ p.url }}</a>{% else %}<a href="{{ go(day=baseline,baseline='',cohort='All',inspect=p.url) }}">{{ p.url }} · previous</a>{% endif %}</td>
 <td>{{ p.total }}</td><td>{{ p.best or '—' }}</td><td>{% if p.delta is not none %}{{ p.before }} → {{ p.after }}{% else %}—{% endif %}</td><td>{{ p.change }}</td>
 <td>{% for q in p.gained %}<div>+ {{ q }}</div>{% endfor %}{% for q in p.lost %}<div>− {{ q }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="6">No matching pages.</td></tr>{% endfor %}</table></div>
@@ -135,14 +137,14 @@
 <form method="post" action="/seo/keywords/save-gap">{{ csrf() }}{{ field('project',project) }}{{ field('dataset',dataset) }}
 {% if lists %}<div class="controls"><label>Keyword list<select name="list">{% for item in lists %}<option>{{ item.name }}</option>{% endfor %}</select></label><button>Save selected queries</button></div>
 {% else %}<a href="{{ seo_url('saved-keywords',project=project) }}">Create a {{ scope[1] }} keyword list to save queries</a>{% endif %}
-<div class="table"><table><thead><tr><th>Keyword</th>{% for t in targets %}<th>{{ t }}</th>{% endfor %}<th>Gap</th></tr></thead><tbody>
+<div class="table"><table data-layout="gap"><thead><tr><th>Keyword</th>{% for t in targets %}<th>{{ t }}</th>{% endfor %}<th>Gap</th></tr></thead><tbody>
 {% for s in gap_rows %}<tr><td>{% if lists %}<input type="checkbox" name="row" value="{{ s.capture.id }}" aria-label="Select {{ s.query }}">{% endif %}{{ serp(s) }}</td>{% for hit in s.hits %}<td>{% for r in hit %}<div>{{ r.rank }} · {{ page_link(r) }}</div>{% else %}Outside depth{% endfor %}</td>{% endfor %}<td>{{ s.labels|join(', ') }}</td></tr>{% endfor %}</tbody></table></div>
 </form>
 {% elif report=='organic-rankings' and state.section=='changes' %}
 <h2>Position Changes</h2>
 <p>Best organic result per exact query. New and Lost mean entering or leaving the measured top {{ scope[4] }}. Unmeasured queries are skipped.</p>
 {% if changes %}
-<div class="table"><table><thead><tr><th>Keyword</th><th>Prev. position</th><th>Position</th><th>Change</th><th>Previous URL</th><th>URL</th></tr></thead><tbody>
+<div class="table"><table data-layout="changes"><thead><tr><th>Keyword</th><th>Prev. position</th><th>Position</th><th>Change</th><th>Previous URL</th><th>URL</th></tr></thead><tbody>
 {% for s in changes %}<tr><td>{{ serp(s) }}</td><td>{{ s.previous.ranks[0] or 'Outside' }}</td><td>{{ s.ranks[0] or 'Outside' }}</td>
 <td>{{ s.movement }}{% if s.delta %} {{ '%+d'|format(s.delta) }}{% endif %}</td>
 <td>{% if s.previous.hits[0] %}<a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.previous.capture.id) }}"><bdi>{{ s.previous.hits[0][0].url }}</bdi></a>{% endif %}</td>
@@ -150,7 +152,7 @@
 {% elif baseline %}<p role="status">No matching rankings on comparable queries.</p>{% endif %}
 {% elif report in ['organic-rankings','domain-overview'] and state.section!='competitors' %}
 <h2>Organic positions</h2>
-<nav class="match-strip" aria-label="Best position"><a href="{{ go('organic-rankings',section='positions',band='') }}">All positions</a>{% for lo,hi in bands %}<a href="{{ go('organic-rankings',section='positions',band=lo) }}" {% if state.band==lo|string %}aria-current="page"{% endif %}>{{ lo }}–{{ hi }}</a>{% endfor %}</nav><div class="table"><table><tr><th>Keyword</th><th>Prev. best</th><th>Position</th><th>Ranking URL</th><th>Captured</th></tr>
+<nav class="match-strip" aria-label="Best position"><a href="{{ go('organic-rankings',section='positions',band='') }}">All positions</a>{% for lo,hi in bands %}<a href="{{ go('organic-rankings',section='positions',band=lo) }}" {% if state.band==lo|string %}aria-current="page"{% endif %}>{{ lo }}–{{ hi }}</a>{% endfor %}</nav><div class="table"><table data-layout="positions"><tr><th>Keyword</th><th>Prev. best</th><th>Position</th><th>Ranking URL</th><th>Captured</th></tr>
 {% for s in positions %}{% for r in s.hits[0] %}<tr><td>{{ serp(s) }}</td><td>{{ (s.previous.ranks[0] or 'Outside') if s.previous else 'Unmeasured' }}</td><td>{{ r.rank }}</td><td>{{ page_link(r) }}</td><td>{{ s.capture.observed_at.isoformat() }}</td></tr>{% endfor %}{% endfor %}</table></div>
 {% endif %}
 {% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

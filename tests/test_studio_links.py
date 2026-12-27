@@ -106,6 +106,9 @@ def test_studio_links(tmp_path):
         match = doc(c.get("/seo/backlinks",params=dict(page,project="Site",lookup=1)))
         assert match.select_one("select[name=source] option[selected]")["value"]==newer
         assert "Inbound pairs" in match.text
+        saved = match.select_one("[data-applied]")["data-applied"]
+        assert newer in saved and "link_scope=url" in saved and "lookup=" not in saved
+        assert [row["Anchor"] for row in csv.DictReader(StringIO(c.get(saved+"&download=1").content.decode("utf-8-sig")))]==["More"]
         assert [r["Anchor"] for r in filtered(**page,source=newer)]==["More"]
         assert not filtered(**page,source=newer,panel="Outbound")
         assert not filtered(**page)

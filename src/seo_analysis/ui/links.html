@@ -10,7 +10,7 @@
 <form class="controls">{{ field('project',project) }}{{ field('lookup','1') }}{% if report=='backlink-audit' %}{{ field('audit_tab','About') }}{% endif %}
 <label>Domain or URL<input name="target" placeholder="https://example.test/a" value="{{ raw }}" required></label>{{ scope_picker() }}<button>Analyze</button></form>
 <p>Analyze checks saved project samples and opens the newest one with inbound evidence. Use a full HTTP or HTTPS address for Exact URL or URL prefix. A prefix matches everything starting with that address. End it with / to limit it to a folder. Other domains use domain scope.</p>
-{% if readiness %}<div class="table"><table><tr><th>Source</th><th>Observed</th><th>Inbound pairs</th><th>Outbound pairs</th><th>Status</th></tr>
+{% if readiness %}<div class="table"><table data-layout="readiness"><tr><th>Source</th><th>Observed</th><th>Inbound pairs</th><th>Outbound pairs</th><th>Status</th></tr>
 {% for r in readiness %}<tr><td><a href="{{ go(source=r.id,lookup=1) }}">{{ r.meta.provider }} · {{ r.id[:8] }}</a></td><td>{{ r.meta.day }}</td><td>{{ r.inbound or 'Not seen' }}</td><td>{{ r.outbound or 'Not seen' }}</td><td>{{ r.meta.status }} · {{ r.invalid }} invalid</td></tr>{% endfor %}</table></div>{% endif %}
 {% if lookup %}<p role="status">No saved samples for {{ raw }}. Import an export below to begin.</p>{% endif %}
 {% if error and not sources %}<p role="alert">{{ error }}</p>{% endif %}</details>{% endif %}
@@ -29,6 +29,8 @@
 {% if report in ['link-building','backlink-audit'] %}<label>Decision<select name="stage"><option value="">All</option>{% for s in stages %}<option {% if state.stage==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
 <button>Apply</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
+{% import "report_controls.html" as controls %}
+{{ controls.toolbar(report_view,go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',stage='',q='',ref='',dest='',anchor=''),go(page=page,history=1 if sightings else '')) }}
 <nav class="tabs">{% for slug,name in link_reports.items() %}<a href="{{ go(slug,panel='Overview' if slug=='sources-overview' else 'All',direction='',ref='',dest='',anchor='',q='',stage='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 <p>{{ meta.provider }} · Observed {{ meta.day }} · {{ 'Imported' if meta.imported else 'Crawled' }} {{ meta.retrieved }} · {{ meta.status }} · {{ skipped }} invalid links skipped.</p>
 {% for warning in meta.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
@@ -42,7 +44,7 @@
 <label>Change<select name="change"><option value="">All</option>{% for label in change_labels %}<option {% if label==state.change %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
 {% for key,values in options.items() if values %}<label>{{ labels[key] }}<select name="{{ key }}"><option value="">All</option>{% for label in values %}<option {% if label==state[key] %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endfor %}
 {% if report=='backlink-gap' %}<label>Overlap<select name="overlap"><option value="">All</option>{% for label in ['Shared','Unique','Prospect'] %}<option {% if state.overlap==label %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
-<button>Filter evidence</button><a href="{{ go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',q='',ref='',dest='',anchor='') }}">Reset filters</a></form>
+<button>Filter evidence</button></form>
 {% if state.baseline %}<p>Compared with {{ earlier[state.baseline].day }} · {{ missing }} earlier {{ 'outbound' if outbound else 'inbound' }} pairs for {{ sites[0] }} absent from this file before filters. Their status is unknown. First in sample means newly observed. Reported lost requires an active pair followed by an explicit inactive report.</p>{% endif %}
 {% if not coverage[sites[0]] and not outbound %}<p role="status">No inbound evidence for this target in the selected source. Coverage is unknown.</p>{% endif %}
 {% if state.ref or state.dest or state.anchor or state.blank or state.destination %}<p>Filtered by {{ state.ref }} {{ state.dest }} {{ state.destination }} {{ state.anchor }} · <a href="{{ go(ref='',dest='',anchor='') }}">Clear drill-down</a></p>{% endif %}
@@ -76,11 +78,11 @@
 <div class="tiles">{% for d in sites %}<article>{{ d }}<strong>{{ domains[d]|length if coverage[d] else '—' }}</strong>{{ 'referring domains' if coverage[d] else 'No source coverage' }}</article>{% endfor %}</div>{% endif %}
 {% if state.panel=='Bulk' or report=='backlink-gap' %}
 <details {% if state.panel=='Bulk' %}open{% endif %}><summary>Full source coverage by target</summary>
-<div class="table"><table><tr><th>Target</th><th>URL pairs before filters</th><th>Confirmed active</th></tr>
+<div class="table"><table data-layout="coverage"><tr><th>Target</th><th>URL pairs before filters</th><th>Confirmed active</th></tr>
 {% for d in sites %}<tr><td><a href="{{ go('backlinks',target=d,rivals='',panel='All',q='',status='',flag='',change='',follow='',placement='',link_type='',mobile='') }}">{{ d }}</a></td><td>{{ evidence_counts[d] if coverage[d] else 'Unknown' }}</td><td>{{ active_counts[d] if coverage[d] else '—' }}</td></tr>{% endfor %}</table></div></details>
 {% endif %}
 <p>{{ entries_count }} domains</p>
-<div class="table"><table><thead><tr><th>Referring domain</th>{% if kind=='prospect' %}{% for d in sites %}<th>{{ d }}</th>{% endfor %}<th>Overlap</th>{% endif %}<th>Review</th></tr></thead><tbody>
+<div class="table"><table data-layout="domains"><thead><tr><th>Referring domain</th>{% if kind=='prospect' %}{% for d in sites %}<th>{{ d }}</th>{% endfor %}<th>Overlap</th>{% endif %}<th>Review</th></tr></thead><tbody>
 {% for d,cells,label in entries %}<tr><td>{{ d }}{% if tasks.get(d) and tasks[d].baseline_run in sources %}<br><a href="{{ go(source=tasks[d].baseline_run,stage='') }}">Original sample</a>{% endif %}{% if kind=='audit' %} · <a href="{{ go('backlinks',ref=d,stage='') }}">{{ groups[d]|length }} links</a><br>{{ reasons[d]|sort|join(' · ') }}{% endif %}</td>
 {% if kind=='prospect' %}{% for found in cells %}<td>{% if found %}<a href="{{ go('backlinks',target=sites[loop.index0],panel='All',ref=d,rivals='',q='',stage='') }}">Observed</a>{% else %}Not seen{% endif %}</td>{% endfor %}<td>{{ label }}</td>{% endif %}
 <td>{% set task=tasks.get(d) %}{% if report in ['link-building','backlink-audit'] %}
@@ -103,14 +105,14 @@
 {% if state.panel=='Overview' and state.baseline %}
 <h2>Confirmed active pairs by site</h2>
 <p>Full samples before filters. Differences can reflect coverage. A dash means no inbound records.</p>
-<div class="table"><table><tr><th>Domain</th><th>{{ earlier[state.baseline].day }}</th><th>{{ meta.day }}</th></tr>
+<div class="table"><table data-layout="bulk"><tr><th>Domain</th><th>{{ earlier[state.baseline].day }}</th><th>{{ meta.day }}</th></tr>
 {% for name in sites %}<tr><td>{{ name }}</td>{% for values,totals in [(prior_active,prior_counts),(active_counts,evidence_counts)] %}<td>{% if totals[name] %}<meter value="{{ values[name] }}" max="{{ [prior_counts[name],evidence_counts[name]]|max }}"></meter> {{ values[name] }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</table></div>
 {% if not state.change %}<nav class="match-strip" aria-label="Link changes">{% for label,n in pair_counts.items() %}<a href="{{ go(panel='All',change=label) }}">{{ label }} {{ n }}</a>{% endfor %}</nav>{% endif %}
 {% endif %}
 {% if state.panel=='Overview' %}<h2>URL pair status</h2><div class="tiles">{% for label,n in counts.items() %}<a href="{{ go(panel='All',status=label) }}">{{ label }}<strong>{{ n }}</strong></a>{% endfor %}</div><h2>Referring domains</h2>{% endif %}
 {% if state.panel=='Indexed pages' %}<p>These are linked destinations. Search engine indexing has not been verified.</p>{% endif %}
 <nav class="match-strip" aria-label="Summary order"><a href="{{ go(sort='') }}">Most pairs</a><a href="{{ go(sort='name') }}">Alphabetical</a></nav>
-<div class="table"><table><tr><th>{{ 'Anchor' if state.panel=='Anchors' else 'Destination' if state.panel=='Indexed pages' else 'Domain connections' if state.panel=='Network' else 'Referring domain' }}</th><th>URL pairs</th>{% if state.panel=='Anchors' %}<th>Referring domains</th><th>Share of pairs</th>{% endif %}</tr>
+<div class="table"><table data-layout="summary"><tr><th>{{ 'Anchor' if state.panel=='Anchors' else 'Destination' if state.panel=='Indexed pages' else 'Domain connections' if state.panel=='Network' else 'Referring domain' }}</th><th>URL pairs</th>{% if state.panel=='Anchors' %}<th>Referring domains</th><th>Share of pairs</th>{% endif %}</tr>
 {% for key,pairs in summaries %}<tr><td>
 {% if state.panel=='Network' %}<a href="{{ go('backlinks',panel='All',target=key[1],rivals='',ref=key[0],dest=key[1],direction='') }}">{{ key[0] }} → {{ key[1] }}</a>
 {% elif state.panel=='Anchors' %}<a href="{{ go('backlinks',panel='All',anchor=key,blank='1' if not key else '') }}">{{ key or 'Unknown or empty' }}</a>
@@ -122,7 +124,7 @@
 <p><a href="{{ go(history=1,page=page) }}">Check first and last sightings across project samples</a></p>
 {% if not outbound %}<a href="{{ go('backlink-audit' ,panel='All') }}">Review these sources</a>{% endif %}
 {% if outbound %}<details open><summary>Destination domains</summary>{% for key,pairs in network.items() %}<a href="{{ go(dest=key[1]) }}">{{ key[1] }} · {{ pairs|length }}</a> {% endfor %}</details>{% endif %}
-<div class="table"><table><tr><th>Source → destination</th><th>Anchor and attributes</th><th>Observation evidence</th></tr>
+<div class="table"><table data-layout="pairs"><tr><th>Source → destination</th><th>Anchor and attributes</th><th>Observation evidence</th></tr>
 {% for r in selected %}<tr><td><bdi>{{ r.src }}</bdi><br>→ <bdi>{{ r.dst }}</bdi></td><td>
 {% for e in r.evidence %}<p>{{ e.anchor or 'Unknown or empty' }} · {{ e.rel or 'No rel recorded' }} · Follow {{ e.follow }} · {{ e.kind or 'Unknown type' }} · {{ e.placement or 'Unknown placement' }} · Mobile {{ e.mobile or 'unknown' }} · {{ e.status }}</p>{% endfor %}</td>
 <td>{% set key=identity(r) %}{% set task=pair_tasks.get(key) %}

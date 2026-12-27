@@ -252,29 +252,134 @@ if (strip) {
   }
   strip.querySelector('[data-print]').onclick = () => window.print();
   function showPreset() {
-    const preset = localStorage.getItem(key);
+    let preset;
+    try { preset=localStorage.getItem(key); }
+    catch {
+      pin.disabled=true;
+      restore.hidden=forget.hidden=true;
+      feedback.textContent='Browser storage unavailable. Filters still work.';
+      return;
+    }
     restore.hidden = forget.hidden = !preset;
     pin.textContent = preset ? 'Update view' : 'Save view';
     if (preset) restore.href = location.pathname + '?' + preset;
   }
   pin.onclick = () => {
-    const url = new URL(location.href);
+    const url = new URL(strip.dataset.applied || location.href,location.href);
     ['pick','export','subset','download'].forEach(k => url.searchParams.delete(k));
     const filters = document.querySelector('[data-filter]');
     if (filters?.elements.catalog && !url.searchParams.has('catalog')) {
       url.searchParams.set('catalog', filters.elements.catalog.defaultValue ||
         filters.querySelector('option[selected]').value);
     }
-    localStorage.setItem(key,url.searchParams.toString()+url.hash);
+    try { localStorage.setItem(key,url.searchParams.toString()+url.hash); }
+    catch { feedback.textContent='Unable to save this view in browser storage.'; return; }
     showPreset();
-    feedback.textContent = 'Applied filters and columns saved in this browser for this snapshot.';
+    feedback.textContent = strip.dataset.applied
+      ? 'Filters saved for this source in this browser. Column settings are saved separately.'
+      : 'Applied filters and columns saved in this browser for this snapshot.';
   };
   forget.onclick = () => {
-    localStorage.removeItem(key);
+    try { localStorage.removeItem(key); }
+    catch { feedback.textContent='Unable to remove this view.'; return; }
     showPreset();
     feedback.textContent = 'Saved view removed.';
   };
   showPreset();
+  if (strip.dataset.applied) {
+    for (const table of document.querySelectorAll('table[data-layout]')) {
+      configureColumns(table,key);
+    }
+  }
+}
+
+// Keep table presentation separate from the evidence used for exports and decisions.
+function configureColumns(table,viewKey) {
+  const rows = Array.from(table.rows,row=>Array.from(row.cells));
+  const headers = rows[0].map(cell=>cell.textContent.trim());
+  const data = rows.slice(1).filter(row=>row.length===headers.length);
+  if (!data.length || headers.length<2) return;
+  const key = viewKey+':columns:'+table.dataset.layout+':'+JSON.stringify(headers);
+  const defaults = headers.map((_,i)=>i);
+  let current = defaults;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved) && saved[0]===0 && new Set(saved).size===saved.length &&
+        saved.every(i=>defaults.includes(i))) current=saved;
+  } catch { /* Ignore unavailable settings. */ }
+
+  const menu=document.createElement('details');
+  menu.className='layout-menu';
+  const summary=document.createElement('summary');
+  const hint=document.createElement('small');
+  hint.textContent='Applies in this browser. Downloads keep all evidence fields.';
+  const choices=document.createElement('section');
+  const actions=document.createElement('div');
+  const message=document.createElement('small');
+  message.setAttribute('role','status');
+  menu.append(summary,hint,choices,actions,message);
+  table.parentElement.before(menu);
+  function button(label,fn) {
+    const b=document.createElement('button');
+    b.type='button';
+    b.textContent=label;
+    b.className='quiet';
+    b.onclick=fn;
+    return b;
+  }
+  function order() {
+    return [...current,...defaults.filter(i=>!current.includes(i))];
+  }
+  function render() {
+    summary.textContent='Manage columns ('+current.length+' of '+headers.length+') / '+data.length+' rows on this page';
+    if (current===defaults && !table.hasAttribute('data-custom')) return;
+    table.toggleAttribute('data-custom',current!==defaults);
+    for (const cells of [rows[0],...data]) {
+      const row=cells[0].parentElement;
+      for (const i of order()) {
+        cells[i].hidden=!current.includes(i);
+        if (i) row.append(cells[i]);
+      }
+    }
+  }
+  function draft() {
+    choices.replaceChildren();
+    for (const i of order()) {
+      const line=document.createElement('div');
+      const label=document.createElement('label');
+      const check=document.createElement('input');
+      check.type='checkbox';
+      check.value=i;
+      check.checked=current.includes(i);
+      check.disabled=i===0;
+      label.append(check,' '+headers[i]);
+      line.append(label);
+      if (i) {
+        const up=button('Move up',()=>{
+          const previous=line.previousElementSibling;
+          if (previous?.previousElementSibling) choices.insertBefore(line,previous);
+          up.focus();
+        });
+        up.setAttribute('aria-label','Move '+headers[i]+' up');
+        line.append(up);
+      }
+      choices.append(line);
+    }
+  }
+  function apply(indices) {
+    current=indices;
+    render();
+    try {
+      localStorage.setItem(key,JSON.stringify(current));
+      menu.open=false;
+      summary.focus();
+    } catch { message.textContent='Applied for this page only. Browser storage is unavailable.'; }
+  }
+  actions.append(button('Apply columns',()=>apply(Array.from(choices.querySelectorAll(':checked'),c=>Number(c.value)))),
+    button('Reset columns',()=>apply(defaults)),
+    button('Cancel',()=>{menu.open=false; summary.focus();}));
+  menu.ontoggle=()=>{if (menu.open) draft();};
+  render();
 }
 const chart = document.querySelector('[data-series]');
 if (chart) {

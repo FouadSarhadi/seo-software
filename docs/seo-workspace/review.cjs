@@ -307,6 +307,35 @@ module.exports=async function review(browser,p,root){
   await p.locator('[data-filter]').getByRole('button',{name:'Apply',exact:true}).click();
   await p.getByText('Bulk reconciliation',{exact:true}).waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bulk overflow');
+  async function checkLayout(id,width) {
+    const table=p.locator('table[data-layout="'+id+'"]');
+    const menu=table.locator('xpath=../preceding-sibling::details[1]');
+    const original=await table.locator('th').allTextContents();
+    const count=await table.locator('tr').count()-1;
+    assert(count>0 && original.length>=3);
+    assert((await menu.locator('summary').textContent()).includes('/ '+count+' rows'));
+    await menu.locator('summary').click();
+    await menu.locator('input').nth(1).uncheck();
+    await menu.getByText('Cancel',{exact:true}).click();
+    assert.deepEqual(await table.locator('th:visible').allTextContents(),original);
+    await menu.locator('summary').click();
+    await menu.locator('input').nth(1).uncheck();
+    await menu.getByRole('button',{name:'Move '+original[2]+' up',exact:true}).click();
+    await menu.getByText('Apply columns',{exact:true}).click();
+    await p.locator('[data-pin]').click();
+    const applied=await p.locator('[data-view-key]').getAttribute('data-applied');
+    await p.locator('[data-view-key] a').first().click();
+    await p.locator('[data-restore]').click();
+    assert.equal(p.url(),new URL(applied,p.url()).href);
+    await p.reload();
+    assert.deepEqual(await table.locator('th:visible').allTextContents(),[original[0],...original.slice(2)]);
+    assert.equal(await table.locator('tr').count(),count+1);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Layout overflow '+id+width);
+    await menu.locator('summary').click();
+    await menu.getByText('Reset columns',{exact:true}).click();
+    assert.deepEqual(await table.locator('th:visible').allTextContents(),original);
+    await p.locator('[data-forget]').click();
+  }
   await p.goto(root+'domain-overview?project=Demo');
   const corpus=await p.locator('select[name=dataset] option').last().getAttribute('value');
   for(const width of [1440,390]){
@@ -319,6 +348,7 @@ module.exports=async function review(browser,p,root){
     await p.getByRole('link',{name:'Competitors',exact:true}).click();
     await p.getByRole('link',{name:'2 shared',exact:true}).first().click();
     await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();
+    await checkLayout('gap',width);
     await p.locator('tbody a').filter({hasText:'https://b.test/item'}).first().click();
     await p.locator('#back-report').click();
     await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();
@@ -341,6 +371,7 @@ module.exports=async function review(browser,p,root){
     await form.locator('[name=change]').selectOption({label:'Reported lost'});
     await form.getByRole('button',{name:'Filter evidence'}).click();
     await p.getByText('https://beta.test/a',{exact:true}).waitFor();
+    await checkLayout('pairs',width);
     await p.getByText('Review pair',{exact:false}).first().click();
     await p.locator('form[action="/seo/links/review"] select').selectOption('Keep');
     await p.getByRole('button',{name:'Save pair'}).click();

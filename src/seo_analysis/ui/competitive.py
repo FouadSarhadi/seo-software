@@ -258,6 +258,9 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         if not related:
             raise HTTPException(404,"Page outside these observations.")
         ctx.update(inspect=url, related=related, crawl=crawl_evidence(url,runs,detail,artifact))
+    view_key = [project,report,dataset,key,mode,targets[0],section]
+    ctx["report_view"] = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),
+        target=targets[0],effective_market=scope[1],period=day,source=dataset)
     if params.get("download") and url:
         return table_export("page-evidence",["Corpus","Capture","Observed","Query","Page","Position","Title"],
                             ([dataset,s["capture"].id,s["capture"].observed_at.isoformat(),s["query"],r.url,r.rank,r.title]

@@ -319,7 +319,10 @@ def register_links(app,history,detail,artifact,form,verify,link):
         events = {d:history.task_events(tasks[d]["id"]) for d,_,_ in subset if d in tasks}
         pair_events = {identity(r):history.task_events(pair_tasks[identity(r)]["id"])
                        for r in visible if identity(r) in pair_tasks}
-        return show(readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
+        view_key = [project,report,rid,scope,target_url or target,panel,state.get("audit_tab")]
+        report_view = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),
+                           target=target_url or target,period=meta["day"],source=rid)
+        return show(sightings=bool(args.get('history')),report_view=report_view,readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
                     meta=meta,state=state,go=go,tabs=TABS,sites=sites,groups=groups,anchors=anchors,pages=pages,
                     network=network,domains=domains,entries=subset,entries_count=len(matrix),tasks=tasks,events=events,
                     stages=STAGES[kind],kind=kind,skipped=skipped,edge_count=len(selected),page=page,

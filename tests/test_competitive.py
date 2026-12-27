@@ -98,6 +98,10 @@ def test_competitor_journey(tmp_path):
         back = detail.select_one("#back-report")["href"]
         assert parse_qs(urlsplit(back).query) == {k:[v] for k,v in args.items()}
         assert doc(back).text==gap.text
+        assert parse_qs(urlsplit(gap.select_one("[data-applied]")["data-applied"]).query)=={k:[v] for k,v in args.items()}
+        reset=gap.select_one("[data-view-key] a")["href"]
+        assert "blue car" in doc(reset).text
+        assert gap.select_one("[data-view-key]")["data-view-key"]==doc(reset).select_one("[data-view-key]")["data-view-key"]
         export = client.get(back+"&download=1").content.decode("utf-8-sig")
         assert [r["Organic rank"] for r in csv.DictReader(StringIO(export))]==["2","3","1"]
         assert "incomplete" in doc("/seo/domain-overview",project="Site",focus_capture="fallback").text

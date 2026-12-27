@@ -1,5 +1,5 @@
-{% macro toolbar(scope, reset) %}
-<div class="report-strip" data-view-key="{{ scope.key }}">
+{% macro toolbar(scope, reset, applied="") %}
+<div class="report-strip" data-view-key="{{ scope.key }}"{% if applied %} data-applied="{{ applied }}"{% endif %}>
 <div><b>{{ scope.target or scope.project }}</b>
 <span>{{ scope.effective_market or 'Market unspecified' }} · {{ scope.period or 'Undated' }} · {{ scope.source[:8] }}</span></div>
 <div class="report-actions"><a href="{{ reset }}">Reset filters</a>
