@@ -12,6 +12,7 @@
 <p>Choose a two-letter market code such as IR, or WORLDWIDE. Paste terms above or create an empty list and import a file. You can also send selected rows here from <a href="{{ seo_url('keyword-magic-tool',project=project) }}">Keyword Magic Tool</a>.</p>
 <p>Saving a phrase does not measure search volume or start tracking. Select phrases and add them to a campaign in the same market when ready.</p></details>
 {% if keyword_list %}
+{% if studio_script %}<p><a class="button" href="{{ seo_url('keyword-strategy-builder',project=project,source_list=keyword_list.name) }}">Plan entire list</a> Preview up to 500 phrases. Filters and checkboxes do not limit this action.</p>{% endif %}
 
 <form class="seo-scope" action="{{ seo_url(report) }}" method="get"><input type="hidden" name="project" value="{{ project }}">
 <label>Keyword list <select name="list" class="seo-picker">{% for item in keyword_lists %}<option value="{{ item.name }}"{% if item.name==keyword_list.name %} selected{% endif %}>{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label>
@@ -40,6 +41,7 @@
 <td><bdi>{{ row.tags or '—' }}</bdi></td><td>{% if row.source_run and studio_script %}<details><summary>Source {{ row.source_run[:8] }}</summary>{{ row.source_run }} &middot; {{ row.source_ref }}</details>{% elif row.source_run %}<a href="/runs/{{ row.source_run }}">Source run{% if row.source_ref %} · {{ row.source_ref }}{% endif %}</a>{% else %}Manual entry{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
 <div class="seo-scope"><button class="secondary">Remove selected</button>
+{% if studio_script %}<button formaction="/seo/content/action" name="op" value="list-brief">Add selected to brief</button>{% endif %}
 {% set destinations = keyword_lists|selectattr('market','eq',keyword_list.market)|rejectattr('name','eq',keyword_list.name)|list %}
 {% if destinations %}<p>Duplicates stay in the original list. Existing destination entries keep their tags and evidence.</p><label>Destination list <select name="destination">{% for item in destinations %}<option>{{ item.name }}</option>{% endfor %}</select></label>
 <button formaction="/seo/keywords/copy" class="secondary">Copy selected</button><button formaction="/seo/keywords/move" class="secondary">Move selected</button>{% endif %}</div>

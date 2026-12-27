@@ -182,6 +182,61 @@ def test_persian():
     assert result["covered"]==["خرید کتاب"] and result["long"]==1
 
 
+def test_list_preview_and_plan(tmp_path):
+    from seo_analysis.storage.keyword_store import KeywordStore
+    from seo_analysis.storage.editorial import load_plan
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("Editorial")
+    history.add_project("Other")
+    store=KeywordStore(history)
+    store.create_list("Editorial","Cars","IR",[(q,"") for q in ["red car","red car guide","red cars"]])
+    store.create_list("Editorial","Foreign","US",[("red car","")])
+    rid=save_bundle(history,"Editorial",ObservationBundle.model_validate_json(
+        (DOCS/"example-editorial.json").read_bytes()))
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as client:
+        def dom(response):
+            assert response.status_code==200,response.text[:200]
+            return BeautifulSoup(response.text,"html.parser").main
+        saved=dom(client.get("/seo/saved-keywords?project=Editorial&list=Cars"))
+        link=saved.find("a",string="Plan entire list")["href"]
+        assert client.get(link.replace("Editorial","Other")).status_code==404
+        def fields(page):
+            form=page.find("button",string="Create plan from list").parent
+            return {i["name"]:i["value"] for i in form.select("input")}
+        def create(data):
+            return client.post("/seo/content/action",data=data)
+        selection=dict(project="Editorial",token=saved.select_one("[name=token]")["value"],
+                       op="list-brief",list="Cars",term=["red car","red cars"])
+        assert create(dict(selection,term=["red car","foreign"])).status_code==400
+        assert not history.brief_items("Editorial")
+        assert "red cars" in dom(create(selection)).select_one("#project-brief").text
+        history.set_brief_note("Editorial","red cars","review")
+        create(selection)
+        assert {b["query"]:b["note"] for b in history.brief_items("Editorial")}=={"red car":"","red cars":"review"}
+        manual=fields(dom(client.get(link)))
+        assert "3 phrases / 0 exact captures" in dom(client.get(link)).text
+        manual_id=create(manual).url.params["plan"]
+        assert len(load_plan(history,"Editorial",manual_id)["pages"])==3
+        preview=dom(client.get(link+"&dataset="+rid))
+        assert "3 phrases / 2 exact captures" in preview.text and "blue bike" not in preview.text
+        form=fields(preview)
+        assert create(dict(form,source_list="Foreign")).status_code==400
+        created=create(form)
+        page=dom(created)
+        assert "Copied from Cars" in page.text and "No exact capture" in page.text
+        plan=created.url.params["plan"]
+        pages=load_plan(history,"Editorial",plan)["pages"]
+        assert sorted(p["terms"] for p in pages.values())==[["red car","red car guide"],["red cars"]]
+        missing=next(k for k,p in pages.items() if p["terms"]==["red cars"])
+        brief=dom(client.get("/seo/seo-content-template",params=dict(project="Editorial",plan=plan,key=missing)))
+        assert brief.select_one("[name=terms]").text=="red cars"
+        store.add("Editorial","Cars",[("blue bike","")])
+        assert create(form).status_code==409
+        assert load_plan(history,"Editorial",plan)["pages"]==pages
+        assert not store.campaigns("Editorial")
+
+
 def test_saved_plan_and_restore(tmp_path):
     from seo_analysis.storage.editorial import load_plan
     ws=studio_workspace(tmp_path)

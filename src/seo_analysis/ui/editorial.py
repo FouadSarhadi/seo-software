@@ -3,7 +3,7 @@ from collections import Counter
 from difflib import unified_diff
 from html import escape
 from uuid import uuid4
-from seo_analysis.storage.keyword_store import keyword_key, market
+from seo_analysis.storage.keyword_store import KeywordStore, keyword_key, market
 from seo_analysis.storage.editorial import plans, load_plan, save_plan, favorites, favorite
 from seo_analysis.research.editorial import formatted, reference_terms, reference_profiles
 from hashlib import sha256
@@ -99,6 +99,26 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                                                locale=scope[1]+"/"+scope[2],device=scope[3]))
         return result
 
+    def list_preview(project, name, snapshots, scope):
+        store = KeywordStore(history)
+        location = next((r["market"] for r in store.lists(project) if r["name"]==name),None)
+        if not location:
+            raise HTTPException(404,"Unknown keyword list in this project.")
+        if scope and (scope not in snapshots or snapshots[scope][2]["locale"].split("/")[0]!=location):
+            raise HTTPException(400,"Choose a snapshot matching the list market.")
+        try:
+            terms = [m["term"] for m in store.members(project,name)]
+        except ValueError as exc:
+            raise HTTPException(409,"Reload the list before planning.") from exc
+        if not 1<=len(terms)<=500:
+            raise HTTPException(400,"Plan a list with 1 to 500 phrases. Copy a smaller selection into a new list if needed.")
+        captures = snapshots[scope][1] if scope else {}
+        matched = {q:captures[q] for q in terms if q in captures}
+        groups = [g["queries"] for g in clusters(matched)]
+        groups.extend([q] for q in terms if q not in matched)
+        stamp = sha256(json.dumps([location,terms]).encode()).hexdigest()
+        return dict(name=name,market=location,stamp=stamp,groups=groups,total=len(terms),matched=matched)
+
     def evidence(items,project,f):
         rid = f.get("dataset","")
         scopes = samples(items,project,rid)
@@ -161,11 +181,24 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
 
     @app.post("/seo/content/action")
     async def action(request: Request):
-        f = await form(request,repeated=("pick",),max_bytes=2000000)
+        f = await form(request,repeated=("pick","term"),max_bytes=2000000)
         project,op = f.get("project"),f.get("op")
         if not project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404)
         doc = f.get("doc","")
+        if op=="list-brief":
+            picked = set(f.get("term",[]))
+            try:
+                members = {m["term"]:m for m in KeywordStore(history).members(project,f.get("list",""))}
+            except ValueError as exc:
+                raise HTTPException(404,"Unknown keyword list.") from exc
+            if not 1<=len(picked)<=50 or not picked.issubset(members):
+                raise HTTPException(400,"Select 1 to 50 current phrases from this list.")
+            for q in sorted(picked):
+                member = members[q]
+                history.collect_brief_item(project,q,source_run=member["source_run"] or "",
+                                           row_ref=member["source_ref"] or "")
+            return RedirectResponse(link(TOPICS,project=project)+"#project-brief",303)
         if op=="campaign":
             from seo_analysis.ui.seo_reports import publish
             crawl = f.get("crawl","")
@@ -194,7 +227,16 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         if op=="plan":
             rid = f.get("dataset","")
             scope = f.get("scope","")
-            if rid:
+            list_name = f.get("source_list","")
+            if list_name:
+                snapshots = samples(sources(project),project,rid) if rid else {}
+                if bool(rid)!=bool(scope):
+                    raise HTTPException(400,"Choose a snapshot or use list only.")
+                preview = list_preview(project,list_name,snapshots,scope)
+                if preview["stamp"]!=f.get("stamp"):
+                    raise HTTPException(409,"List membership changed. Preview it again before saving.")
+                groups = preview["groups"]
+            elif rid:
                 snapshots = samples(sources(project),project,rid)
                 if scope not in snapshots:
                     raise HTTPException(400,"Choose a valid snapshot.")
@@ -204,6 +246,9 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 groups = [[b["query"]] for b in history.brief_items(project)[:50]]
             entries = {uuid4().hex:dict(terms=g[i:i+50],parent="",target="",tag="")
                        for g in groups for i in range(0,len(g),50)}
+            if list_name:
+                for entry in entries.values():
+                    entry.update(source_list=list_name,list_market=preview["market"])
             pid = save_plan(history,project,f.get("name",""),rid,scope,entries)
             return RedirectResponse(link(STRATEGY,project=project,plan=pid,layout="map"),303)
         if op in ("assign","move","merge","undo"):
@@ -225,7 +270,9 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 dest = f.get("dest","")
                 if dest=="new" and op=="move":
                     dest=uuid4().hex
-                    entries[dest]=dict(terms=[],target="",tag="",parent="")
+                    entries[dest]=dict(terms=[],target="",tag="",parent="",
+                                       source_list=entries[key].get("source_list",""),
+                                       list_market=entries[key].get("list_market",""))
                 if dest not in entries or dest==key:
                     raise HTTPException(400,"Choose a different destination.")
                 original = entries[key]["terms"]
@@ -400,6 +447,17 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                         favorites=saved)
         if report in (STRATEGY,TEMPLATE):
             plan = load_plan(history,project,args["plan"]) if args.get("plan") else None
+            list_name = args.get("source_list","") if report==STRATEGY and not plan else ""
+            if list_name:
+                rid = args.get("dataset","")
+                scopes = samples(items,project,rid)
+                preview = list_preview(project,list_name,scopes,"")
+                eligible = {k:v for k,v in scopes.items() if v[2]["locale"].split("/")[0]==preview["market"]}
+                scope = args.get("scope") or next(iter(eligible),"")
+                if scope:
+                    preview = list_preview(project,list_name,scopes,scope)
+                return show(list_preview=preview,scopes=eligible,plans=plans(history,project),
+                            state=dict(project=project,dataset=rid,scope=scope))
             rid = plan["dataset"] if plan else args.get("dataset",ctx["datasets"][0]["id"] if ctx["datasets"] and report==STRATEGY else "")
             scopes = samples(items,project,rid)
             scope = plan["scope"] if plan else args.get("scope") or next(iter(scopes),"")
@@ -427,6 +485,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                            snapshot=snapshot)
                 if plan:
                     entries = plan["pages"]
+                    ctx.update(list_origin=next(iter(entries.values())).get("source_list",""))
                     query = args.get("filter","").strip().casefold()
                     ordered = []
                     for key,page in entries.items():
@@ -445,9 +504,9 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     ctx.update(metric_filters={k:state[k] for k in ("metrics","intent","min_demand") if k in state},
                                intent_choices=sorted({m["intent"] for m in measures.values() if m["intent"]}))
                     if args.get("download"):
-                        return table_export("saved-plan",["Plan","Version","Scope","Page","Parent","Target","Tag","Phrase","Capture",*headings],
-                            ([plan["name"],plan["version"],scopes[scope][0] if scope else "Project brief",
-                              k,p["parent"],p["target"],p["tag"],q,captures[q].id if q in captures else "",*values(q)]
+                        return table_export("saved-plan",["Plan","Version","Scope","Page","Parent","Target","Tag","Phrase","Capture","Source list","List market",*headings],
+                            ([plan["name"],plan["version"],scopes[scope][0] if scope else "List only" if p.get("source_list") else "Project brief",
+                              k,p["parent"],p["target"],p["tag"],q,captures[q].id if q in captures else "",p.get("source_list",""),p.get("list_market",""),*values(q)]
                              for k,p in visible for q in p["terms"]))
                     try:
                         offset=max(0,int(args.get("offset","0")))

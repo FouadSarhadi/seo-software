@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R3 lists to briefs and plans, 27 December 2026
+
+- [ ] Workbook 198. Verify selected terms in the project brief. Preview the entire list separately. Compare List only against the English IR snapshot, then open a template for an unobserved phrase. Repeat after changing list membership in a second tab. A stale preview must require a refresh.
+- [ ] Confirm an existing tracking campaign remains unchanged. Export the saved plan and check the original list name and market. List plans support 1 to 500 terms. For larger sets, copy a subset into a new list.
+
+Sixteen focused tests passed including manual and observed list plans, market isolation, membership changes and repeated brief collection. The 120 browser checks covered the plan build before the additional brief button. The final brief route was tested separately. Both guides passed structural validation. The saved list reference is trial limited. Screen 26 remains 68.75 and overall historical parity remains 62.91/100. Tag merge and reconciliation across sources remain open.
+
 ## R3 keyword strategy measurements, 27 December 2026
 
 - [ ] Workbook 197. Pair the English January 2 snapshot in example-editorial.json with example-gap.csv imported as en-IR. Check zero volume, missing data and provider intent in both layouts and the download. Switch to a different language and confirm the catalog is unavailable.

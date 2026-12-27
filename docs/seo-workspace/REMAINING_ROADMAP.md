@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** R3 now compares provider intent and volume with strategy groups. Close the path from a selected keyword list to a plan with exact observed groups and separate unmeasured phrases. Verify brief and campaign handoff without inferring ranks. Then start R4 competitor panels and dated movement. Keep real Google and labelled field checks open.
+**Next batch.** Start R4 with the observed competitor panels and dated movement. Compare the saved Organic Rankings and Domain Overview examples with current controls. Check query universe, common observations and missing coverage before adding weighted comparisons. R3 list-to-plan and brief checks pass locally. Real relevance and campaign observations remain open for field review.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|
