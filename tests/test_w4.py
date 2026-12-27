@@ -21,6 +21,25 @@ SAMPLE = ObservationBundle.model_validate_json((DOCS/"example-competition.json")
 ORIGIN = "http://127.0.0.1:8766"
 
 
+def test_paired_weighting():
+    from types import SimpleNamespace
+    from seo_analysis.research.competitive_panels import paired_reach
+    def pair(q,old,new,volume):
+        return dict(query=q,capture=SimpleNamespace(id="new"),ranks=[new],metric=dict(volume=volume),
+                    metric_status="Matched",previous=dict(ranks=[old],capture=SimpleNamespace(id="old")))
+    sample=[pair("red",1,11,30),pair("blue",12,4,70),pair("green",1,1,0),
+            pair("amb",1,1,500),pair("AMB",1,None,500),pair("missing",None,2,None),
+            dict(query="today only",previous=None)]
+    result=paired_reach(sample,["a.test"],20)
+    row,=result["rows"]
+    assert result["count"]==6 and result["limit"]==10
+    assert (row["before"],row["after"])==(4,4)
+    assert (row["weighted_before"],row["weighted_after"],row["total"],row["measured"])==(30,70,100,3)
+    assert sum(r[-2]=="Repeated normalized query" for r in result["evidence"])==2
+    assert paired_reach([sample[2]],["a.test"],5)["rows"][0]["total"]==0
+    assert paired_reach([],["a.test"],5)["count"]==0
+
+
 def test_history_calendar_boundary():
     from seo_analysis.research.competitive_panels import history_days
     days=dict.fromkeys(["2024-02-28","2024-02-29","2024-03-31","2024-04-01"])
@@ -86,6 +105,17 @@ def test_competitive_evidence(tmp_path):
         source=ToolRunner(ws).run(tools.IMPORT,ExportInput(str(DOCS/"example-gap.csv"),
             "keywords","Gap sample","2026-01-02",locale="fa-IR"),project="QA",log=lambda _:None)
         metrics=dict(metrics=source.run_id)
+        paired = BeautifulSoup(get("organic-rankings",**metrics).content,"html.parser").select_one(".paired-reach")
+        assert "4 current searches lack" in paired.text
+        target = paired.select_one("tbody tr")
+        assert "0 / 1" in target.text and "100.0%" in target.text
+        download=client.get(paired.a["href"])
+        assert download.status_code==200
+        evidence=list(csv.DictReader(StringIO(download.content.decode("utf-8-sig"))))
+        assert {r["Query"] for r in evidence}=={"red car"}
+        assert evidence[0]["Earlier reached"]=="0" and evidence[0]["Current reached"]=="1"
+        assert float(evidence[0]["Volume"])==50 and evidence[0]["Catalog"]==source.run_id
+        assert "Top 10 coverage" in get("domain-overview").text
         branded=dict(aliases="RED\nred car",branding="matched")
         brand_rows=export("organic-rankings",**branded)
         assert len(brand_rows)==3 and {r["Matched alias"] for r in brand_rows}=={"RED"}

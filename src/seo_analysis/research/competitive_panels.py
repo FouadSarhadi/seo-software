@@ -1,11 +1,45 @@
 """Paired organic evidence. Never treat an unmeasured query as an absence."""
-from collections import defaultdict
+from collections import Counter, defaultdict
+from seo_analysis.storage.keyword_store import keyword_key
 from calendar import monthrange
 from datetime import date
 from seo_analysis.core.urls import url_key
 
 
 PERIODS = {"1M":1,"6M":6,"1Y":12,"2Y":24,"All time":0}
+
+
+def paired_reach(samples, targets, depth):
+    """Fixed current-day demand on exact queries measured on both dates."""
+    limit = min(depth,10)
+    pairs = [s for s in samples if s.get("previous")]
+    frequencies = Counter(keyword_key(s["query"]) for s in pairs)
+    evidence = []
+    summaries = []
+    for i, target in enumerate(targets):
+        before = after = weighted_before = weighted_after = total = measured = 0
+        for row in pairs:
+            old = row["previous"]
+            a,b = old["ranks"][i],row["ranks"][i]
+            was, now = a is not None and a<=limit, b is not None and b<=limit
+            before += int(was)
+            after += int(now)
+            weight = row.get("metric",{}).get("volume")
+            status = row.get("metric_status","No catalog")
+            if frequencies[keyword_key(row["query"])]>1:
+                status, weight = "Repeated normalized query", None
+            elif status=="Matched" and weight is None:
+                status = "Volume unavailable"
+            if weight is not None:
+                measured += 1
+                total += weight
+                weighted_before += weight*was
+                weighted_after += weight*now
+            evidence.append((target,row["query"],old["capture"].id,row["capture"].id,
+                             a,b,int(was),int(now),status,weight))
+        summaries.append(dict(target=target,before=before,after=after,measured=measured,total=total,
+                              weighted_before=weighted_before,weighted_after=weighted_after))
+    return dict(limit=limit,count=len(pairs),rows=summaries,evidence=evidence)
 
 
 def history_days(days, end, period):

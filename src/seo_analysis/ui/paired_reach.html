@@ -1,0 +1,13 @@
+<details class="paired-reach"><summary>Top {{ reach.limit }} coverage on the same {{ reach.count }} searches</summary>
+<p>Each exact query counts once per target, even with multiple ranking pages. {{ samples|length - reach.count }} current searches lack an earlier capture. Movement and rank filters do not narrow this comparison.</p>
+{% if reach.count %}
+<div class="table"><table aria-label="Matched search coverage">
+<thead><tr><th>Target</th><th>{{ baseline }}</th><th>{{ state.day }}</th><th>Change in queries</th>
+{% if state.metrics %}<th>Queries with volume</th><th>Earlier weighted share</th><th>Current weighted share</th>{% endif %}</tr></thead>
+<tbody>{% for r in reach.rows %}<tr><td><bdi>{{ r.target }}</bdi></td><td>{{ r.before }} / {{ reach.count }}</td><td>{{ r.after }} / {{ reach.count }}</td><td>{{ '%+d'|format(r.after-r.before) }}</td>
+{% if state.metrics %}<td>{{ r.measured }} / {{ reach.count }}</td>
+{% for amount in [r.weighted_before,r.weighted_after] %}<td>{% if r.total %}{{ (100*amount/r.total)|round(1) }}% ({{ amount }} / {{ r.total }}){% else %}Unavailable{% endif %}</td>{% endfor %}{% endif %}</tr>{% endfor %}</tbody></table></div>
+{% if state.metrics %}<p>Both dates use the current catalog volume for each query. The share is the fraction of measured volume where the target ranks in the top {{ reach.limit }}. Missing and ambiguous weights are excluded. This does not estimate visits or market share.</p>
+{% elif report=='organic-rankings' %}<p>Choose a matching keyword catalog to compare volume-weighted coverage.</p>{% endif %}
+<a href="{{ go(download=1,paired=1,inspect='') }}">Export paired queries</a>
+{% else %}<p>No common queries. Choose another comparison date.</p>{% endif %}</details>

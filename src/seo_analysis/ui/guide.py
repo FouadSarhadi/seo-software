@@ -6,7 +6,7 @@ TOOL_HELP = {
     "site-audit": "Compare health, errors or warnings below the project table. Select a site to review findings. Check limited crawls separately.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",
     "domain-overview": "Choose a history period. Use Earlier sample to inspect an older date. Switch to Months for the last sample in each month.",
-    "organic-rankings": "Compare brand and feature results. In Competitors, group related hosts by domain and filter by shared searches.",
+    "organic-rankings": "Compare dates and open Top coverage to see which sites ranked on the same searches. Add a matching catalog to weight each search by volume.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",
     "compare-domains": "Add rivals, then compare organic results, recorded ads or a backlink sample. Monthly totals count each search once per day.",

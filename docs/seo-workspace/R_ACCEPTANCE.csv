@@ -39,6 +39,9 @@ R3.05,Keyword Strategy Builder,Plan,Local,Preserve zero demand and page membersh
 R3.06,Saved Keywords,Brief,Local,Check list membership before collection and retain existing brief notes on repeat,test_editorial.py
 R3.07,Keyword Strategy Builder,List plan,Local,Preview exact matches in the correct market and keep unmeasured terms separate through template handoff,test_editorial.py
 R3.08,Keyword Strategy Builder,List plan,Local,Reject changed membership on save and retain the saved copy after subsequent edits,test_editorial.py
+R4.01,Domain Overview,Paired coverage,Local,Count only common queries with one best rank per target and query,test_w4.py
+R4.02,Organic Rankings,Paired coverage,Local,Use the same volume weights on both dates and exclude missing or ambiguous measurements,test_w4.py
+R4.03,Organic Rankings,Paired coverage,Local,Export exact queries with both capture IDs and reproducible coverage flags,test_w4.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

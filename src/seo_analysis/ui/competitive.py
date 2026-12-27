@@ -13,7 +13,7 @@ from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, matches, target
 from seo_analysis.analysis.fa_text import tokenize
-from seo_analysis.research.competitive_panels import observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
+from seo_analysis.research.competitive_panels import paired_reach, observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.catalog_metrics import keyword_metrics
 from seo_analysis.ui.audit_read import load_audit
@@ -380,6 +380,15 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     ctx.update(earlier=earlier, baseline=baseline, movement=movement, movements=groups,
                changes=selected_changes, movement_counts=counts,
                common=sum(bool(row["previous"]) for row in model["samples"]))
+    if baseline and report in ("domain-overview","organic-rankings") and section not in ("features","competitors"):
+        reach = paired_reach(model["samples"],targets,scope[-1])
+        ctx.update(reach=reach)
+        if params.get("download") and params.get("paired")=="1":
+            return table_export("paired-reach",["Corpus","Engine","Market","Language","Device","Depth","Mode",
+                "Baseline UTC","Current UTC","Top cutoff","Catalog","Target","Query","Earlier capture",
+                "Current capture","Earlier rank","Current rank","Earlier reached","Current reached","Weight status","Volume"],
+                ([dataset,*scope,mode,baseline,day,reach["limit"],state.get("metrics",""),*entry]
+                 for entry in reach["evidence"]))
     totals = Counter(label for s in model["samples"] for label in s["labels"])
     totals["All"] = sum(any(s["ranks"]) for s in model["samples"])
     ctx.update(model, totals=totals, targets=targets, canonical=url_key,

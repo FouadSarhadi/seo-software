@@ -84,6 +84,7 @@
 {% if baseline %}
 <p>Compared with {{ baseline }} UTC · {{ common }} of {{ samples|length }} current queries measured on both dates.
 <a href="{{ go('organic-rankings',section='changes',movement='All') }}">Position Changes</a></p>
+{% include 'paired_reach.html' %}
 <nav class="match-strip" aria-label="Position changes">{% for name in movements %}
 <a href="{{ go('organic-rankings',section='changes',movement=name) }}" {% if state.section=='changes' and movement==name %}aria-current="page"{% endif %}>{{ name }} <strong>{{ movement_counts[name] }}</strong></a>{% endfor %}</nav>
 {% else %}<p>Choose two dates in the same corpus and measurement scope to compare positions.</p>{% endif %}
