@@ -1,5 +1,8 @@
 """Generate the two Studio guides with python-docx, using the sidebar's tool descriptions."""
+import argparse
 import ast
+from io import BytesIO
+from zipfile import ZipFile
 from pathlib import Path
 from runpy import run_path
 import re
@@ -31,7 +34,7 @@ def step(doc, name, body):
     p.add_run(body)
 
 
-def guide(testing):
+def guide(testing, check=False):
     doc=Document()
     section=doc.sections[0]
     section.page_width=Inches(8.5)
@@ -82,11 +85,11 @@ def guide(testing):
     doc.add_paragraph("A dash means no reading. Zero is a measured value. To stop Studio, return to its startup window and press Ctrl+C. Your saved reports stay on this computer.")
     if testing:
         doc.paragraphs[-1].add_run(" Practice checks start on page 5.")
-    for title,lead,tools in [
+    for heading,lead,tools in [
         ("Check a site and compare competitors","Open SEO in the left menu. Start with a project, then pick the report that answers your question.",labels[:10]),
         ("Find keywords and plan content","A keyword is a search phrase. A search result records what appeared for that phrase on a specific date and device.",labels[10:20]),
         ("Review links and other signals","A backlink is a link from another site to yours. Imported samples show only what those files contain.",labels[20:])]:
-        page(doc,title,lead)
+        page(doc,heading,lead)
         table=doc.add_table(rows=0,cols=2)
         table.autofit=False
         for col,width in zip(table.columns,[1.78,4.72]):
@@ -111,18 +114,38 @@ def guide(testing):
                     r.font.color.rgb=RGBColor.from_string("FFFFFF")
     if testing:
         checks(doc)
-    doc.save(HERE/("SEO-Studio-Testing-Guide.docx" if testing else "SEO-Studio-Guide.docx"))
+    path = HERE/("SEO-Studio-Testing-Guide.docx" if testing else "SEO-Studio-Guide.docx")
+    if not check:
+        doc.save(path)
+        return
+    # Compare generated content and layout without ZIP timestamps or volatile metadata.
+    expected = BytesIO()
+    doc.save(expected)
+    with ZipFile(expected) as fresh, ZipFile(path) as stored:
+        if stored.testzip() or set(fresh.namelist()) != set(stored.namelist()):
+            raise ValueError(f"{path.name} has missing, unexpected or damaged parts")
+        for part in fresh.namelist():
+            if part.startswith("word/") and fresh.read(part)!=stored.read(part):
+                raise ValueError(f"{path.name} is out of date in {part}. Rebuild the guides.")
+    actual = Document(path)
+    if len(actual.tables)!=3 or sum(len(t.rows)-1 for t in actual.tables)!=len(labels):
+        raise ValueError(f"{path.name} has incomplete tool tables")
+    if actual.core_properties.title!=title or actual.paragraphs[0].text!=title:
+        raise ValueError(f"{path.name} has an incorrect title")
 
 def checks(doc):
     records=(HERE/"practice-checks.txt").read_text("utf8").strip().splitlines()
-    ids=set()
+    ids=[]
     for raw in records:
         parts=raw.split("|",2)
         if len(parts)==2:
             page(doc,*parts)
             continue
         case,where,steps=parts
-        ids.update(re.findall(r"\d+",case))
+        numbers = re.findall(r"\d+",case)
+        if not numbers or set(ids).intersection(numbers) - {'05','28'} or len(set(numbers))!=len(numbers) or not where or not steps:
+            raise ValueError(f"Invalid or duplicate practice check {case}")
+        ids.extend(numbers)
         p=doc.add_paragraph()
         p.paragraph_format.keep_with_next=True
         r=p.add_run("□  "+case+"   "+where)
@@ -131,9 +154,15 @@ def checks(doc):
         p=doc.add_paragraph(steps)
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
-    assert ids=={f"{n:02}" for n in range(1,136)}
+    # Cases 05 and 28 each span two distinct steps in the workbook.
+    if ids.count('05')!=2 or ids.count('28')!=2 or set(ids)!={f"{n:02}" for n in range(1,136)}:
+        raise ValueError("Practice check numbering is incomplete")
 
 
 if __name__=="__main__":
-    guide(False)
-    guide(True)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check",action="store_true",help="Verify both committed guides without writing files")
+    args=parser.parse_args()
+    for testing in (False,True):
+        guide(testing,args.check)
+    print("Both guides verified" if args.check else "Both guides rebuilt")

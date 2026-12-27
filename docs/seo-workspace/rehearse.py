@@ -37,6 +37,8 @@ def verify_downloads():
 
 
 def main():
+    if os.environ.get("CI") and "--archive" in sys.argv:
+        raise SystemExit("Private reference captures are local only.")
     with TemporaryDirectory() as d, socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         port=sock.getsockname()[1]

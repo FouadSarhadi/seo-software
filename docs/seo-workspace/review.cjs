@@ -38,7 +38,8 @@ module.exports=async function review(browser,p,root){
   const folder='.pytest_cache/sr-review';
   fs.mkdirSync(folder,{recursive:true});
   const archive=process.argv.indexOf('--archive');
-  const screens=JSON.parse(fs.readFileSync('docs/seo-workspace/inventory.js','utf8').split(/=(.*)/s)[1].trim().replace(/;$/,'')).screens;
+  const pictures=!process.argv.includes('--no-screenshots');
+  const screens=archive<0?[]:JSON.parse(fs.readFileSync('docs/seo-workspace/inventory.js','utf8').split(/=(.*)/s)[1].trim().replace(/;$/,'')).screens;
   await p.goto(root+'search-discovery?project=Writing');
   const topicForm=p.locator('form[action="/seo/discovery/import"]');
   await topicForm.evaluate(el=>el.closest('details').open=true);
@@ -215,7 +216,7 @@ module.exports=async function review(browser,p,root){
       assert.equal(await p.locator('[aria-label="Match type"] [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
     }
-    const page=await ref.newPage();
+    const page=archive>0?await ref.newPage():null;
     if(archive>0){
       const capture=path.resolve(process.argv[archive+1],screens[id-1].capture);
       assert.equal(require('crypto').createHash('sha256').update(fs.readFileSync(capture)).digest('hex'),screens[id-1].sha256);
@@ -224,11 +225,11 @@ module.exports=async function review(browser,p,root){
     for(const width of [1440,390]){
       for(const [name,tab] of archive>0?[['studio',p],['reference',page]]:[['studio',p]]){
         await tab.setViewportSize({width,height:900});
-        await tab.screenshot({path:folder+'/'+id+'-'+width+'-'+name+'.png'});
+        if(pictures)await tab.screenshot({path:folder+'/'+id+'-'+width+'-'+name+'.png'});
       }
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,slug);
     }
-    await page.close();
+    if(page)await page.close();
   }
   await ref.close();
   await p.setViewportSize({width:1280,height:840});
@@ -307,7 +308,7 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:900});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    await p.screenshot({path:folder+'/w2-dashboard-'+width+'.png'});
+    if(pictures)await p.screenshot({path:folder+'/w2-dashboard-'+width+'.png'});
   }
   await p.locator('.recovery .dash-row a').click();
   await p.locator('tbody').getByText('خرید خودرو',{exact:true}).waitFor();
@@ -343,7 +344,7 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:900});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Tracking overflow '+width);
-    await p.screenshot({path:folder+'/w3-'+width+'.png'});
+    if(pictures)await p.screenshot({path:folder+'/w3-'+width+'.png'});
   }
   await p.goto(root+'keyword-magic-tool-2-0?project=Other&tab=bulk');
   await p.locator('[name=terms]').fill('خرید خودرو\nred car\nmissing');

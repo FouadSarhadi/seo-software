@@ -58,11 +58,11 @@ def panel(rows, targets, bands):
 
 def trend(days, current, targets, mode, bands):
     from seo_analysis.research.competitive import analyze
-    for date, values in sorted(days.items()):
+    for observed, values in sorted(days.items()):
         common = current.keys() & values.keys()
         subset = {q: values[q] for q in common}
-        past = analyze({date: subset}, date, targets, mode)["samples"]
-        yield date, len(common), panel(past, targets, bands), panel(
+        past = analyze({observed: subset}, observed, targets, mode)["samples"]
+        yield observed, len(common), panel(past, targets, bands), panel(
             (current[q] for q in common), targets, bands)
 
 

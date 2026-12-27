@@ -4,6 +4,26 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## Developer verification
+
+From the SR repository root, use the project Python. Replace the example test files with the ones covering the change. A single pytest node ID also works.
+
+```powershell
+.\.venv\Scripts\python.exe docs/seo-workspace/check.py tests/test_competitive.py tests/test_w4.py
+```
+
+The command checks tracked changes for whitespace errors, validates both committed guides and runs the selected tests. It exits unsuccessfully if any check fails. Read the short summary and inspect only the relevant file under `.pytest_cache/studio-checks/` on failure. Each check overwrites its own local log. Keep one run active at a time.
+
+- **UI changes** Exercise the affected journey. Add `--browser` for shared navigation, layout, browser behavior or export changes that need the full synthetic Edge rehearsal. It runs all 30 routes at four widths and the scripted journeys without screenshots. Use the browser extra, Node and Edge.
+- **Reference work** Inspect the relevant saved HTML locally. Use `--archive "C:/Users/ASUS/Desktop/personal/semrush"` to reconcile the atlas when needed. Add `--paired` for a full screenshot comparison only when useful. Never upload the private archive, screenshots or local logs to CI.
+- **Guides** Run `python docs/seo-workspace/build_guides.py` with python-docx 1.2.0 when the source changes. The compact check uses the bundled document Python or uv to compare freshly generated Word content, structure, titles, tables and practice steps with the committed files in memory. Inspect rendered pages for template changes, likely overflow or final delivery. Structural validation cannot confirm pagination.
+- **Integration checkpoints** For substantial cross-cutting changes or before local delivery without a push, run `.\.venv\Scripts\python.exe docs/seo-workspace/check.py --checkpoint` instead of selecting tests. This runs full pytest and the synthetic Edge rehearsal. Use the existing quality and build commands in `.github/workflows/test.yml` locally when those areas change.
+- **Approved pushes** Foundation checks cover four OS and Python combinations, wheel installation, quality checks and the synthetic Studio job. Check the run for the exact pushed commit. Read job conclusions first and fetch only failing steps when needed. The executable workflow remains manual or version-tagged.
+
+### Verification workflow, 27 December 2026
+
+The compact check passed eight competitive tests. Ruff 0.17.6 passed on src, tests and the changed Python scripts. The synthetic rehearsal passed 120 browser checks and scripted journeys with no external requests. Both current guides passed and deliberately altered temporary copies failed. A missing test returned a nonzero exit and the archive option was rejected in CI mode. The workflow parsed locally. Hosted execution is pending an approved push.
+
 ## Compare Domains channels, 27 December 2026
 
 Automated checks passed on 339 tests including eight focused competitive tests. Hazm and standalone Chromium were unavailable. Edge passed 120 route and viewport combinations plus the desktop and mobile channel journey with no external requests. All 43 archive hashes matched. Word rendered 4 and 32 pages. Practice page 31 was visually checked and its repeated URL example was clarified after checking the fixture.
