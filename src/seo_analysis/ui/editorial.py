@@ -11,9 +11,11 @@ from urllib.parse import urlsplit
 import json
 
 from fastapi import HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
 from seo_analysis.core import tools
+from seo_analysis.research import page_campaign as campaign
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import index
@@ -40,13 +42,13 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         result = {}
         for r in history.list_runs(project,archived=False):
             tool = r["tool"]
-            if tool not in (tools.AUDIT.id,tools.CRAWL.id,tools.WORDPRESS.id,tools.IMPORT.id,BUNDLE_TOOL,"studio.discovery"):
+            if tool not in (tools.AUDIT.id,tools.CRAWL.id,tools.WORDPRESS.id,tools.IMPORT.id,BUNDLE_TOOL,"studio.discovery",campaign.TOOL):
                 continue
             data = detail(r["id"])
             m = data["manifest"]
             if tool==tools.IMPORT.id and m["parameters"].get("kind")!="questions":
                 continue
-            names = {tools.AUDIT.id:"snapshot.jsonl",tools.CRAWL.id:"snapshot.jsonl",
+            names = {campaign.TOOL:campaign.FILE,tools.AUDIT.id:"snapshot.jsonl",tools.CRAWL.id:"snapshot.jsonl",
                      tools.WORDPRESS.id:"wordpress.json",tools.IMPORT.id:"dataset.json","studio.discovery":"discovery.json"}
             if tool in names and names[tool] not in m["artifacts"]:
                 continue
@@ -128,17 +130,22 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                            crawl_date=items[crawl]["started"] if crawl else "",refs=refs,brief=brief,
                            captures={q:captures[q].id for q in terms if q in captures})
 
-    def observed(items,rid,target,terms):
-        p = pages(items,rid).get(url_key(target))
+    def observed(items,rid,target,terms,cache=None):
+        if cache is None:
+            cache = {}
+        if "pages" not in cache:
+            cache["pages"] = pages(items,rid)
+        p = cache["pages"].get(url_key(target))
         if not p:
             return None
         r = items[rid]
         rules = []
         m = r["data"]["manifest"]
         if "findings.json" in m["artifacts"]:
-            artifact(r["data"],"findings.json")
-            audit = load_audit(r["data"]["directory"],m)
-            row = audit.evidence.get(p.get("evidence_id"))
+            if "audit" not in cache:
+                artifact(r["data"],"findings.json")
+                cache["audit"] = load_audit(r["data"]["directory"],m)
+            row = cache["audit"].evidence.get(p.get("evidence_id"))
             if row:
                 rules = row.rules
         result = checks(p.get("title",""),p.get("text",""),terms)
@@ -156,6 +163,19 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         if not project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404)
         doc = f.get("doc","")
+        if op=="campaign":
+            from seo_analysis.ui.seo_reports import publish
+            crawl = f.get("crawl","")
+            try:
+                setup = campaign.assignments(f.get("name",""),f.get("domain",""),f.get("assignments",""),
+                                             pages(sources(project),crawl))
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from None
+            setup.update(crawl=crawl)
+            identity = sha256(json.dumps([campaign.TOOL,project,setup],sort_keys=True).encode()).hexdigest()
+            rid = await run_in_threadpool(publish,history,project,identity,campaign.TOOL,campaign.FILE,
+                setup,{"name":setup["name"]},{"phrases":len(setup["rows"])})
+            return RedirectResponse(link(CHECKER,project=project,campaign=rid,crawl=crawl),303)
         if op=="restore":
             old = revision(history,project,doc,f.get("version",""))
             save(history,project,old["title"],old["body"],old["target"],old["evidence"],doc,f.get("base"))
@@ -450,6 +470,40 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                      for r in [row for row in ev["refs"] if row["term"]==q] or [{}]))
             return show(state=state,scopes=scopes,terms=terms,wp=wp,target=target,ev=ev,
                         suggestions=reference_terms(ev["refs"],ev["terms"]) if ev else [])
+        if report==CHECKER and not doc:
+            campaigns = [r for r in items.values() if r["tool"]==campaign.TOOL]
+            chosen = args.get("campaign","")
+            if not chosen:
+                targets = history.targets(project)
+                return show(campaigns=campaigns,default_domain=urlsplit(targets[0]["url"]).hostname if targets else "")
+            setup = json.loads(source(items,chosen,campaign.TOOL).read_text("utf8"))
+            crawl = args.get("crawl",setup["crawl"] if setup["crawl"] in items else "")
+            if crawl=="none":
+                crawl = ""
+            if crawl:
+                source(items,crawl,tools.CRAWL.id,tools.AUDIT.id)
+            cache = {}
+            queue = campaign.prioritize(setup["rows"],lambda url,terms:
+                observed(items,crawl,url,terms,cache) if crawl else None)
+            priority = args.get("priority","All")
+            order = args.get("order","priority")
+            if priority not in ("All",*campaign.PRIORITIES) or order not in ("priority","ideas","url"):
+                raise HTTPException(400,"Unknown campaign filter.")
+            if order=="ideas":
+                queue.sort(key=lambda r:-len(r["ideas"]))
+            if order=="url":
+                queue.sort(key=lambda r:r["url"])
+            visible = [r for r in queue if priority in ("All",r["priority"])]
+            if args.get("download"):
+                return table_export("page-checks",["Campaign","Setup crawl","Review crawl","Page","Evidence",
+                                    "Priority","Idea count","Phrase","Assignment","Suggestions"],
+                    ([chosen,setup["crawl"],crawl,r["url"],r["evidence"],r["priority"],
+                      len(r["ideas"]) if r["priority"] not in ("Unassessed","Needs URL") else None,
+                      item["phrase"],item["reason"]," / ".join(item.get("candidates",[]))]
+                     for r in visible for item in r["rows"]))
+            return show(campaigns=campaigns,setup=setup,chosen=chosen,crawl=crawl,queue=visible,
+                        priorities=campaign.PRIORITIES,order=order,priority=priority,
+                        campaign_counts=Counter(r["priority"] for r in queue))
         if not doc:
             return show()
         current = revision(history,project,doc,args.get("version",""))

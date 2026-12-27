@@ -118,6 +118,7 @@
 <p>Confirm assignment of {{ ev.terms|length }} phrases to {{ target }}.</p><button>Create local draft</button></form><a href="{{ seo_url(report,target=target,terms=terms,crawl=crawl,preview=1,download=1,**state) }}">Export brief evidence</a>{{ evidence(ev) }}{% endif %}
 {% else %}
 <form class="controls">{{ field('project',project) }}<label>Saved assignment<select name="doc">{% for d in docs %}<option value="{{ d.document }}" {% if doc==d.document %}selected{% endif %}>{{ d.title }} · {{ d.target }} · v{{ d.version }}</option>{% endfor %}</select></label>{% if docs %}<button>Open</button>{% endif %}<a href="{{ seo_url('seo-content-template',project=project) }}">New draft</a></form>
+{% if report=='on-page-seo-checker' %}{% if not doc %}{% include "page_campaign.html" %}{% else %}<a href="{{ seo_url(report,project=project) }}">Page campaigns</a>{% endif %}{% endif %}
 {% if not doc and report=='seo-writing-assistant' %}<section><h2>Start writing</h2><p>Choose a saved assignment above or start a brief. Add a target URL and one phrase per line, then preview the brief and create your local draft.</p><a class="button" href="{{ seo_url('seo-content-template',project=project) }}">Start a brief</a></section>{% endif %}
 {% if doc %}<h2>{{ current.target }}</h2>
 {% if report=='seo-writing-assistant' %}

@@ -109,6 +109,28 @@ module.exports=async function review(browser,p,root){
   await p.getByRole('button',{name:'Restore as new version'}).click();
   assert.equal(await p.locator('[data-plan-page]').count(),2);
   console.log('W6 topic, saved plan, draft, Persian RTL, autosave, merge and restore OK');
+  await p.goto(root+'on-page-seo-checker?project=Writing');
+  const setupForm=p.locator('form:has(input[name=op][value=campaign])');
+  await setupForm.locator('[name=name]').fill('Vehicle pages');
+  await setupForm.locator('[name=domain]').fill('example.test');
+  await setupForm.locator('textarea[name=assignments]').fill('red car | https://example.test/red\nblue bike');
+  await setupForm.getByRole('button',{name:'Get ideas'}).click();
+  await p.waitForURL(/campaign=/);
+  const pageRows=p.locator('table[aria-label="Page priorities"] tbody tr');
+  assert.equal(await pageRows.count(),2);
+  assert.match(await pageRows.last().innerText(),/Needs URL/);
+  await p.locator('select[name=priority]').selectOption('Unassessed');
+  await p.getByRole('button',{name:'Recheck pages'}).click();
+  assert.equal(await pageRows.count(),1);
+  const beforeCampaign=p.viewportSize();
+  for(const width of [390,1440]){
+    await p.setViewportSize({width,height:900});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Campaign overflow '+width);
+  }
+  await p.setViewportSize(beforeCampaign);
+  await pageRows.getByText('Prepare brief').click();
+  await p.getByText(/^Confirm assignment of/).first().waitFor();
+  console.log('Page campaigns, review, responsive layout and brief handoff OK');
   const editorial={9:templateURL,10:editorURL,11:root+'seo-writing-assistant?project=Writing',
     12:root+'topic-research?project=Writing&seed=car',13:root+'topic-research?project=Links',
     14:editorURL.replace('seo-writing-assistant','on-page-seo-checker'),

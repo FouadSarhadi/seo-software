@@ -28,7 +28,7 @@ TOOL_HELP = {
     "seoquake": "Find the external browser extension guide and local alternatives. Studio does not install an extension.",
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",
     "search-discovery": "Find related searches. Import saved pages or a CSV, enter a starting query and choose which branches to explore.",
-    "on-page-seo-checker": "Choose a saved crawl. Review High first, then check phrase gaps. Editing a draft leaves published results unchanged.",
+    "on-page-seo-checker": "Start a page campaign. Paste phrases, choose a saved crawl and review suggested pages. Check High first.",
     "organic-traffic-insights": "Open a page, select a query and save it to a list. Analytics sessions belong to pages. Some search terms stay hidden.",
     "link-building": "Keep track of possible link opportunities. Review a prospect, save a note and update its status after you contact it.",
 }

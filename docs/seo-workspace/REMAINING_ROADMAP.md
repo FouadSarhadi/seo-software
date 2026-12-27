@@ -174,7 +174,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Topic Research results](W6.md#topic-research-results) on screen 12 now have filtered views, a branch map, evidence exports and observed organic titles from matching imported captures. Controls rise from 2 to 3 and data from 1 to 2 for the linked title evidence. Overall estimated parity is **60.30/100**. Engagement, demand and wider topic coverage remain unverified.
 
-1. Continue with On Page SEO Checker (14), prioritizing bulk setup, landing page suggestions and reviewable campaign priorities. Then handle campaign history and setup on 28, 29 and 37. Preserve manual review boundaries and avoid inferring unavailable source metrics.
+[Page campaigns](W6.md#page-campaigns) add bulk assignment, crawl suggestions, grouped review and filtered export on screen 14. Layout rises from 1 to 2 and controls from 2 to 3. Estimated parity is **60.75/100**. A text match alone cannot establish which URL ranks best.
+
+1. Continue with campaign history and setup on 28, 29 and 37. Preserve manual review boundaries and avoid inferring unavailable source metrics.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

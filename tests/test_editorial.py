@@ -83,6 +83,17 @@ def test_editorial(site,tmp_path):
         assert c.get(str(created.url).replace("project=QA","project=Other")).status_code==404
         assert post("create",**(args|{"project":"Other"})).status_code==404
         checker="/seo/on-page-seo-checker?project=QA&doc="+doc
+        bulk=dict(project="QA",name="Cars",domain=urlsplit(site.base).hostname,crawl=first,
+                  assignments="red car reference\nred car\nblue bike | "+site.base+"/red")
+        receipt=post("campaign",**bulk)
+        campaign=dom(receipt)
+        assert "Tied matches" in campaign.text and "Body" in campaign.text and "Assigned" in campaign.text
+        assert len(campaign.select("table[aria-label='Page priorities'] tbody tr"))==3
+        assert post("campaign",**bulk).url==receipt.url
+        assert post("campaign",**(bulk|dict(assignments="car | https://outside.test/"))).status_code==400
+        assert post("campaign",**(bulk|dict(project="Other"))).status_code==404
+        assert c.get(str(receipt.url).replace("QA","Other")).status_code==404
+        assert "Confirm assignment" in dom(c.get(campaign.find("a",string="Prepare brief")["href"])).text
         page=dom(c.get(checker+"&crawl="+first))
         idea=page.select_one("input[name=idea]")["value"]
         dom(post("task",doc=doc,project="QA",crawl=first,idea=idea))
@@ -92,6 +103,15 @@ def test_editorial(site,tmp_path):
         assert "Gained phrases · red car guide" in dom(c.get(checker+"&crawl="+second+"&baseline="+first)).text
         assert "No longer flagged" in dom(c.get(checker+"&crawl="+second+"&baseline="+first)).text
         limited=crawl(["ref"])
+        revisited=dom(c.get("/seo/on-page-seo-checker",params=dict(project="QA",campaign=receipt.url.params["campaign"],
+                      crawl=limited,priority="Unassessed")))
+        assert len(revisited.select("table[aria-label='Page priorities'] tbody tr"))==1
+        export=c.get(revisited.find("a",string="Export assignments CSV")["href"]).text
+        assert "blue bike" in export and "red car reference" not in export
+        cleared=dom(c.get("/seo/on-page-seo-checker",params=dict(project="QA",campaign=receipt.url.params["campaign"],
+                                                                  crawl="",priority="Unassessed")))
+        export=c.get(cleared.find("a",string="Export assignments CSV")["href"]).text
+        assert "blue bike" in export and "red car reference" in export and "Tied matches" not in export
         assert "Unassessed" in dom(c.get(checker+"&crawl="+limited+"&baseline="+first)).text
         response=c.post("/seo/discovery/import",data=dict(project="QA",token=token,engine="Google",language="en",
                         device="mobile",market="IR",observed="2026-01-02"),
@@ -232,3 +252,23 @@ def test_writing_evidence():
     assert "guide" not in dict(reference_terms(refs,["guide"]))
     assert len(checks("", "واژه "*31+"؟ "+"کوتاه",[])["passages"])==1
     assert '<strong>متن</strong>' in formatted("**متن**")
+
+
+def test_page_campaign_matches():
+    import pytest
+    from seo_analysis.research.page_campaign import assignments, prioritize
+
+    a,b = "https://example.test/a","https://example.test/b"
+    pages = {a:dict(title="Red car"), b:dict(text="red car")}
+    def setup(lines):
+        return assignments("Test","example.test",lines,pages)["rows"]
+    assert setup("red car\nRED CAR")==[dict(phrase="red car",url=a,reason="Title")]
+    pages[b]["title"]="red car"
+    assert setup("red car")[0]["url"]==b
+    with pytest.raises(ValueError,match="Conflicting"):
+        setup(f"red car | {a}\nRed Car | {b}")
+    with pytest.raises(ValueError,match="200"):
+        setup("\n".join(f"item {i}" for i in range(201)))
+    groups = prioritize(setup(f"car | {a}\nbike | {b}\nboat"),lambda url,terms:
+        dict(page={},ideas=[("Phrase","missing"),("High","title")]) if url==b else None)
+    assert [r["priority"] for r in groups]==["High","Unassessed","Needs URL"]

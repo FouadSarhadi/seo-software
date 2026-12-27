@@ -117,7 +117,7 @@ def checks(doc):
     records=(HERE/"practice-checks.txt").read_text("utf8").strip().splitlines()
     ids=set()
     for raw in records:
-        parts=raw.split("|")
+        parts=raw.split("|",2)
         if len(parts)==2:
             page(doc,*parts)
             continue
@@ -131,7 +131,7 @@ def checks(doc):
         p=doc.add_paragraph(steps)
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
-    assert ids=={f"{n:02}" for n in range(1,116)}
+    assert ids=={f"{n:02}" for n in range(1,121)}
 
 
 if __name__=="__main__":

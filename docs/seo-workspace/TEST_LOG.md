@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–28 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–29 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## On Page SEO Checker, 27 December 2026
+
+Automated checks passed on 338 tests. Hazm and standalone Chromium were unavailable. All six editorial tests passed again after adding the cleared-crawl CSV check. Edge covered the campaign journey and 120 route and viewport combinations with no external requests. All 43 archive hashes matched. Word rendered 4 and 29 pages. The new practice page was visually checked.
+
+- [ ] Workbook page 28, cases 116 to 118. Use the example domain without a crawl. Check both unknown states, the filtered CSV and the brief preview. Verify rejection of a different domain.
+- [ ] Cases 119 and 120. Compare a unique suggestion and a tie with an authorized crawl. Repeat with reduced coverage. Record any incorrect assignment or missing evidence. Account and site checks remain pending.
 
 ## Topic Research results, 27 December 2026
 
