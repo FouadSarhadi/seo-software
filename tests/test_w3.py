@@ -161,3 +161,35 @@ def test_feature_history(tmp_path):
         assert all(r["Dataset"]==rid for r in rows)
         for key in ("wrong-market","incomplete"):
             assert "Choose a complete observation" in view(key).text
+
+
+def test_keyword_ideas_match_discovery(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("Research")
+    bundle=ObservationBundle.model_validate_json((DOC/"w3-search.json").read_bytes())
+    rid=save_bundle(history,"Research",bundle)
+    path="/seo/keyword-overview"
+    params=dict(project="Research",dataset=rid,capture="en2",ideas=1)
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as client:
+        before=BeautifulSoup(client.get(path,params=params).content,"html.parser")
+        assert "No matching evidence" in before.select_one("#ideas").text
+        fields=dict(project="Research",token=before.select_one("input[name=token]")["value"],
+                    market="IR",language="fa",device="mobile",engine="Google",observed="2026-01-02")
+        def upload(**extra):
+            result=client.post("/seo/discovery/import",data=fields|extra,
+                               files={"file":("ideas.csv",(DOC/"example-ideas.csv").read_bytes())})
+            assert result.status_code==200
+            return result.url.params["source"]
+        source=upload()
+        wrong=upload(device="desktop")
+        assert client.get(path,params=dict(params,ideas_source=wrong)).status_code==404
+        assert client.get(path,params=dict(params,capture="en1",ideas_source=source)).status_code==404
+        section=BeautifulSoup(client.get(path,params=params).content,"html.parser").select_one("#ideas")
+        assert len(section.select("tbody tr"))==2 and "price today" not in section.text
+        deeper=section.find("a",string="Explore deeper in Search Discovery")["href"]
+        assert source in deeper and client.get(deeper).status_code==200
+        csv_file=client.get(section.select_one("a[href*='ideas_csv']")["href"])
+        records=list(csv.DictReader(StringIO(csv_file.content.decode("utf-8-sig"))))
+        assert [r["Surface"] for r in records]==["related","autocomplete","paa"]
+        assert records[1]["Recorded wording"]=="Red Car Price"

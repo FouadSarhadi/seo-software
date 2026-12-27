@@ -162,6 +162,12 @@ Inspect search features|Import example-features.json into a fresh project throug
 138|Show all captures|Return with Back and show both dates. January 1 reads Not recorded. This leaves open whether the search engine displayed a feature.
 139|Export all captures CSV|Expect two data rows even when the screen shows recorded features only. Check that the missing slot stays blank. Confirm the January 2 link ends in /guide.
 140|Keyword Overview → Observation|Choose the incomplete capture. Open SERP feature history. Expect a request for a complete observation. Repeat with the fallback market.
+Explore keyword ideas|Import w3-search.json into a fresh project through Keyword Overview. In Search Discovery import example-ideas.csv for Google, IR, fa, mobile and January 2, 2026.
+141|Keyword Overview|Enter red car and open the January 2 capture. Select Keyword ideas. Expect two ideas. The return to red car adds nothing.
+142|Keyword ideas|Check red car price. It comes from both related and autocomplete. The two spellings are grouped together.
+143|Export idea evidence CSV|Expect three evidence rows for two ideas. Check the original spelling, feature and source row. The deeper phrase red car price today should be absent.
+144|Explore deeper in Search Discovery|Check the starting search and selected source. Expand red car price to reach red car price today. The loop back to red car should not add another suggestion.
+145|Keyword Overview|Open the January 1 capture of red car. Select Keyword ideas. The January 2 file should not appear for the earlier date.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

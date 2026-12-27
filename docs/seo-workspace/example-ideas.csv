@@ -1,0 +1,7 @@
+parent,child,surface,state
+red car,red car price,related,observed
+red car,Red Car Price,autocomplete,observed
+red car,red car,related,observed
+red car,which red car,paa,observed
+red car price,red car,related,observed
+red car price,red car price today,related,observed

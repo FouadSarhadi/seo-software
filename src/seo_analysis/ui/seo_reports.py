@@ -25,7 +25,7 @@ from seo_analysis.ui.panels import PANELS, register_panels
 from seo_analysis.ui.links import REPORTS as LINK_REPORTS
 from seo_analysis.ui.competitive import REPORTS, competitive
 from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
-from seo_analysis.research.search_comparison import compare_samples, feature_history
+from seo_analysis.research.search_comparison import compare_samples, feature_history, matches_discovery, keyword_ideas
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.keyword_routes import (
     DISCOVERY, keyword_catalogs, catalog_market, discovery_context, list_context, register_keyword_actions, table_export, tracker_context,
@@ -393,6 +393,42 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             if request.query_params.get(key):
                 state[key] = request.query_params[key]
         if audits_view and report == "keyword-overview":
+            if request.query_params.get("ideas") or request.query_params.get("ideas_csv"):
+                from seo_analysis.ui.discovery import FILE as discovery_file, TOOL as discovery_tool
+                chosen_source = request.query_params.get("ideas_source")
+                idea_options = {}
+                selected_ideas = []
+                for run in runs:
+                    if run["tool"]!=discovery_tool or run["status"]!="succeeded":
+                        continue
+                    info = detail(run["id"])
+                    if not matches_discovery(observation,info["manifest"]["parameters"]):
+                        continue
+                    data = json.loads(artifact_path(info,discovery_file).read_text("utf8"))
+                    if data.get("dataset") and (data["dataset"]!=dataset or
+                            not any(note["capture"]==capture for note in data["review"])):
+                        continue
+                    states,ideas = keyword_ideas(observation.query,data["rows"])
+                    if not states:
+                        continue
+                    rid = run["id"]
+                    idea_options[rid] = dict(states=states,paired=bool(data.get("dataset")))
+                    if not chosen_source:
+                        chosen_source = rid
+                    if rid==chosen_source:
+                        selected_ideas = ideas
+                if chosen_source and chosen_source not in idea_options:
+                    raise HTTPException(404,"Unknown discovery source for this observation.")
+                if request.query_params.get("ideas_csv"):
+                    if not chosen_source:
+                        raise HTTPException(404,"No comparable discovery source.")
+                    return table_export("keyword-ideas",["Dataset","Capture","Query","Engine","Market","Language",
+                        "Device","Observed date","Discovery run","Idea","Recorded wording","Surface","Source row"],
+                        ([dataset,capture,observation.query,observation.engine,observation.effective_market,
+                          observation.language,observation.device,observation.observed_at.date().isoformat(),
+                          chosen_source,idea["term"],record["child"],record["surface"],record["row"]]
+                         for idea in selected_ideas for record in idea["sources"]))
+                context.update(idea_sources=idea_options,idea_source=chosen_source,related_ideas=selected_ideas)
             if request.query_params.get("feature_history") or request.query_params.get("feature_csv"):
                 snapshots = feature_history(observation, bundle,
                     ((r["id"], bundle if r["id"] == dataset else load_bundle(project,r["id"])) for r in datasets))

@@ -62,7 +62,8 @@
 {% if report == 'keyword-overview' %}<article>Reported volume{% for item in demand %}<strong>{{ item.volume }}</strong><a href="{{ seo_url(report,project=project,tab='bulk',catalog=item.id,terms=observation.query) }}">{{ item.label }} · {{ item.locale }} · {{ item.date }} · Row {{ item.row }}</a>{% else %}<strong>Unavailable</strong><small>Needs the exact spelling and a dated market and language match.</small>{% endfor %}</article>{% endif %}
 </div>
 {% if studio_script and report=='keyword-overview' %}
-<p>{{ bundle.collector }} · <a href="{{ href(compare_samples=1) }}#comparison">Compare saved sources</a> / <a href="{{ href(feature_history=1) }}#features">SERP feature history</a></p>
+<p>{{ bundle.collector }} · <a href="{{ href(compare_samples=1) }}#comparison">Compare saved sources</a> / <a href="{{ href(feature_history=1) }}#features">SERP feature history</a> / <a href="{{ href(ideas=1) }}#ideas">Keyword ideas</a></p>
+{% if idea_sources is defined %}{% include 'keyword_ideas.html' %}{% endif %}
 {% if feature_points is defined %}
 <section id="features"><h2>SERP feature history</h2>
 <p>Complete captures of this query from {{ bundle.collector }} {{ bundle.collector_version }} with the same engine, verified market, language, device and depth. A missing record cannot establish that a feature was absent.</p>

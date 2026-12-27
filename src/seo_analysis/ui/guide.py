@@ -12,7 +12,7 @@ TOOL_HELP = {
     "compare-domains": "Add rivals, then compare organic results, recorded ads or a backlink sample. Monthly totals count each search once per day.",
     "keyword-gap": "Choose Weaker to find rivals ahead of you. Select searches and save them to a list for the same market.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
-    "keyword-overview": "Open SERP feature history to compare saved searches. Select a slot to see its source. Use Bulk lookup for several terms.",
+    "keyword-overview": "Open Keyword ideas to explore related searches. Use SERP feature history for saved results and Bulk lookup for several terms.",
     "keyword-magic-tool": "Choose a match type or Questions only. Sort topic groups by phrase count or reported volume.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
     "keyword-strategy-builder": "Save a plan. In Page map, give each page a URL and choose its parent. Restore an earlier version to undo a merge.",

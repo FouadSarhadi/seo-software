@@ -1,0 +1,14 @@
+<section id="ideas">
+<h2>Keyword ideas</h2>
+<p>Direct suggestions for this exact search, date, engine, market, language and device. A paired source belongs to this capture. A matching file may come from another session.</p>
+{% if idea_sources %}
+<nav class="match-strip" aria-label="Suggestion sources">{% for rid,item in idea_sources.items() %}<a href="{{ href(ideas=1,ideas_source=rid) }}#ideas" {% if rid==idea_source %}aria-current="page"{% endif %}>{{ 'Paired source' if item.paired else 'Matching file' }} / {{ rid[:8] }}</a>{% endfor %}</nav>
+<p>{% for name,status in idea_sources[idea_source].states.items() %}{{ name }} / {{ status }} &nbsp; {% endfor %}</p>
+<p>{{ related_ideas|length }} distinct suggestions. Repeated wording and returns to the starting query do not add ideas.</p>
+<a href="{{ seo_url('search-discovery',project=project,source=idea_source,seed=observation.query,surface='all') }}">Explore deeper in Search Discovery</a>
+{% if related_ideas %} / <a href="{{ href(ideas_csv=1,ideas_source=idea_source) }}">Export idea evidence CSV</a>
+<div class="table"><table aria-label="Keyword ideas"><thead><tr><th>Suggested search</th><th>Source rows</th></tr></thead><tbody>
+{% for idea in related_ideas[:50] %}<tr><td><a href="{{ seo_url(report,project=project,term=idea.term,market=observation.effective_market,language=observation.language) }}"><bdi>{{ idea.term }}</bdi></a></td><td>{% for r in idea.sources[:10] %}{{ r.surface }} #{{ r.row }} {% endfor %}{% if idea.sources|length>10 %}and {{ idea.sources|length-10 }} more{% endif %}</td></tr>{% endfor %}
+</tbody></table></div><p>First 50 suggestions and up to 10 sources per idea. Export for every evidence row. Select a phrase to check saved observations.</p>{% endif %}
+{% else %}<p>No matching evidence. Choose a complete search with verified location or import a matching file in <a href="{{ seo_url('search-discovery',project=project,seed=observation.query) }}">Search Discovery</a>.</p>{% endif %}
+</section>

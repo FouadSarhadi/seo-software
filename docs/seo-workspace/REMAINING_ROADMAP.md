@@ -188,7 +188,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Keyword Overview feature history](W3.md#serp-feature-history) raises task coverage on screen 22 from 2 to 3. Estimated parity is **61.57/100**. Manual review on real searches remains open.
 
-1. Continue with related ideas on Keyword Overview using matching saved discovery evidence. Then extend bulk history on screen 23 with dated comparable provider rows.
+[Keyword ideas](W3.md#keyword-ideas) now connects screen 22 to scoped discovery suggestions. This expands the existing task rating. Parity stays **61.57/100** pending further coverage.
+
+1. Extend bulk history on screen 23 with dated comparable provider rows. Keep missing and ambiguous periods distinct from measured zeros.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

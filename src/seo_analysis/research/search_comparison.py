@@ -50,3 +50,31 @@ def feature_history(current, source, datasets):
             history.append(dict(dataset=rid, capture=c.id, time=c.observed_at.astimezone(timezone.utc).isoformat(),
                                 features=features, run=bundle.source_run_id))
     return sorted(history, key=lambda row:(row["time"],row["dataset"],row["capture"]), reverse=True)
+
+
+def matches_discovery(capture, source):
+    return (capture.status=="complete" and capture.language and capture.device!="unknown"
+            and capture.requested_market==capture.effective_market==source.get("market")
+            and capture.observed_at.date().isoformat()==source.get("observed")
+            and all(getattr(capture,k).casefold()==source.get(k,"").casefold()
+                    for k in ("engine","language","device")))
+
+
+def keyword_ideas(query, rows):
+    """Deduplicate direct suggestions while retaining contributing rows and surfaces."""
+    from seo_analysis.research.discovery import key
+    root = key(query)
+    ideas = {}
+    states = {}
+    for row in rows:
+        if row["parent"]!=query:
+            continue
+        surface = row["surface"]
+        states[surface] = row["state"]
+        if row["state"]!="observed":
+            continue
+        normalized = key(row["child"])
+        if normalized and normalized!=root:
+            idea = ideas.setdefault(normalized,dict(term=row["child"],sources=[]))
+            idea["sources"].append(row)
+    return states, list(ideas.values())
