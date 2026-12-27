@@ -88,6 +88,29 @@ def history_days(days, end, period):
     return {day:days[day] for day in sorted(days) if start<=day<=end}
 
 
+def page_contests(current, previous, url):
+    """Best other URL inside and outside the selected target for each search."""
+    def evidence(row):
+        if not row:
+            return dict(capture="",rank=None,inside=None,outside=None)
+        owned = {url_key(hit.url) for hit in row["hits"][0]}
+        organic = sorted((r.rank,url_key(r.url)) for r in row["capture"].results if r.kind=="organic")
+        return dict(capture=row["capture"].id,
+                    rank=next((rank for rank,page in organic if page==url),None),
+                    inside=next((hit for hit in organic if hit[1] in owned and hit[1]!=url),None),
+                    outside=next((hit for hit in organic if hit[1] not in owned),None))
+
+    queries = {s["query"] for sample in (previous,current) for s in sample.values()
+               if any(url_key(h.url)==url for h in s["hits"][0])}
+    for query in sorted(queries):
+        old,now = evidence(previous.get(query)),evidence(current.get(query))
+        a,b = old["rank"],now["rank"]
+        label = ("Unpaired" if not old["capture"] or not now["capture"] else
+                 "Entered depth" if a is None else "Left depth" if b is None else
+                 "Improved" if b<a else "Declined" if b>a else "Stable")
+        yield dict(query=query,old=old,now=now,label=label)
+
+
 def pages_by_query(rows):
     pages = defaultdict(dict)
     for row in rows:

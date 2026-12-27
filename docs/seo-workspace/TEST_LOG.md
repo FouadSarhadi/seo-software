@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R4 competing pages and SEO briefs, 27 December 2026
+
+- [ ] Workbook 201. Compare red car with blue bike in the Top Pages example. Export competing pages and check both dated rows per query. No capture is different from an observed result outside depth.
+- [ ] Use a real page in Lost. Check that Generate SEO brief uses the earlier snapshot. Review up to 50 distinct exact phrases ordered by best rank in the full snapshot, then enter your own target URL. Check in-page links against the original results before drawing conclusions.
+
+Nineteen focused tests, 120 browser checks, both guide validations, lint and type checks passed. Reviewed the saved Top Pages controls including Generate SEO Brief. The local action opens a reviewable template. The behavior behind the reference gate remains unverified. Ranking evidence alone cannot establish that another URL caused a loss. Screen 8 stays at 56.25 and historical parity at 62.91/100 because representative traffic estimates remain unavailable.
+
 ## R4 rival changes, 27 December 2026
 
 - [ ] Workbook 200. Review both captures for red car. Compare the earlier and current rank pairs with the exported row. Verify each competitor uses the selected match mode. In Compare Domains switch to Paid and confirm the organic comparison disappears.

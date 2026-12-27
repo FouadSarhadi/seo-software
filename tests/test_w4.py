@@ -244,6 +244,31 @@ def test_lost_url_returns_to_original_cohort(tmp_path):
         prior=BeautifulSoup(report.text,"html.parser").select_one("table[data-layout=pages] a")
         detail=BeautifulSoup(client.get(prior["href"]).text,"html.parser")
         assert "URL evidence / 2026-01-01" in detail.text
+        contests=detail.select_one(".page-contests")
+        assert "Left depth" in contests.text
+        assert "https://a.test/item" in contests.text and "https://b.test/item" in contests.text
+        export=client.get(contests.find("a",string="Export competing pages")["href"])
+        old_row,new_row=csv.DictReader(StringIO(export.content.decode("utf-8-sig")))
+        assert old_row["Rank"]=="8" and new_row["Rank"]==""
+        assert new_row["Other target rank"]=="2" and new_row["Outside rank"]=="1"
+        for anchor in contests.select("td a"):
+            assert client.get(anchor["href"]).status_code==200
+        link=BeautifulSoup(report.text,"html.parser").find("a",string="Generate SEO brief")["href"]
+        brief=BeautifulSoup(client.get(link).text,"html.parser")
+        assert brief.select_one("textarea[name=terms]").text=="red car"
+        assert brief.select_one("input[name=target]")["value"]==""
+        assert client.get(link.replace("old-page","absent")).status_code==404
+        current=client.get("/seo/top-pages",params=args|dict(inspect="https://a.test/item"))
+        check=BeautifulSoup(current.text,"html.parser").select_one(".page-contests")
+        assert "No capture" in check.text and "Unpaired" in check.text and "Entered depth" in check.text
+        assert "/ad" not in check.text
+        all_pages=BeautifulSoup(client.get("/seo/top-pages",params=args).text,"html.parser")
+        item=all_pages.find("a",string="https://a.test/item").parent
+        current_link=item.find("a",string="Generate SEO brief")["href"]
+        template=BeautifulSoup(client.get(current_link).text,"html.parser")
+        assert template.select_one("[name=terms]").text.splitlines()==["blue bike","red car"]
+        assert template.select_one("input[name=target]")["value"]==""
+
         returned=client.get(detail.select_one("#back-report")["href"])
         for key,val in report.url.params.items():
             assert returned.url.params[key]==val

@@ -1,0 +1,11 @@
+<details class="page-contests"><summary>Competing pages / {{ paired_pages }} of {{ contests|length }} searches measured twice</summary>
+<p>Comparing {{ baseline }} and {{ state.day }} UTC in the top {{ scope[-1] }}. Each row shows this page and the best other organic URL inside and outside the selected target. A different leading page does not prove why rankings changed.</p>
+<a href="{{ go(inspect=inspect,evidence_day=evidence_day,page_contests=1) }}">Export competing pages</a>
+{% if contests|length>50 %}<p>Showing 50 searches. Export all for the complete comparison.</p>{% endif %}
+<div class="table"><table aria-label="Competing pages"><thead><tr><th>Query</th><th>Date UTC</th><th>This page</th><th>Other target URL</th><th>Outside target</th></tr></thead><tbody>
+{% for r in contests[:50] %}{% for date,s in [(baseline,r.old),(state.day,r.now)] %}
+<tr><td><bdi>{{ r.query }}</bdi><br>{{ r.label }}</td>
+{% if s.capture %}<td><a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.capture) }}">{{ date }}</a></td><td>{{ s.rank or 'Outside depth' }}</td>
+{% for hit in [s.inside,s.outside] %}<td>{% if hit %}#{{ hit[0] }} <bdi>{{ hit[1] }}</bdi>{% else %}None observed{% endif %}</td>{% endfor %}
+{% else %}<td>{{ date }}</td><td colspan="3">No capture</td>{% endif %}</tr>
+{% endfor %}{% endfor %}</tbody></table></div></details>

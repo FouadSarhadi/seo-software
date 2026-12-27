@@ -11,9 +11,9 @@ from seo_analysis.core.tools import AUDIT, IMPORT
 from seo_analysis.research.links import normalize, edges, site, domain
 from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
-from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, matches, target
+from seo_analysis.research.competitive import snapshot_key, FILTERS, MODES, analyze, index, matches, target
 from seo_analysis.analysis.fa_text import tokenize
-from seo_analysis.research.competitive_panels import rival_changes, paired_reach, observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
+from seo_analysis.research.competitive_panels import page_contests, rival_changes, paired_reach, observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.catalog_metrics import keyword_metrics
 from seo_analysis.ui.audit_read import load_audit
@@ -470,6 +470,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             if inspected:
                 ranks = dict(by_date["pages"]).get(inspected,{})
                 timeline.append((date,len(matched),len(ranks) if matched else None,min(ranks.values(),default=None)))
+        ctx.update(brief_scope=snapshot_key(dataset,day,scope),prior_scope=snapshot_key(dataset,baseline,scope))
         ctx.update(page_series=series,page_history=timeline,evidence_day=evidence_day)
         visible = [p for p in pages if selection in ("All",p["change"])]
         ctx.update(page_rows=visible,cohort=selection,cohorts=choices,
@@ -500,6 +501,16 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             related = [(s,r) for s in model["samples"] for hit in s["hits"] for r in hit if url_key(r.url)==url]
         if not related:
             raise HTTPException(404,"Page outside these observations.")
+        if report=="top-pages" and baseline:
+            contests = list(page_contests(current,previous,url))
+            ctx.update(contests=contests,paired_pages=sum(r["label"]!="Unpaired" for r in contests))
+            if params.get("page_contests"):
+                return table_export("page-competitors",["Corpus","Engine","Market","Language","Device","Depth",
+                    "Target","Mode","Page","Query","Change","Date UTC","Capture","Rank",
+                    "Other target rank","Other target URL","Outside rank","Outside URL"],
+                    ([dataset,*scope,targets[0],mode,url,r["query"],r["label"],date,obs["capture"],obs["rank"],
+                      *(obs["inside"] or ("","")),*(obs["outside"] or ("",""))]
+                     for r in contests for date,obs in ((baseline,r["old"]),(day,r["now"]))))
         ctx.update(inspect=url, related=related, crawl=crawl_evidence(url,runs,detail,artifact))
     view_key = [project,report,dataset,key,mode,targets[0],section]
     ctx["report_view"] = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),

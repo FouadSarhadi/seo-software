@@ -18,7 +18,7 @@ from seo_analysis.core import tools
 from seo_analysis.research import page_campaign as campaign
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.core.urls import url_key
-from seo_analysis.research.competitive import index
+from seo_analysis.research.competitive import index, snapshot_key
 from seo_analysis.research.content_plan import sampled_page_comparisons
 from seo_analysis.research.editorial import checks, clusters, compare_checks, references
 from seo_analysis.research.observation_bundle import BUNDLE_TOOL
@@ -94,7 +94,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         for scope,days in groups.items():
             for day, captures in days.items():
                 label = " / ".join(map(str, (day,*scope)))
-                key = sha256(json.dumps([rid,day,scope]).encode()).hexdigest()[:20]
+                key = snapshot_key(rid,day,scope)
                 result[key] = (label,captures,dict(provider=scope[0],observed=day,
                                                locale=scope[1]+"/"+scope[2],device=scope[3]))
         return result
@@ -526,6 +526,16 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 return show(as_tuple=tuple,state=state,scopes=scopes,groups=groups,assignments=assignments,
                             map_view=args.get("layout")=="map",captures=captures)
             terms = args.get("terms","")
+            if args.get("source_page") and not plan:
+                source_page = args["source_page"]
+                matches_page = sorted((min(r.rank for r in c.results if r.kind=="organic"
+                                           and url_key(r.url)==source_page),q)
+                                      for q,c in captures.items() if any(r.kind=="organic"
+                                      and url_key(r.url)==source_page for r in c.results))
+                if not matches_page:
+                    raise HTTPException(404,"No ranking evidence for this page in the snapshot.")
+                terms = "\n".join(q for _,q in matches_page[:50])
+                ctx.update(source_page=source_page,source_count=len(matches_page))
             if args.get("group"):
                 try:
                     group = int(args["group"])

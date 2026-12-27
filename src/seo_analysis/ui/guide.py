@@ -8,7 +8,7 @@ TOOL_HELP = {
     "domain-overview": "Choose a history period. Use Earlier sample to inspect an older date. Switch to Months for the last sample in each month.",
     "organic-rankings": "Compare dates and open Top coverage to see which sites ranked on the same searches. Add a matching catalog to weight each search by volume.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
-    "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",
+    "top-pages": "Open a URL to compare competing pages across two dates. Generate SEO brief copies observed phrases into a template for your own page.",
     "compare-domains": "Add rivals, then compare organic results, recorded ads or a backlink sample. Monthly totals count each search once per day.",
     "keyword-gap": "Choose a match mode for each rival. Compare dates and open Who moved ahead? Select earlier and current ranks to see the saved results.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",

@@ -65,6 +65,7 @@
 <p>Each row compares queries measured on that date and {{ state.day }}. No shared searches means coverage is unknown. Open a date to see all matching results for this URL on that date.</p>
 <div class="table"><table data-layout="url-history"><thead><tr><th>Date UTC</th><th>Shared searches</th><th>Ranking searches</th><th>Best position</th></tr></thead><tbody>
 {% for date,n,ranked,rank in page_history %}<tr><td>{% if ranked %}<a href="{{ go(inspect=inspect,evidence_day=date) }}">{{ date }}</a>{% else %}{{ date }}{% endif %}</td><td>{{ n }}</td><td>{% if n %}<meter min="0" max="{{ n }}" value="{{ ranked }}"></meter> {{ ranked }}{% else %}Unknown{% endif %}</td><td>{{ rank or 'Unobserved' }}</td></tr>{% endfor %}</tbody></table></div>
+{% if contests %}{% include 'page_contests.html' %}{% endif %}
 <h3>URL evidence / {{ evidence_day }} UTC</h3>{% endif %}
 {% if crawl %}<p>Project crawl {{ crawl[0].started }} · HTTP {{ crawl[1].status_text }} · {{ crawl[1].title }} · <a href="{{ seo_url('site-audit',project=project,audit=crawl[0].id,url=crawl[1].url) }}">Open crawl evidence</a></p>
 {% else %}<p>No matching project crawl evidence. Only search observations are available.</p>{% endif %}
@@ -180,7 +181,8 @@
 <p>{{ common }} of {{ samples|length }} searches also measured {{ baseline or 'on a previous date' }}. Changes use only those searches. New and Lost refer to this sample. Current counts include every measured query today.</p>
 <nav class="match-strip" aria-label="Page changes">{% for label in cohorts %}<a href="{{ go(cohort=label) }}" {% if label==cohort %}aria-current="page"{% endif %}>{{ label }} {{ page_total if label=='All' else page_counts[label] }}</a>{% endfor %}</nav>
 <div class="table"><table data-layout="pages"><tr><th>Page</th><th>Current keywords</th><th>Best position</th><th>Matched keywords</th><th>Change</th><th>Gained / lost searches</th></tr>
-{% for p in page_rows %}<tr><td>{% if p.total %}<a href="{{ go(inspect=p.url) }}">{{ p.url }}</a>{% else %}<a href="{{ go(evidence_day=baseline,inspect=p.url) }}">{{ p.url }} · previous</a>{% endif %}</td>
+{% for p in page_rows %}<tr><td>{% if p.total %}<a href="{{ go(inspect=p.url) }}">{{ p.url }}</a>{% else %}<a href="{{ go(evidence_day=baseline,inspect=p.url) }}">{{ p.url }} &middot; previous</a>{% endif %}<br>
+<a href="{{ seo_url('seo-content-template',project=project,dataset=dataset,scope=brief_scope if p.total else prior_scope,source_page=p.url) }}">Generate SEO brief</a></td>
 <td>{{ p.total }}</td><td>{{ p.best or '—' }}</td><td>{% if p.delta is not none %}{{ p.before }} → {{ p.after }}{% else %}—{% endif %}</td><td>{{ p.change }}</td>
 <td>{% for q in p.gained %}<div>+ {{ q }}</div>{% endfor %}{% for q in p.lost %}<div>− {{ q }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="6">No matching pages.</td></tr>{% endfor %}</table></div>
 {% elif report=='keyword-gap' and state.rivals %}

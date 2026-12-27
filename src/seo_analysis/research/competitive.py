@@ -1,6 +1,8 @@
 """Competitive metrics computed from a single immutable observation corpus."""
 from collections import Counter, defaultdict
 from datetime import timezone
+from hashlib import sha256
+import json
 from urllib.parse import urlsplit
 
 from seo_analysis.core.urls import url_key
@@ -9,6 +11,10 @@ from seo_analysis.storage.keyword_store import keyword_key
 
 MODES = {"domain": "Domain + subdomains", "host": "Exact host", "prefix": "URL prefix", "url": "Exact URL"}
 FILTERS = ("All", "Shared", "Unique", "Missing", "Weaker", "Stronger", "Untapped")
+
+
+def snapshot_key(dataset, day, scope):
+    return sha256(json.dumps([dataset,day,scope]).encode()).hexdigest()[:20]
 
 
 def target(value, mode):
