@@ -24,6 +24,12 @@ The command checks tracked changes for whitespace errors, validates both committ
 
 The compact check passed eight competitive tests. Ruff 0.17.6 passed on src, tests and the changed Python scripts. The synthetic rehearsal passed 120 browser checks and scripted journeys with no external requests. Both current guides passed and deliberately altered temporary copies failed. A missing test returned a nonzero exit and the archive option was rejected in CI mode. The workflow parsed locally. Hosted execution is pending an approved push.
 
+## Writing Assistant, 27 December 2026
+
+- Matched the archived entry and editor to screens 11 and 10 by hash. Tested direct creation, Persian punctuation and half-spaces, invalid bodies and saved revisions. The synthetic Edge journey imports a file with a leading blank line and an emoji, replaces only the second identical long sentence and checks the saved result after reload.
+- Manual checks 171 and 172 cover a local Persian file and sentence selection. Check keyboard navigation and selection visibility on a long article in your usual browser.
+- Estimated parity rises from 62.27 to 62.37. Rich formatting in place and web import remain open.
+
 ## SEO Content Template, 27 December 2026
 
 - Verified screen 9 against the saved reference. The focused editorial, extraction and audit suite passed 38 tests with one warning. Guide structure, diff checks, Ruff, mypy and dependency audit passed. Microsoft Word opened a synthetic mixed-language brief and read the expected reference heading.

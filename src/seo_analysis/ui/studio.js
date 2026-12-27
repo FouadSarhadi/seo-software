@@ -104,25 +104,56 @@ if (basket && byId('basket-size')) {
 }
 
 const draftForm = byId('draft-form');
-if (draftForm && !draftForm.querySelector('fieldset').disabled) {
-  const body = draftForm.elements.namedItem('body');
+const writerEntry = byId('writer-entry');
+const editableDraft = draftForm && !draftForm.querySelector('fieldset').disabled;
+if (writerEntry || editableDraft) {
+  const body = (writerEntry || draftForm).elements.namedItem('body');
   const fileInput = byId('draft-file');
   fileInput.addEventListener('change',async () => {
     const file = fileInput.files[0];
     fileInput.value = '';
     if (!file) return;
+    fileInput.disabled = true;
+    const submitButton = writerEntry?.querySelector('button');
+    if (submitButton) submitButton.disabled = true;
     try {
       if (file.size > 600000 || !file.name.toLowerCase().endsWith('.txt')) throw new Error();
       const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
       const next = body.value + (body.value ? '\n' : '') + text;
       if (next.length > body.maxLength || text.includes('\0')) throw new Error();
       body.value = next;
-      byId('file-note').textContent = 'Text appended. Wait for Saved before leaving.';
+      byId('file-note').textContent = writerEntry ? 'Text added below. Review it before continuing.' : 'Text appended. Wait for Saved before leaving.';
       body.dispatchEvent(new Event('input',{bubbles:true}));
     } catch {
       byId('file-note').textContent = 'Choose a UTF-8 .txt file that fits the 150,000 character draft limit.';
+    } finally {
+      fileInput.disabled = false;
+      if (submitButton) submitButton.disabled = false;
     }
   });
+}
+if (editableDraft) {
+  const body = draftForm.elements.namedItem('body');
+  const fileInput = byId('draft-file');
+  const review = byId('passage-review');
+  function linkPassages() {
+    let cursor = 0;
+    for (const mark of review.querySelectorAll('mark')) {
+      const text = mark.textContent;
+      const start = body.value.indexOf(text, cursor);
+      if (start < 0) break;
+      const end = cursor = start + text.length;
+      const select = document.createElement('button');
+      select.type = 'button';
+      select.textContent = 'Select sentence';
+      select.addEventListener('click', () => {
+        body.focus();
+        body.setSelectionRange(start, end);
+      });
+      mark.after(' ', select);
+    }
+  }
+  linkPassages();
   for (const button of draftForm.querySelectorAll('[data-format]')) {
     button.addEventListener('click', () => {
       const prefix = button.dataset.format;
@@ -168,13 +199,14 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
       download.searchParams.set('format','html');
       byId('formatted-download').href = download.href;
       byId('formatted-preview').innerHTML = preview;
-      byId('passage-review').replaceChildren(...checks.passages.map(text => {
+      if (!dirty) review.replaceChildren(...checks.passages.map(text => {
         const p = document.createElement('p'), mark = document.createElement('mark');
         p.dir = 'auto';
         mark.textContent = text;
         p.append(mark);
         return p;
       }));
+      if (!dirty) linkPassages();
       byId('draft-score').textContent = checks.words + ' tokens · ' + checks.covered.length + ' phrases covered';
       byId('draft-ideas').replaceChildren(...checks.ideas.map(text => {
         const li = document.createElement('li');
@@ -195,6 +227,7 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
   };
   draftForm.addEventListener('input', event => {
     if (event.target === fileInput) return;
+    review.replaceChildren();
     dirty = true;
     if (blocked) return;
     status.textContent = 'Unsaved changes';

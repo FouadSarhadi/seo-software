@@ -200,7 +200,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Editable content briefs](W6.md#editable-content-briefs) adds page structure, sentence-length comparisons and Word export on screen 9. Controls rise from 2 to 3. Estimated parity is **62.27/100**.
 
-1. Continue with direct import at entry and passage editing in Writing Assistant on screens 11 and 10.
+[Writing Assistant](W6.md#writing-assistant-entry-and-sentence-editing) now accepts pasted text and UTF-8 files at entry and selects individual long sentences for editing. Screen 11 controls rise from 2 to 3. Screen 10 stays within its existing rating. Estimated parity is **62.37/100**.
+
+1. Continue with Backlink Analytics overview on screen 37. Chart historical trends and link types, reconcile counts with the filtered evidence and keep missing observations distinct from zero.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

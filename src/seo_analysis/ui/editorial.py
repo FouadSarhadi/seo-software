@@ -242,12 +242,15 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     del entries[key]
             save_plan(history,project,plan["name"],plan["dataset"],plan["scope"],entries,pid,f.get("base"))
             return RedirectResponse(link(STRATEGY,project=project,plan=pid,layout="map"),303)
+        body = f.get("body","").replace("\r\n","\n").replace("\r","\n")
+        if "\x00" in body:
+            raise HTTPException(400,"Import plain text only.")
         if op in ("save","auto"):
             current = revision(history,project,doc)
-            doc,v = save(history,project,f.get("title",""),f.get("body",""),current["target"],
+            doc,v = save(history,project,f.get("title",""),body,current["target"],
                          current["evidence"],doc,f.get("base"))
             if op=="auto":
-                return {"version":v,"preview":formatted(f.get("body","")),"checks":checks(f.get("title",""),f.get("body",""),current["evidence"]["terms"])}
+                return {"version":v,"preview":formatted(body),"checks":checks(f.get("title",""),body,current["evidence"]["terms"])}
         else:
             items = sources(project)
             if op=="collect":
@@ -270,10 +273,10 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 history.save_task(project,rule,current["target"],action=idea,title=current["title"],
                                   baseline_run=rid,criterion="Recheck the target after a fresh crawl.")
                 return RedirectResponse(link(CHECKER,project=project,doc=doc,crawl=rid),303)
-            if op!="create":
+            if op not in ("create","import"):
                 raise HTTPException(400)
             target, ev = evidence(items,project,f)
-            doc,v = save(history,project,ev["terms"][0],"",target,ev)
+            doc,v = save(history,project,ev["terms"][0][:500],body if op=="import" else "",target,ev)
         return RedirectResponse(link(WRITER,project=project,doc=doc),303)
 
     def view(request,ctx,runs):

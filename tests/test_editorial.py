@@ -77,6 +77,16 @@ def test_editorial(site,tmp_path):
         def post(op,**fields):
             return c.post("/seo/content/action",data=dict(op=op,token=token,**fields))
 
+        entry = dom(c.get("/seo/seo-writing-assistant?project=QA"))
+        assert entry.select_one("#writer-entry #draft-file")
+        text = "\u0645\u06cc\u200c\u0631\u0648\u0645\u061f\r\n" + "word "*31
+        fields = dict(project="QA",target=site.base+"/import",terms="word")
+        for invalid in ("a\x00b","a"*150001):
+            assert post("import",body=invalid,**fields).status_code==400
+        imported = post("import",body=text,**fields)
+        reopened = dom(c.get(imported.url))
+        assert reopened.select_one("#draft-form textarea").text==text.replace("\r\n","\n")
+        assert reopened.select_one("#passage-review mark").text==text.splitlines()[1].strip()
         created = post("create",**args)
         assert "reference manual" in dom(created).text
         doc = created.url.params["doc"]

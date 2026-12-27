@@ -120,7 +120,14 @@
 {% else %}
 <form class="controls">{{ field('project',project) }}<label>Saved assignment<select name="doc">{% for d in docs %}<option value="{{ d.document }}" {% if doc==d.document %}selected{% endif %}>{{ d.title }} · {{ d.target }} · v{{ d.version }}</option>{% endfor %}</select></label>{% if docs %}<button>Open</button>{% endif %}<a href="{{ seo_url('seo-content-template',project=project) }}">New draft</a></form>
 {% if report=='on-page-seo-checker' %}{% if not doc %}{% include "page_campaign.html" %}{% else %}<a href="{{ seo_url(report,project=project) }}">Page campaigns</a>{% endif %}{% endif %}
-{% if not doc and report=='seo-writing-assistant' %}<section><h2>Start writing</h2><p>Choose a saved assignment above or start a brief. Add a target URL and one phrase per line, then preview the brief and create your local draft.</p><a class="button" href="{{ seo_url('seo-content-template',project=project) }}">Start a brief</a></section>{% endif %}
+{% if not doc and report=='seo-writing-assistant' %}<section><h2>Start writing</h2>
+<form method="post" action="/seo/content/action" id="writer-entry">{{ action('import') }}
+<div class="controls"><label>Target URL<input name="target" type="url" required placeholder="https://example.com/article"></label>
+<label>Target phrases, one per line<textarea name="terms" dir="auto" required maxlength="25650"></textarea></label></div>
+<label>Import local text <input type="file" accept=".txt,text/plain" id="draft-file"></label>
+<small id="file-note" role="status">Choose a UTF-8 text file or paste below. Leave blank to start from scratch.</small>
+<label>Article text<textarea name="body" dir="auto" maxlength="150000" rows="7"></textarea></label>
+<button>Analyze my text</button> <a href="{{ seo_url('seo-content-template',project=project) }}">Start a brief</a></form></section>{% endif %}
 {% if doc %}<h2>{{ current.target }}</h2>
 {% if report=='seo-writing-assistant' %}
 <div class="workspace"><section>
@@ -129,7 +136,7 @@
 <label>Title<input name="title" value="{{ current.title }}" class="draft-title" maxlength="500" dir="auto"></label>
 <div class="controls" aria-label="Formatting"><button type="button" data-format="## ">Heading</button><button type="button" data-format="**">Bold</button><button type="button" data-format="- ">Bullet</button></div>
 <label>Append local text <input type="file" accept=".txt,text/plain" id="draft-file"></label><small id="file-note" role="status">UTF-8 text only. Imported text is added after your draft.</small>
-<label>Draft<textarea name="body" class="draft" maxlength="150000" dir="auto">{{ current.body }}</textarea></label>
+<label>Draft<textarea name="body" class="draft" maxlength="150000" dir="auto">{{ '\n' if current.body.startswith('\n') else '' }}{{ current.body }}</textarea></label>
 <button>Save and compare</button> <span id="save-status" role="status">{{ 'Saved' if current.version==saved[0].version else 'Read-only revision' }} · v{{ current.version }}</span></fieldset></form>
 <p>Wait for Saved before closing. Local draft only. Downloading does not publish to WordPress.</p>
 <a id="draft-download" href="{{ seo_url(report,project=project,doc=doc,version=current.version,download=1) }}">Download saved text</a> · <a id="formatted-download" href="{{ seo_url(report,project=project,doc=doc,version=current.version,download=1,format='html') }}">Download formatted HTML</a>
