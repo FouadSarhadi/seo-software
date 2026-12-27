@@ -1,5 +1,9 @@
 """Studio planning, evidence, editing and observed page checks."""
 from difflib import unified_diff
+from html import escape
+from uuid import uuid4
+from seo_analysis.storage.editorial import plans, load_plan, save_plan, favorites, favorite
+from seo_analysis.research.editorial import formatted, reference_terms
 from hashlib import sha256
 from urllib.parse import urlsplit
 import json
@@ -108,7 +112,15 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         brief = [b for b in history.brief_sources(project) if b["query"] in terms]
         rankings = {q:[dict(url=r.url,rank=r.rank) for r in captures[q].results
                        if r.kind=="organic" and url_key(r.url)==url_key(target)] for q in terms if q in captures}
-        return target,dict(terms=terms,context=context,rankings=rankings,dataset=rid,scope=scope,label=label,crawl=crawl,
+        origin = None
+        if f.get("from_plan"):
+            plan = load_plan(history,project,f["from_plan"],f.get("from_version",""))
+            entry = plan["pages"].get(f.get("from_page"))
+            if not entry or plan["dataset"]!=rid or plan["scope"]!=scope:
+                raise HTTPException(400,"Plan and evidence do not match.")
+            origin = dict(plan=plan["plan"],version=plan["version"],name=plan["name"],key=f["from_page"],
+                          edited=terms!=entry["terms"] or target!=entry["target"])
+        return target,dict(origin=origin,terms=terms,context=context,rankings=rankings,dataset=rid,scope=scope,label=label,crawl=crawl,
                            crawl_date=items[crawl]["started"] if crawl else "",refs=refs,brief=brief,
                            captures={q:captures[q].id for q in terms if q in captures})
 
@@ -140,12 +152,76 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         if not project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404)
         doc = f.get("doc","")
+        if op=="restore":
+            old = revision(history,project,doc,f.get("version",""))
+            save(history,project,old["title"],old["body"],old["target"],old["evidence"],doc,f.get("base"))
+            return RedirectResponse(link(WRITER,project=project,doc=doc),303)
+        if op=="favorite":
+            rid = f.get("source","")
+            item = f.get("item","")
+            row = next((r for r in questions(sources(project),rid) if str(r["row"])==item),None)
+            if not row:
+                raise HTTPException(404)
+            favorite(history,project,rid,item,row["child"],f.get("keep")=="1")
+            return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed")),303)
+        if op=="plan":
+            rid = f.get("dataset","")
+            scope = f.get("scope","")
+            if rid:
+                snapshots = samples(sources(project),project,rid)
+                if scope not in snapshots:
+                    raise HTTPException(400,"Choose a valid snapshot.")
+                groups = [g["queries"] for g in clusters(snapshots[scope][1])]
+            else:
+                scope = ""
+                groups = [[b["query"]] for b in history.brief_items(project)[:50]]
+            entries = {uuid4().hex:dict(terms=g[i:i+50],parent="",target="",tag="")
+                       for g in groups for i in range(0,len(g),50)}
+            pid = save_plan(history,project,f.get("name",""),rid,scope,entries)
+            return RedirectResponse(link(STRATEGY,project=project,plan=pid,layout="map"),303)
+        if op in ("assign","move","merge","undo"):
+            pid = f.get("plan","")
+            plan = load_plan(history,project,pid,f.get("version","") if op=="undo" else "")
+            entries = plan["pages"]
+            key = f.get("key","")
+            if op!="undo" and key not in entries:
+                raise HTTPException(404)
+            if op=="assign":
+                target = f.get("target","").strip()
+                if target:
+                    try:
+                        HttpOrigin.from_url(target)
+                    except ValueError as exc:
+                        raise HTTPException(400,str(exc)) from exc
+                entries[key].update(target=target,parent=f.get("parent",""),tag=f.get("tag","").strip())
+            elif op in ("move","merge"):
+                dest = f.get("dest","")
+                if dest=="new" and op=="move":
+                    dest=uuid4().hex
+                    entries[dest]=dict(terms=[],target="",tag="",parent="")
+                if dest not in entries or dest==key:
+                    raise HTTPException(400,"Choose a different destination.")
+                original = entries[key]["terms"]
+                moved = original[:] if op=="merge" else [q for q in original if q in f.get("pick",[])]
+                if not moved:
+                    raise HTTPException(400,"Select phrases to move.")
+                entries[dest]["terms"].extend(moved)
+                entries[key]["terms"]=[q for q in original if q not in moved]
+                if not entries[key]["terms"]:
+                    if entries[dest]["parent"]==key:
+                        entries[dest]["parent"]=""
+                    for page in entries.values():
+                        if page["parent"]==key:
+                            page["parent"]=entries[dest]["parent"] or dest
+                    del entries[key]
+            save_plan(history,project,plan["name"],plan["dataset"],plan["scope"],entries,pid,f.get("base"))
+            return RedirectResponse(link(STRATEGY,project=project,plan=pid,layout="map"),303)
         if op in ("save","auto"):
             current = revision(history,project,doc)
             doc,v = save(history,project,f.get("title",""),f.get("body",""),current["target"],
                          current["evidence"],doc,f.get("base"))
             if op=="auto":
-                return {"version":v,"checks":checks(f.get("title",""),f.get("body",""),current["evidence"]["terms"])}
+                return {"version":v,"preview":formatted(f.get("body","")),"checks":checks(f.get("title",""),f.get("body",""),current["evidence"]["terms"])}
         else:
             items = sources(project)
             if op=="collect":
@@ -194,17 +270,42 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             seeds = sorted({r["parent"] for r in rows}|set(question_seeds(rows)))
             seed = args.get("seed") or (seeds[0] if seeds else "")
             tree = build_question_tree(rows,seed) if seed in seeds else None
-            return show(options=options,source=rid,seeds=seeds,seed=seed,tree=tree)
+            return show(options=options,source=rid,seeds=seeds,seed=seed,tree=tree,
+                        cards=[r for r in rows if r["parent"]==seed and r["child"]!=seed][:50],
+                        favorites=favorites(history,project,rid))
         if report in (STRATEGY,TEMPLATE):
-            rid = args.get("dataset",ctx["datasets"][0]["id"] if ctx["datasets"] and report==STRATEGY else "")
+            plan = load_plan(history,project,args["plan"]) if args.get("plan") else None
+            rid = plan["dataset"] if plan else args.get("dataset",ctx["datasets"][0]["id"] if ctx["datasets"] and report==STRATEGY else "")
             scopes = samples(items,project,rid)
-            scope = args.get("scope") or next(iter(scopes),"")
+            scope = plan["scope"] if plan else args.get("scope") or next(iter(scopes),"")
             if scope and scope not in scopes:
                 raise HTTPException(404)
-            _,captures,_ = scopes.get(scope,("",{},{}))
-            groups = clusters(captures) if report==STRATEGY or args.get("group") else []
+            label,captures,_ = scopes.get(scope,("",{},{}))
+            groups = clusters(captures) if (report==STRATEGY and not plan) or args.get("group") else []
             state = dict(project=project,dataset=rid,scope=scope)
             if report==STRATEGY:
+                ctx.update(plans=plans(history,project),plan=plan)
+                if plan:
+                    entries = plan["pages"]
+                    query = args.get("filter","").strip().casefold()
+                    ordered = []
+                    for key,page in entries.items():
+                        if not page["parent"]:
+                            ordered.append((key,page))
+                            ordered.extend((k,p) for k,p in entries.items() if p["parent"]==key)
+                    visible = [(k,p) for k,p in ordered if query in " ".join(
+                        [p["tag"],p["target"],*p["terms"]]).casefold()]
+                    if args.get("download"):
+                        return table_export("saved-plan",["Plan","Version","Scope","Page","Parent","Target","Tag","Phrase","Capture"],
+                            ([plan["name"],plan["version"],scopes[scope][0] if scope else "Project brief",
+                              k,p["parent"],p["target"],p["tag"],q,captures[q].id if q in captures else ""]
+                             for k,p in visible for q in p["terms"]))
+                    try:
+                        offset=max(0,int(args.get("offset","0")))
+                    except ValueError:
+                        raise HTTPException(400,"Invalid plan offset.") from None
+                    ctx.update(visible_pages=visible[offset:offset+25],plan_filter=args.get("filter",""),
+                               offset=offset,total_pages=len(visible))
                 assignments = {}
                 for d in docs:
                     ev = revision(history,project,d["document"])["evidence"]
@@ -231,16 +332,38 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     data = json.loads(source(items,r["id"],tools.WORDPRESS.id).read_text("utf8"))
                     wp.extend((p["url"],p.get("title"),data["observed_at"]) for p in data["items"] if p.get("url"))
             target = args.get("target","")
+            if plan:
+                page=plan["pages"].get(args.get("key",""))
+                if not page:
+                    raise HTTPException(404)
+                terms="\n".join(page["terms"])
+                target=page["target"]
+                state.update(from_plan=plan["plan"],from_page=args["key"],from_version=plan["version"])
+            elif args.get("from_plan"):
+                state.update({k:args.get(k,"") for k in ("from_plan","from_page","from_version")})
             ev = None
             if args.get("preview"):
                 target,ev = evidence(items,project,args)
-            return show(state=state,scopes=scopes,terms=terms,wp=wp,target=target,ev=ev)
+            if ev and args.get("download"):
+                return table_export("content-brief",["Target","Scope","Query","Capture","Rank","Reference","Date","Reference text","Crawl","Evidence"],
+                    ([target,ev["label"],q,ev["captures"].get(q),r.get("rank"),r.get("url"),r.get("date"),
+                      r.get("excerpt"),ev["crawl"],r.get("evidence")] for q in ev["terms"]
+                     for r in [row for row in ev["refs"] if row["term"]==q] or [{}]))
+            return show(state=state,scopes=scopes,terms=terms,wp=wp,target=target,ev=ev,
+                        suggestions=reference_terms(ev["refs"],ev["terms"]) if ev else [])
         if not doc:
             return show()
         current = revision(history,project,doc,args.get("version",""))
         ev = current["evidence"]
-        ctx.update(current=current,ev=ev)
+        ctx.update(current=current,ev=ev,suggestions=reference_terms(ev["refs"],ev["terms"]))
         if report==WRITER:
+            if args.get("download") and args.get("format")=="html":
+                title = escape(current["title"])
+                content = ('<!doctype html><meta charset="utf-8"><title>'+title+'</title>'
+                    '<main style="max-width:48rem;margin:4rem auto;font:18px/1.7 system-ui">'
+                    '<h1 dir="auto">'+title+'</h1>'+formatted(current["body"])+'</main>')
+                return Response(content,media_type="text/html",
+                    headers={"Content-Disposition":"attachment; filename=draft.html"})
             if args.get("download"):
                 return Response(current["title"]+"\n\n"+current["body"],media_type="text/plain",
                                 headers={"Content-Disposition":"attachment; filename=draft.txt"})
@@ -254,7 +377,8 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     return [r["title"],*r["body"].splitlines()]
                 diff = "\n".join(unified_diff(lines(previous),lines(current),lineterm=""))
                 delta = compare_checks(checks(previous["title"],previous["body"],ev["terms"]),score)
-            return show(saved=saved,score=score,diff=diff,delta=delta,before=before)
+            return show(saved=saved,score=score,diff=diff,delta=delta,before=before,
+                        preview_html=formatted(current["body"]))
         baseline = args.get("baseline","")
         now = observed(items,crawl,current["target"],ev["terms"]) if crawl else None
         old = observed(items,baseline,current["target"],ev["terms"]) if baseline else None
@@ -286,6 +410,8 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             comparison = sampled_page_comparisons(groups,{ev["dataset"]:ev["context"]},
                 {url_key(current["target"]):dict(words=now["checks"]["words"])},competitors)
         tasks = [t for t in history.tasks(project) if t["rule"].startswith("editorial."+doc+".") and t["page_key"]==current["target"]]
-        return show(now=now,old=old,baseline=baseline,tasks=tasks,changes=changes,comparison=comparison,
+        if args.get("priority","All") not in ("High","Audit","Review","Phrase","All"):
+            raise HTTPException(400,"Unknown idea group.")
+        return show(now=now,old=old,baseline=baseline,selected_priority=args.get("priority","All"),tasks=tasks,changes=changes,comparison=comparison,
                     delta=compare_checks(old["checks"],now["checks"]) if old and now else None)
     return view

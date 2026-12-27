@@ -105,6 +105,37 @@ if (basket && byId('basket-size')) {
 
 const draftForm = byId('draft-form');
 if (draftForm && !draftForm.querySelector('fieldset').disabled) {
+  const body = draftForm.elements.namedItem('body');
+  const fileInput = byId('draft-file');
+  fileInput.addEventListener('change',async () => {
+    const file = fileInput.files[0];
+    fileInput.value = '';
+    if (!file) return;
+    try {
+      if (file.size > 600000 || !file.name.toLowerCase().endsWith('.txt')) throw new Error();
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+      const next = body.value + (body.value ? '\n' : '') + text;
+      if (next.length > body.maxLength || text.includes('\0')) throw new Error();
+      body.value = next;
+      byId('file-note').textContent = 'Text appended. Wait for Saved before leaving.';
+      body.dispatchEvent(new Event('input',{bubbles:true}));
+    } catch {
+      byId('file-note').textContent = 'Choose a UTF-8 .txt file that fits the 150,000 character draft limit.';
+    }
+  });
+  for (const button of draftForm.querySelectorAll('[data-format]')) {
+    button.addEventListener('click', () => {
+      const prefix = button.dataset.format;
+      const start = body.selectionStart, end = body.selectionEnd;
+      const from = prefix === '**' ? start : body.value.lastIndexOf('\n',start-1)+1;
+      const text = body.value.slice(from,end);
+      const replacement = prefix === '**' ? '**'+text+'**' : text.split('\n').map(line=>prefix+line).join('\n');
+      body.setRangeText(replacement,from,end,'end');
+      if (prefix === '**' && !text) body.setSelectionRange(start+2,start+2);
+      body.focus();
+      body.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+  }
   const status = byId('save-status');
   const base = draftForm.elements.namedItem('base');
   let timer, dirty = false, saving = false, blocked = false, submit = false;
@@ -121,7 +152,7 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
         blocked = response.status === 409;
         throw new Error(blocked ? 'Conflict. Copy your edits before reloading.' : 'Save failed. Retry or copy your text.');
       }
-      const {version, checks} = await response.json();
+      const {version, checks, preview} = await response.json();
       if (Number(base.value) !== version) {
         const compare = byId('compare-versions');
         for (const name of ['version','before']) {
@@ -134,6 +165,16 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
       const download = new URL(byId('draft-download').href);
       download.searchParams.set('version', version);
       byId('draft-download').href = download.href;
+      download.searchParams.set('format','html');
+      byId('formatted-download').href = download.href;
+      byId('formatted-preview').innerHTML = preview;
+      byId('passage-review').replaceChildren(...checks.passages.map(text => {
+        const p = document.createElement('p'), mark = document.createElement('mark');
+        p.dir = 'auto';
+        mark.textContent = text;
+        p.append(mark);
+        return p;
+      }));
       byId('draft-score').textContent = checks.words + ' tokens · ' + checks.covered.length + ' phrases covered';
       byId('draft-ideas').replaceChildren(...checks.ideas.map(text => {
         const li = document.createElement('li');
@@ -152,7 +193,8 @@ if (draftForm && !draftForm.querySelector('fieldset').disabled) {
     if (dirty) return persist();
     if (submit) draftForm.requestSubmit();
   };
-  draftForm.addEventListener('input', () => {
+  draftForm.addEventListener('input', event => {
+    if (event.target === fileInput) return;
     dirty = true;
     if (blocked) return;
     status.textContent = 'Unsaved changes';

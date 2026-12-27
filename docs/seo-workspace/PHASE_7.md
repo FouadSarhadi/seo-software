@@ -1,6 +1,6 @@
 # Phase 7 · Editorial workflow
 
-Use [manual cases 13–17](TEST_LOG.md) with the [synthetic SERP bundle](example-editorial.json).
+See [W6](W6.md) for versioned plans, favorites, formatting and restore controls. Use [manual cases 13–17](TEST_LOG.md) with the [synthetic SERP bundle](example-editorial.json).
 
 Strategy groups exact queries within a single project, bundle, UTC day, engine, verified market, language, device and depth. At least two shared organic URLs and Jaccard similarity of 0.5 connect a pair. Connected components can contain indirect relationships. Expand a pair to inspect the shared URLs. The page map and table use the same membership. An assignment appears when a draft is created with those exact terms and snapshot. Editing the phrase set creates a custom brief.
 

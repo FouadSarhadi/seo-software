@@ -117,6 +117,17 @@ MIGRATIONS = [
             due TEXT NOT NULL, last_file TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '',
             UNIQUE(project,report,name))""",
     ),
+    (
+        """CREATE TABLE content_plans (
+            project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+            plan TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL,
+            dataset TEXT NOT NULL, scope TEXT NOT NULL, pages TEXT NOT NULL, saved TEXT NOT NULL,
+            PRIMARY KEY(project,plan,version))""",
+        """CREATE TABLE topic_favorites (
+            project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+            source TEXT NOT NULL, item TEXT NOT NULL, phrase TEXT NOT NULL,
+            PRIMARY KEY(project,source,item))""",
+    ),
 ]
 
 

@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–16 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–17 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -92,6 +92,18 @@ Use the [worked example](W2.md) and a fresh Review traffic project. These are ma
 - [ ] **38 — Drill down.** Open /cars. Check 19 visible query clicks against 25 page clicks. Export filtered CSV. Expect −24 for خرید خودرو and a blank change for قیمت خودرو. Save the first query to Recovery, market IR.
 - [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
 - [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
+
+## W6
+
+Use [the editorial walkthrough](W6.md), cases 13–17 and page 16 of the workbook. Keep manual results separate from automated checks.
+
+- [ ] **56** Favorite an idea from car, refresh, add it to the brief, name the plan and create a draft. Confirm the source row and plan revision.
+- [ ] **57** Save Vehicles from the English sample. Assign blue bike as a tagged subpage under red car and filter by Guide.
+- [ ] **58** Merge the two pages, restore the previous plan, move one term to a new page and check the exported rows.
+- [ ] **59** Append a Persian text file, wait for Saved, inspect highlighted passages and compare the formatted preview with downloaded HTML.
+- [ ] **60** Restore a draft and reopen the replaced version. Try two tabs and check that a stale save cannot replace newer work. Repeat case 17 with an authorized crawl later.
+
+Developer checks on 27 December 2026 included 308 passing tests, two optional skips (Hazm and standalone Chromium), and a Starlette warning. Eight focused editorial and history tests passed after the evidence and export updates. Edge exercised favorite → brief → plan → draft, Persian direction, autosave, merge and restore. The paired run covered 36 states. All archive hashes and Best constraints verified. The guides rendered to four and seventeen pages.
 
 ## W5
 

@@ -44,7 +44,7 @@ def checks(title, body, terms):
     missing = [q for q in terms if q not in covered]
     if missing:
         ideas.append("Check whether these topics need an answer: " + " / ".join(missing))
-    return dict(words=len(words),covered=covered,long=long,ideas=ideas)
+    return dict(words=len(words),covered=covered,long=long,ideas=ideas,passages=passages(body))
 
 
 def references(captures, terms, pages, target):
@@ -69,3 +69,34 @@ def compare_checks(before, after):
     return {k:after[k]-before[k] for k in ("words","long")} | {
         "gained": sorted(set(after["covered"])-set(before["covered"])),
         "lost": sorted(set(before["covered"])-set(after["covered"]))}
+
+
+def passages(body):
+    return [m.group().strip() for m in re.finditer(r"[^.!?؟\n]+",body)
+            if len(tokenize(m.group()))>30][:25]
+
+
+def reference_terms(refs,terms):
+    from collections import defaultdict
+    seen = defaultdict(dict)
+    ignore = set(tokenize(" ".join(terms)))
+    for ref in refs:
+        for word in tokenize(ref["excerpt"]):
+            if len(word)>=4 and word not in ignore:
+                seen[word].setdefault(url_key(ref["url"]),ref)
+    return [(word,list(pages.values())) for word,pages in
+            sorted(seen.items(),key=lambda item:(-len(item[1]),item[0])) if len(pages)>1][:12]
+
+
+def formatted(body):
+    from html import escape
+    blocks = []
+    for line in body.splitlines():
+        tag = "h2" if line.startswith("## ") else "p"
+        if tag=="h2":
+            line=line[3:]
+        if line.startswith("- "):
+            line="• "+line[2:]
+        text = re.sub(r"\*\*([^*]+)\*\*",r"<strong>\1</strong>",escape(line))
+        blocks.append(f'<{tag} dir="auto">{text}</{tag}>')
+    return "".join(blocks)

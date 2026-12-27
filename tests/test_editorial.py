@@ -53,6 +53,7 @@ def test_editorial(site,tmp_path):
         strategy = "/seo/keyword-strategy-builder?project=QA&dataset="+rid
         page = dom(c.get(strategy))
         assert "2 shared URLs" in page.text
+        assert "red car guide" in c.get(strategy+"&download=1").text
         href = page.find("a",string="red car").find_parent("tr").find("a",string="Build template")["href"]
         form = dom(c.get(href))
         assert form.textarea.text=="red car\nred car guide"
@@ -60,6 +61,8 @@ def test_editorial(site,tmp_path):
         args.update(terms=form.textarea.text,target=site.base+"/red",crawl=first)
         preview = dom(c.get("/seo/seo-content-template",params=dict(args,preview=1)))
         assert "reference manual" in preview.text
+        exported = c.get(preview.find("a",string="Export brief evidence")["href"])
+        assert "reference manual" in exported.text and "Capture" in exported.text
         token = preview.select_one("[name=token]")["value"]
 
         def post(op,**fields):
@@ -104,3 +107,74 @@ def test_editorial(site,tmp_path):
 def test_persian():
     result=checks("خرید کتاب","خريد كتاب؟ "+"واژه "*31,["خرید کتاب","کتابخانه"])
     assert result["covered"]==["خرید کتاب"] and result["long"]==1
+
+
+def test_saved_plan_and_restore(tmp_path):
+    from seo_analysis.storage.editorial import load_plan
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("Editorial")
+    history.add_project("Other")
+    rid=save_bundle(history,"Editorial",ObservationBundle.model_validate_json(
+        (DOCS/"example-editorial.json").read_bytes()))
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as client:
+        root="/seo/keyword-strategy-builder?project=Editorial"
+        def dom(response):
+            assert response.status_code==200,response.text[:200]
+            return BeautifulSoup(response.text,"html.parser").main
+        screen=dom(client.get(root))
+        token=screen.select_one("[name=token]")["value"]
+        scope=screen.select_one("[name=scope] option")["value"]
+        def action(op,**data):
+            return client.post("/seo/content/action",data=dict(project="Editorial",token=token,op=op,**data))
+        response=action("plan",dataset=rid,scope=scope,name="Vehicles")
+        dom(response)
+        pid=response.url.params["plan"]
+        def pages():
+            return load_plan(history,"Editorial",pid)["pages"]
+        main,child=sorted(pages(),key=lambda k:-len(pages()[k]["terms"]))
+        assert client.get(root.replace("Editorial","Other")+"&plan="+pid).status_code==404
+        props=dict(plan=pid,key=child,parent=main,target="https://example.test/bike",tag="Guide")
+        dom(action("assign",base=1,**props))
+        assert action("assign",base=1,**props).status_code==409
+        assert action("assign",base=2,plan=pid,key=main,parent=child).status_code==400
+        dom(action("merge",base=2,plan=pid,key=child,dest=main))
+        assert len(pages())==1 and len(pages()[main]["terms"])==3
+        dom(action("undo",base=3,plan=pid,version=2))
+        assert pages()[child]["parent"]==main
+        assert "example.test/bike" in client.get(root+"&plan="+pid+"&download=1&filter=Guide").text
+        dom(action("move",base=4,plan=pid,key=main,pick="red car guide",dest="new"))
+        assert len(pages())==3
+        response=client.post("/seo/discovery/import",data=dict(project="Editorial",token=token,engine="Google",
+            language="en",device="mobile",market="IR",observed="2026-01-02"),
+            files={"file":("discovery.csv",(DOCS/"example-discovery.csv").read_bytes())})
+        source=response.url.params["source"]
+        topic=dom(client.get("/seo/topic-research",params=dict(project="Editorial",source=source,seed="car")))
+        row=topic.select_one("[name=item]")["value"]
+        saved=dom(action("favorite",source=source,item=row,seed="car",keep="1"))
+        assert "Remove favorite" in saved.text
+        dom(action("collect",source=source,pick=row))
+        brief=dom(action("plan",name="Brief"))
+        template=dom(client.get(brief.find("a",string="Build template")["href"]))
+        phrase=template.textarea.text
+        created=action("create",terms=phrase,target="https://example.test/car")
+        assert "Brief source" in dom(created).text
+        doc=created.url.params["doc"]
+        for base,body in enumerate(["## Title <script>bad()</script>","**Bold**"],1):
+            assert action("auto",base=base,doc=doc,title=phrase,body=body).status_code==200
+        assert action("restore",doc=doc,version=2,base=2).status_code==409
+        restored=action("restore",doc=doc,version=2,base=3)
+        assert dom(restored).select_one("[name=base]")["value"]=="4"
+        export=client.get(str(restored.url)+"&download=1&format=html").text
+        assert "<script>" not in export and "&lt;script&gt;" in export and "<h2" in export
+        assert "**Bold**" in dom(client.get(str(restored.url)+"&version=3")).textarea.text
+        assert "Remove favorite" not in dom(action("favorite",source=source,item=row,seed="car",keep="0")).text
+
+
+def test_writing_evidence():
+    from seo_analysis.research.editorial import formatted, reference_terms
+    refs=[dict(url="https://example.test/"+path,excerpt="guide about bicycles") for path in ("a","a","b")]
+    assert dict(reference_terms(refs,["guide"]))["bicycles"]==[refs[0],refs[2]]
+    assert "guide" not in dict(reference_terms(refs,["guide"]))
+    assert len(checks("", "واژه "*31+"؟ "+"کوتاه",[])["passages"])==1
+    assert '<strong>متن</strong>' in formatted("**متن**")

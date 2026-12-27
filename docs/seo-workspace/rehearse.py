@@ -49,6 +49,9 @@ def main():
             from seo_analysis.app.runner import ToolRunner
             from seo_analysis.research.imports import ExportInput
             history.add_project("Other")
+            history.add_project("Writing")
+            save_bundle(history,"Writing",ObservationBundle.model_validate_json(
+                Path(__file__).with_name("example-editorial.json").read_bytes()))
             history.add_project("Links",website="https://example.test")
             for file_name,day in [("example-links.csv","01"),("w5-links.csv","04")]:
                 imported=ToolRunner(ws).run(tools.IMPORT,ExportInput(str(Path(__file__).with_name(file_name)),

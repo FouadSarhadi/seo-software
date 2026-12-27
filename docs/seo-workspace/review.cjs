@@ -39,7 +39,52 @@ module.exports=async function review(browser,p,root){
   fs.mkdirSync(folder,{recursive:true});
   const archive=process.argv.indexOf('--archive');
   const screens=JSON.parse(fs.readFileSync('docs/seo-workspace/inventory.js','utf8').split(/=(.*)/s)[1].trim().replace(/;$/,'')).screens;
-  const routes={1:'backlink-gap',27:'backlink-audit',28:'backlink-audit',29:'backlink-audit',30:'backlinks',31:'backlinks',32:'backlinks',33:'backlinks',34:'backlinks',35:'backlinks',36:'backlinks',37:'backlinks',38:'referring-domains',2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
+  await p.goto(root+'search-discovery?project=Writing');
+  const topicForm=p.locator('form[action="/seo/discovery/import"]');
+  await topicForm.evaluate(el=>el.closest('details').open=true);
+  await topicForm.locator('[name=file]').setInputFiles(path.join(__dirname,'example-discovery.csv'));
+  await topicForm.locator('[name=language]').fill('en');
+  await topicForm.locator('[name=observed]').fill('2026-01-02');
+  await topicForm.locator('button').click();
+  await p.waitForURL(/source=/);
+  await p.goto(root+'topic-research?project=Writing&seed=car');
+  await p.getByRole('button',{name:'Save favorite'}).first().click();
+  await p.locator('section').filter({hasText:'Favorite ideas'}).locator('[name=pick]').first().check();
+  await p.getByRole('button',{name:'Add favorites to brief'}).click();
+  await p.locator('main [name=name]').fill('Topic plan');
+  await p.getByRole('button',{name:'Plan latest 50 brief items'}).click();
+  await p.getByText('Build template',{exact:true}).first().click();
+  await p.locator('main [name=target]').fill('https://example.test/red');
+  await p.getByText('Preview recommendations',{exact:true}).click();
+  const templateURL=p.url();
+  await p.getByRole('button',{name:'Create local draft'}).click();
+  const editorURL=p.url();
+  await p.getByText('Open latest plan',{exact:true}).waitFor();
+  const draft=p.locator('#draft-form textarea');
+  await p.locator('#draft-file').setInputFiles({name:'sample.txt',mimeType:'text/plain',
+    buffer:Buffer.from('خرید کتاب؟ '+'واژه '.repeat(31))});
+  await p.getByText('Saved · v2',{exact:true}).waitFor({timeout:10000});
+  assert.equal(await draft.evaluate(el=>getComputedStyle(el).direction),'rtl');
+  assert.equal(await p.locator('#passage-review mark').count(),1);
+  await p.getByRole('button',{name:'Heading',exact:true}).click();
+  await p.getByText('Saved · v3',{exact:true}).waitFor({timeout:10000});
+  assert.equal(await p.locator('#formatted-preview h2').count(),1);
+  await p.goto(root+'keyword-strategy-builder?project=Writing');
+  await p.locator('main [name=name]').fill('Vehicles');
+  await p.getByRole('button',{name:'Save as plan'}).click();
+  const planURL=p.url();
+  assert.equal(await p.locator('[data-plan-page]').count(),2);
+  await p.locator('summary').filter({hasText:'Move phrases'}).first().click();
+  await p.getByRole('button',{name:'Merge entire page'}).first().click();
+  assert.equal(await p.locator('[data-plan-page]').count(),1);
+  await p.getByRole('button',{name:'Restore as new version'}).click();
+  assert.equal(await p.locator('[data-plan-page]').count(),2);
+  console.log('W6 topic, saved plan, draft, Persian RTL, autosave, merge and restore OK');
+  const editorial={9:templateURL,10:editorURL,11:root+'seo-writing-assistant?project=Writing',
+    12:root+'topic-research?project=Writing&seed=car',13:root+'topic-research?project=Links',
+    14:editorURL.replace('seo-writing-assistant','on-page-seo-checker'),
+    24:planURL.replace('layout=map','layout=table'),25:planURL};
+  const routes={...editorial,1:'backlink-gap',27:'backlink-audit',28:'backlink-audit',29:'backlink-audit',30:'backlinks',31:'backlinks',32:'backlinks',33:'backlinks',34:'backlinks',35:'backlinks',36:'backlinks',37:'backlinks',38:'referring-domains',2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
   const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   if(archive>0){
     const base=fs.realpathSync(process.argv[archive+1]);
@@ -57,7 +102,7 @@ module.exports=async function review(browser,p,root){
     const links=id=='1'||(Number(id)>=27&&Number(id)<=38);
     const panel=({30:'Anchors',33:'Best',34:'Bulk',35:'Network',36:'Outbound',37:'Overview'})[id]||'All';
     const project=links?(id=='31'?'Other':'Links&target=example.test&rivals=rival.test&panel='+panel+'&audit_tab='+({28:'Overview',29:'About'}[id]||'Audit')):'Demo';
-    await p.goto(root+slug+'?project='+project+scope+(mode?'&seed=car&mode='+mode:''));
+    await p.goto(editorial[id]||root+slug+'?project='+project+scope+(mode?'&seed=car&mode='+mode:''));
     if(mode){
       assert.equal(await p.locator('.match-strip [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
