@@ -53,6 +53,7 @@
 {% if report=='backlink-audit' %}
 <nav class="tabs">{% for tab in ['Overview','Audit','About'] %}<a href="{{ go(audit_tab=tab,stage='') }}" {% if state.audit_tab==tab %}aria-current="page"{% endif %}>{{ tab }}</a>{% endfor %}</nav>
 {% endif %}
+{% include 'link_history.html' %}
 {% if report not in ['backlink-gap','link-building'] and state.panel not in ['Bulk','Network'] %}
 <div class="tiles">
 <a href="{{ go('backlinks',panel='Outbound' if outbound else 'All') }}">{{ 'Outbound' if outbound else 'Inbound' }} URL pairs<strong>{{ edge_count }}</strong></a>

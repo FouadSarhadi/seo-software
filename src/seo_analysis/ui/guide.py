@@ -23,7 +23,7 @@ TOOL_HELP = {
     "sources-overview": "Enter one brand per line. Separate alternate names with |. Compare repeated prompts and open answers without citations.",
     "backlinks": "Bulk compares up to 200 domains or pages. Best explains exclusions. In Network, select a domain to see who links to it.",
     "referring-domains": "Choose Active and Follow yes to find confirmed links. Open a domain to check the source pages.",
-    "backlink-audit": "Open About to compare saved files. Choose one with inbound links, then open Audit to review domains.",
+    "backlink-audit": "Check source coverage in About. Open Overview to compare dates. Select a loss count to inspect the affected links.",
     "sensor": "Choose a date range and list your queries. Check which ones were excluded. Set a percentage to flag high turnover.",
     "seoquake": "Find the external browser extension guide and local alternatives. Studio does not install an extension.",
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",

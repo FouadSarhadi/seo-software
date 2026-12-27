@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–29 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–30 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Backlink history, 27 December 2026
+
+Automated checks passed on 339 tests, including five focused link tests. Hazm and standalone Chromium were unavailable. Edge passed 120 route and viewport combinations and the history drill at desktop and phone widths without external requests. All 43 archive hashes matched. Word rendered 4 and 30 pages. The new practice page was visually checked.
+
+- [ ] Workbook page 29, cases 121 to 123. Check the direct loss drill and the CSV after adding a smaller intervening sample. Absence should never count as a reported loss.
+- [ ] Cases 124 and 125. Compare automatic and explicit baselines. Confirm that changing provider labels cannot inflate the distinct pair count. Repeat on an authorized site if available.
 
 ## On Page SEO Checker, 27 December 2026
 

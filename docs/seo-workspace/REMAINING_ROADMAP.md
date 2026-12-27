@@ -176,7 +176,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Page campaigns](W6.md#page-campaigns) add bulk assignment, crawl suggestions, grouped review and filtered export on screen 14. Layout rises from 1 to 2 and controls from 2 to 3. Estimated parity is **60.75/100**. A text match alone cannot establish which URL ranks best.
 
-1. Continue with campaign history and setup on 28, 29 and 37. Preserve manual review boundaries and avoid inferring unavailable source metrics.
+[Backlink history](W5.md#campaign-history) on screens 28, 29 and 37 adds selectable run windows, movement drills, history CSV and same-day overlap checks. Estimated parity is **61.02/100**. Imported provider labels do not establish live integration health.
+
+1. Continue with saved Backlink Audit campaign settings, scope and source defaults on 28 and 29. Show only measurable collection status. Then address Compare Domains period and channel controls and Keyword Overview feature history where evidence allows.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

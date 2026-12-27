@@ -179,6 +179,18 @@ def test_studio_links(tmp_path):
         overview=doc(c.get(root+"&source="+changed+"&panel=Overview&baseline="+rid))
         assert "Reported lost 1" in overview.text and "Still active 1" in overview.text
         assert "Confirmed active pairs" in overview.text
+        table=overview.select_one("table[aria-label='Inbound history']")
+        assert len(table.select("tbody tr"))==4
+        series_url=overview.find("a",string="Export history CSV")["href"]
+        series=list(csv.DictReader(StringIO(c.get(series_url).content.decode("utf-8-sig"))))
+        assert [r["Run"] for r in series]==[changed,short,newer,rid]
+        assert series[1]["Absent from sample"]=="2" and series[1]["Reported lost"]=="0"
+        assert series[0]["Baseline run"]==short and series[0]["Reported lost"]=="0"
+        assert series[-1]["Baseline run"]==series[-1]["First in sample"]==""
+        assert "new.test" in doc(c.get(table.select_one("a[href*='change=First']")["href"])).text
+        assert c.get(root+"&panel=Overview&window=-1").status_code==400
+        exact=doc(c.get("/seo/backlink-audit",params=dict(page,project="Site",source=newer,audit_tab="Overview")))
+        assert exact.select_one("table[aria-label='Inbound history'] tbody tr td:nth-child(2)").text=="1"
         assert len(doc(c.get(root+"&source="+changed+"&panel=Bulk",params={
             "project":"Site","panel":"Bulk","source":changed,"rivals":"\n".join(
                 "site"+str(i)+".test" for i in range(49))})).select(".tiles article"))==50
@@ -186,6 +198,27 @@ def test_studio_links(tmp_path):
         assert c.post("/seo/links/review",data=fields|{"domain":"gamma.test"}).status_code==404
         assert "No source coverage" in doc(c.get("/seo/backlink-gap",params=dict(params,
             rivals="unseen.test"))).text
+
+
+        for provider in ("Second","Third"):
+            doc(c.post("/seo/links/import",data=dict(common,observed="2026-01-01",provider=provider,report="backlinks"),
+                       files={"file":("test.csv",SAMPLE)}))
+        about=doc(c.get("/seo/backlink-audit",params=dict(project="Site",source=rid,target="example.test",audit_tab="About")))
+        assert "3 distinct inbound URL pairs. 3 appear in multiple runs and 3 appear under" in about.text
+        assert len(list(csv.DictReader(StringIO(c.get(series_url).content.decode("utf-8-sig")))))==4
+
+
+def test_campaign_history_excludes_partial_and_parallel_runs():
+    from seo_analysis.ui.links import campaign_series
+    sources={key:dict(provider="QA",day=day,imported=True,status="succeeded",retrieved=key)
+             for key,day in zip("abcdefg","1122334")}
+    sources["d"]["status"]="partial"
+    sources["e"]["provider"]="Other"
+    sources["f"]["imported"]=False
+    runs=campaign_series(sources,"g",lambda key:[],0)
+    assert [(r["key"],r["baseline"]) for r in runs]==[("g","c"),("c","b"),("b",""),("a","")]
+    assert campaign_series(sources,"d",lambda key:[],0)==[]
+    assert campaign_series(sources,"g",lambda key:[],2)[-1]["baseline"]==""
 
 
 def test_graph_keeps_pair_evidence_beyond_display_cap():

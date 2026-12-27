@@ -1,0 +1,24 @@
+{% if state.audit_tab=='About' %}
+<h2>Source coverage on {{ meta.day }}</h2>
+<p>Successful project samples on this date contain {{ union_count }} distinct inbound URL pairs. {{ repeated }} appear in multiple runs and {{ mixed }} appear under more than one provider or source type. Repeated imports do not prove independent confirmation.</p>
+<p>Only saved evidence counts here. Provider names come from imports. They do not verify a live connection. Partial runs remain available in the source list but do not enter history.</p>
+<a href="{{ go(audit_tab='Overview') }}">Review campaign history</a>
+{% endif %}
+{% if (state.audit_tab=='Overview' or state.panel=='Overview') and not outbound %}
+<section aria-label="Campaign history">
+<h2>Campaign history</h2>
+<p>Inbound pairs for {{ state.target }} before row filters. Each run compares with the latest run on the previous available date in this window. Only successful {{ meta.provider }} samples of the same type qualify. Missing pairs are not confirmed losses.</p>
+<nav class="match-strip" aria-label="History window">{% for n,label in [('5','Last 5 runs'),('10','Last 10 runs'),('0','All runs')] %}<a href="{{ go(window=n) }}" {% if n==window %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% if series %}<a href="{{ go(window=window,series_csv=1) }}">Export history CSV</a>{% endif %}</nav>
+{% if series %}
+<div class="table"><table aria-label="Inbound history"><thead><tr><th>Observed</th><th>Pairs</th><th>Domains</th><th>Active</th><th>First in sample</th><th>Reported lost</th><th>Reactivated</th><th>Absent</th></tr></thead>
+<tbody>{% for r in series %}<tr>
+{% set drill=seo_url('backlinks',project=project,target=state.target,link_scope=link_scope,source=r.key,panel='All',baseline=r.baseline) %}
+<td><a href="{{ drill }}">{{ r.day }} / {{ r.key[:8] }}</a></td>
+<td>{{ r.pairs }}</td><td>{{ r.domains if r.pairs else 'Unknown' }}</td>
+<td>{% if r.pairs %}<meter value="{{ r.active }}" max="{{ series|map(attribute='pairs')|max }}"></meter> {{ r.active }}{% else %}Unknown{% endif %}</td>
+{% for change in ['First in sample','Reported lost','Reactivated'] %}<td>{% if not r.baseline %}-{% elif r.changes.get(change) %}<a href="{{ drill }}&amp;change={{ change|urlencode }}">{{ r.changes[change] }}</a>{% else %}0{% endif %}</td>{% endfor %}
+<td>{{ r.missing if r.baseline else '-' }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Choose a successful source to compare dates.</p>{% endif %}
+</section>
+{% endif %}

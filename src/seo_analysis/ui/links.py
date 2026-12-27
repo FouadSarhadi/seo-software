@@ -49,6 +49,35 @@ def narrow(rows, domain, url, scope):
             and (r["ref"]!=domain or matches(r["src"]))]
 
 
+def campaign_series(sources, rid, inbound, window):
+    """Compare each run to the latest strictly earlier successful date."""
+    selected = sources[rid]
+    keys = sorted((k for k,m in sources.items() if m["status"]=="succeeded"
+                   and m["provider"]==selected["provider"] and m["imported"]==selected["imported"]
+                   and m["day"]<selected["day"]),
+                  key=lambda k:(sources[k]["day"],sources[k]["retrieved"],k),reverse=True)
+    if selected["status"]!="succeeded":
+        return []
+    keys.insert(0,rid)
+    if window:
+        keys = keys[:window]
+    rows = []
+    prior = current = None
+    for key in reversed(keys):
+        day = sources[key]["day"]
+        if current and current["day"]!=day:
+            prior = current
+        sample = inbound(key)
+        statuses = pair_status(sample)
+        delta = Counter(transition(prior["statuses"].get(k),v) for k,v in statuses.items()) if prior else {}
+        current = dict(key=key,day=day,statuses=statuses,pairs=len(statuses),
+                       domains=len({r["ref"] for r in sample}),active=sum(s=="Active" for s in statuses.values()),
+                       baseline=prior["key"] if prior else "",changes=delta,
+                       missing=len(prior["statuses"].keys()-statuses.keys()) if prior else None)
+        rows.append({k:v for k,v in current.items() if k!="statuses"})
+    return rows[::-1]
+
+
 def identity(row):
     return sha256(json.dumps(pair(row)).encode()).hexdigest()
 
@@ -219,12 +248,18 @@ def register_links(app,history,detail,artifact,form,verify,link):
         if not rid:
             return show(lookup=True)
         readiness = []
+        coverage_by_day = defaultdict(Counter)
+        providers_by_day = defaultdict(lambda: defaultdict(set))
         if args.get("lookup") or (report=="backlink-audit" and args.get("audit_tab")=="About"):
             for key,info in sources.items():
                 sample,invalid = read(sources,key)
                 subset = narrow(sample,target,target_url,scope)
                 inbound = {pair(r) for r in subset if r["dest"]==target}
                 outbound_pairs = {pair(r) for r in subset if r["ref"]==target}
+                if args.get("audit_tab")=="About" and info["status"]=="succeeded":
+                    coverage_by_day[info["day"]].update(inbound)
+                    for edge in inbound:
+                        providers_by_day[info["day"]][edge].add((info["provider"],info["imported"]))
                 readiness.append(dict(id=key,meta=info,inbound=len(inbound),outbound=len(outbound_pairs),
                                       invalid=invalid))
             readiness.sort(key=lambda r:(r["meta"]["day"],r["meta"]["retrieved"]),reverse=True)
@@ -272,9 +307,26 @@ def register_links(app,history,detail,artifact,form,verify,link):
         outbound = panel=="Outbound" or (report in ("sources-overview","backlinks") and state["direction"]=="out")
         needle = state["q"].casefold()
         meta = sources[rid]
+        union = coverage_by_day[meta["day"]]
+        providers = providers_by_day[meta["day"]]
         earlier = {k:s for k,s in sources.items() if s["day"]<meta["day"]
                    and s["provider"]==meta["provider"] and s["imported"]==meta["imported"]
                    and s["status"]==meta["status"]=="succeeded"}
+        series = []
+        window = args.get("window","10")
+        if (state.get("audit_tab")=="Overview" or panel=="Overview") and not outbound:
+            if window not in ("5","10","0"):
+                raise HTTPException(400,"Unknown history window.")
+            def inbound_sample(key):
+                sample = rows if key==rid else narrow(read(sources,key)[0],target,target_url,scope)
+                return [r for r in sample if r["dest"]==target]
+            series = campaign_series(sources,rid,inbound_sample,int(window))
+            if args.get("series_csv"):
+                return table_export("campaign-history",["Target","Scope","Provider","Date","Run","Pairs",
+                    "Referring domains","Active","Baseline run",*CHANGES,"Absent from sample"],
+                    ([target_url or target,scope,meta["provider"],r["day"],r["key"],r["pairs"],
+                      r["domains"] if r["pairs"] else None,r["active"] if r["pairs"] else None,r["baseline"],
+                      *(r["changes"].get(c,0) if r["baseline"] else None for c in CHANGES),r["missing"]] for r in series))
         base = state["baseline"]
         if base and base not in earlier:
             raise HTTPException(400,"Select an earlier successful sample from the same provider and source type.")
@@ -418,7 +470,8 @@ def register_links(app,history,detail,artifact,form,verify,link):
         view_key = [project,report,rid,scope,target_url or target,panel,state.get("audit_tab")]
         report_view = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),
                            target=target_url or target,period=meta["day"],source=rid)
-        return show(best_review=best_review,sightings=bool(args.get('history')),report_view=report_view,readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
+        return show(series=series,window=window,union_count=len(union),repeated=sum(n>1 for n in union.values()),
+                    mixed=sum(len(p)>1 for p in providers.values()),best_review=best_review,sightings=bool(args.get('history')),report_view=report_view,readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
                     meta=meta,state=state,go=go,tabs=TABS,sites=sites,groups=groups,anchors=anchors,pages=pages,
                     network=network,domains=domains,entries=subset,entries_count=len(matrix),tasks=tasks,events=events,
                     stages=STAGES[kind],kind=kind,skipped=skipped,edge_count=len(selected),page=page,

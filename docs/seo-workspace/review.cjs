@@ -430,6 +430,13 @@ module.exports=async function review(browser,p,root){
     await p.getByText('https://blog.alpha.co.ir/b',{exact:true}).first().waitFor();
     await p.goto(root+'backlink-audit?project=Links&target=example.test&audit_tab=About');
     await p.getByText('Outbound pairs',{exact:true}).waitFor();
+    await p.getByText('Review campaign history',{exact:true}).click();
+    await p.getByText('All runs',{exact:true}).click();
+    const historyRows=p.locator('table[aria-label="Inbound history"] tbody tr');
+    assert(await historyRows.count()>=2);
+    await historyRows.first().locator('a').first().click();
+    await p.locator('form[aria-label="Link evidence filters"] select[name=baseline]').waitFor();
+    assert(await p.locator('form[aria-label="Link evidence filters"] select[name=baseline]').inputValue());
     await p.goto(root+'backlinks?project=Links&target=example.test');
     const form=p.locator('form[aria-label="Link evidence filters"]');
     await form.locator('[name=baseline]').selectOption({index:1});
