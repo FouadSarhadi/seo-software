@@ -1,5 +1,6 @@
 """Local SEO keyword panels and their project-scoped form actions."""
 from collections import Counter, defaultdict
+from hashlib import sha256
 import csv
 from datetime import date, datetime, timezone
 from io import BytesIO, StringIO
@@ -60,6 +61,61 @@ def keyword_catalogs(runs, detail, artifact_path):
     return catalogs
 
 
+BATCH_TOOL = "studio.keyword-batch"
+
+
+def batch_terms(raw, limit):
+    terms = [line.strip() for line in raw.splitlines() if line.strip()]
+    if not 1 <= len(terms) <= limit or any(len(t)>512 or not keyword_key(t) for t in terms):
+        raise HTTPException(400, f"Use 1 to {limit} terms of at most 512 characters each.")
+    return terms
+
+
+def group_overview(rows, order):
+    groups = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        if row["topic"]:
+            groups[row["topic"]][keyword_key(row["term"])].append(row["volume"])
+    summaries = []
+    for name, phrases in groups.items():
+        volumes = [v[0] for v in phrases.values() if len(v)==1 and v[0] is not None]
+        summaries.append(dict(name=name, count=len(phrases), measured=len(volumes),
+                              volume=sum(volumes) if volumes else None))
+    if order=="volume":
+        return sorted(summaries,key=lambda g:(g["volume"] is None,-(g["volume"] or 0),g["name"]))
+    if order!="count":
+        raise HTTPException(400,"Choose count or volume for groups.")
+    return sorted(summaries,key=lambda g:(-g["count"],g["name"]))
+
+
+def comparison_rows(primary, secondary, terms):
+    buckets = []
+    for data in (primary,secondary):
+        hits = defaultdict(list)
+        for row in catalog_rows(data,"","all","","",bulk=terms):
+            hits[keyword_key(row["term"])].append(row)
+        buckets.append(hits)
+    a,b = [data.get("source") or {} for data in (primary,secondary)]
+    locale = lambda s: (s.get("locale") or "").lower().replace("_","-")
+    for term in dict.fromkeys(terms):
+        left,right = [hits[keyword_key(term)] for hits in buckets]
+        if not left or not right:
+            status = "Missing evidence"
+        elif len(left)!=1 or len(right)!=1:
+            status = "Multiple source rows"
+        elif not locale(a) or locale(a)!=locale(b):
+            status = "Different or unknown locale"
+        elif not a.get("observed") or a["observed"]!=b.get("observed"):
+            status = "Different or unknown date"
+        elif left[0]["volume"] is None or right[0]["volume"] is None:
+            status = "Unknown volume"
+        elif left[0]["volume"]==right[0]["volume"]:
+            status = "Same reported volume"
+        else:
+            status = "Different reported volume"
+        yield term,status,left,right
+
+
 def discovery_context(request, project, runs, detail, artifact_path, *, bulk=False):
     args = request.query_params
     catalogs = keyword_catalogs(runs, detail, artifact_path)
@@ -96,9 +152,28 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
         return context
     data = json.loads(artifact_path(detail(chosen), "dataset.json").read_text(encoding="utf-8"))
     source = data.get("source") or {}
-    terms = [value.strip() for value in criteria["terms"].splitlines() if value.strip()] if bulk else ()
-    if bulk and (len(terms)>250 or any(len(t)>512 for t in terms)):
-        raise HTTPException(400, "Use up to 250 terms of at most 512 characters each.")
+    terms = ()
+    if bulk:
+        batches = {run["id"]:run["started"] for run in runs if run["tool"]==BATCH_TOOL and run["status"]=="succeeded"}
+        batch = criteria["batch"] = args.get("batch","")
+        compare = criteria["compare"] = args.get("compare","")
+        if batch:
+            if batch not in batches:
+                raise HTTPException(404,"Unknown saved keyword batch.")
+            if criteria["terms"].strip():
+                raise HTTPException(400,"Choose a saved batch or paste terms, not both.")
+            terms = json.loads(artifact_path(detail(batch),"terms.json").read_text("utf8"))["terms"]
+        elif criteria["terms"].strip():
+            terms = batch_terms(criteria["terms"],250)
+        context.update(batches=batches,requested_count=len(terms))
+        if compare:
+            if compare==chosen or not any(c["id"]==compare for c in catalogs):
+                raise HTTPException(400,"Choose a different project catalog to compare.")
+            if terms:
+                other = json.loads(artifact_path(detail(compare),"dataset.json").read_text("utf8"))
+                comparison = list(comparison_rows(data,other,terms))
+                context.update(other_source=other.get("source") or {},comparison=comparison,
+                               comparison_counts=Counter(r[1] for r in comparison))
     rows = catalog_rows(data, criteria["seed"], mode, criteria["include"], criteria["exclude"], bulk=terms)
     locale = (source.get("locale") or "").replace("_", "-")
     country = catalog_market(dict(locale=locale))
@@ -116,10 +191,12 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     if lower is not None or upper is not None:
         rows = [row for row in rows if row["volume"] is not None
                 and (lower is None or lower <= row["volume"]) and (upper is None or row["volume"] <= upper)]
-    counts = {}
-    for row in rows:
-        if row["topic"]:
-            counts[row["topic"]] = counts.get(row["topic"], 0) + 1
+    summaries = []
+    if not bulk:
+        criteria["group_order"] = args.get("group_order","count")
+        summaries = group_overview(rows, criteria["group_order"])
+        context["group_summary"] = summaries
+        context["group_total"] = len(summaries)
     children = defaultdict(Counter)
     if not bulk:
         excluded = set(keyword_key(criteria["seed"]).split())
@@ -154,7 +231,7 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
             review.append((term, status, found))
         context.update(review=review, outcomes=Counter(r[1] for r in review),
                        repeated=len(terms)-len(review))
-    context.update(keyword_rows=rows, topics=sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:30],
+    context.update(keyword_rows=rows, topics=[(g["name"],g["count"]) for g in summaries[:30]],
                    available=len(data["rows"]), catalog_source=source,
                    bulk_missing=[term for term in dict.fromkeys(terms)
                                  if keyword_key(term) not in present])
@@ -240,6 +317,23 @@ def tracker_context(request, store, project, bundles):
 
 def register_keyword_actions(app, history, form, verify_token, detail, artifact_path, load_bundle, report_url):
     store = KeywordStore(history)
+
+    @app.post("/seo/keyword-batch")
+    async def save_batch(request: Request):
+        from seo_analysis.ui.seo_reports import publish
+        fields = await form(request,max_bytes=4_000_000)
+        project = fields.get("project","")
+        report = fields.get("report","")
+        chosen = fields.get("catalog","")
+        if report not in DISCOVERY | {"keyword-overview"} or project not in {p["name"] for p in history.projects()}:
+            raise HTTPException(404)
+        if not any(c["id"]==chosen for c in keyword_catalogs(history.list_runs(project,archived=False),detail,artifact_path)):
+            raise HTTPException(404,"Unknown catalog.")
+        terms = batch_terms(fields.get("phrases",""),1000)
+        identity = sha256(json.dumps([BATCH_TOOL,project,terms]).encode()).hexdigest()
+        rid = await run_in_threadpool(publish,history,project,identity,BATCH_TOOL,"terms.json",
+                                      dict(terms=terms),{},dict(terms=len(terms)))
+        return RedirectResponse(report_url(report,project=project,catalog=chosen,tab="bulk",batch=rid),303)
 
     @app.post("/seo/keywords/{action}")
     async def keyword_action(action: str, request: Request):

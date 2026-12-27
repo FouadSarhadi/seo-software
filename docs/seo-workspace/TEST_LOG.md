@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–22 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–23 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Keyword grouping and batches, 27 December 2026
+
+- [ ] Workbook page 22, cases 86 and 87. Compare both group orders and the group export. Test a saved batch with Persian spellings and a duplicate line. Verify that reopening it preserves the original phrases.
+- [ ] Cases 88 to 90. Test two providers before filtering the primary catalog. Check that a missing row has no reported value and a measured zero remains zero. Change one observation date and confirm that separate dates are flagged.
+
+The group total includes only distinct normalized phrases with one measured row in the filtered population. Comparison uses both unfiltered files. No equivalence between provider definitions is assumed. Saved batches allow 1,000 lines, while direct lookup keeps its 250-line and 13,000-character limits. The developer fixture verified 999 distinct requests from 1,000 lines, 1,998 comparison export records and isolation from another project. The full run passed 322 tests with optional Hazm and standalone Chromium skipped. Four targeted tests passed after adding a separate scope and zero-volume check. All 43 archive hashes matched. Edge verified 120 report loads, saved batch paging and group sorting after the match-mode selector was scoped to its own navigation. Word rendered 4 guide pages and 23 workbook pages.
 
 ## Competitive and link controls, 27 December 2026
 

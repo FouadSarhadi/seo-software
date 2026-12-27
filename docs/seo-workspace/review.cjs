@@ -168,7 +168,7 @@ module.exports=async function review(browser,p,root){
     if(id==='26')await p.getByText('Create a keyword list',{exact:true}).waitFor();
     if(id==='21')assert((await p.locator('[data-basket] tbody tr').count())>0);
     if(mode){
-      assert.equal(await p.locator('.match-strip [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
+      assert.equal(await p.locator('[aria-label="Match type"] [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
     }
     const page=await ref.newPage();
@@ -307,6 +307,17 @@ module.exports=async function review(browser,p,root){
   await p.locator('[data-filter]').getByRole('button',{name:'Apply',exact:true}).click();
   await p.getByText('Bulk reconciliation',{exact:true}).waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bulk overflow');
+  await p.getByText('Save a batch of up to 1,000 keywords',{exact:true}).click();
+  const batchForm=p.locator('form[action="/seo/keyword-batch"]');
+  await batchForm.locator('textarea').fill(['red car',...Array.from({length:260},(_,i)=>'check '+i)].join('\n'));
+  await batchForm.locator('button').click();
+  await p.waitForURL(/batch=/);
+  await p.getByText('Next terms',{exact:true}).click();
+  await p.getByText('check 50',{exact:true}).waitFor();
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Batch overflow');
+  await p.getByText('Discover keywords',{exact:true}).click();
+  await p.getByText('By volume',{exact:true}).click();
+  assert.equal(await p.locator('[aria-label="Sort topic groups"] [aria-current=page]').innerText(),'By volume');
   async function checkLayout(id,width) {
     const table=p.locator('table[data-layout="'+id+'"]');
     const menu=table.locator('xpath=../preceding-sibling::details[1]');

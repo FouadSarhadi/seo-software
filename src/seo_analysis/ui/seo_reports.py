@@ -199,6 +199,19 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             return competitive(request.query_params,context,render,history,load_bundle,detail,artifact_path,runs,report_url)
         if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):
             catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk")
+            if request.query_params.get("export_groups") and catalog.get("group_summary"):
+                return table_export("keyword-groups",["Topic","Distinct terms","Measured","Reported volume","Catalog"],
+                    ([g["name"],g["count"],g["measured"],g["volume"],catalog["catalog"]] for g in catalog["group_summary"]))
+            if request.query_params.get("export_compare") and catalog.get("comparison"):
+                sources = [(catalog["catalog"],catalog["catalog_source"]),
+                           (catalog["criteria"]["compare"],catalog["other_source"])]
+                return table_export("catalog-comparison",
+                    ["Requested","Comparison","Catalog","Provider","Locale","Observed","Source row","Keyword",
+                     "Reported volume","Intent","Provider KD","CPC (USD)"],
+                    ([term,status,rid,meta.get("provider"),meta.get("locale"),meta.get("observed"),row.get("row"),
+                      row.get("term"),row.get("volume"),row.get("intent"),row.get("difficulty"),row.get("cpc_usd")]
+                     for term,status,left,right in catalog["comparison"]
+                     for (rid,meta),hits in zip(sources,(left,right)) for row in hits or [{}]))
             if request.query_params.get("reconcile") and catalog.get("review"):
                 meta = catalog["catalog_source"]
                 return table_export("bulk-reconciliation",
@@ -247,6 +260,24 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                     period=origin.get("observed"),filters=json.dumps(catalog["criteria"],sort_keys=True)),
                     catalog_params=params, columns=columns, options=options,
                     ordering=ordering, direction=direction)
+            for field, size in (("review",50),("group_summary",30)):
+                if not audits_view or not catalog.get(field):
+                    continue
+                key = field+"_page"
+                last = (len(catalog[field])+size-1)//size
+                try:
+                    pos = min(last,max(1,int(args.get(key,"1"))))
+                except ValueError:
+                    raise HTTPException(400,"Invalid results page.") from None
+                params[key] = catalog[key] = pos
+                catalog[field+"_pages"] = last
+                chunk = slice((pos-1)*size,pos*size)
+                catalog[field] = catalog[field][chunk]
+                if field=="review":
+                    catalog["comparison"] = catalog.get("comparison",[])[chunk]
+                    catalog["bulk_missing"] = []
+                else:
+                    catalog["topics"] = [(g["name"],g["count"]) for g in catalog[field]]
             def catalog_href(**changes):
                 return report_url(report, **(params | changes))
             catalog.update(keyword_rows=rows[(current-1)*PAGE_SIZE:current*PAGE_SIZE],

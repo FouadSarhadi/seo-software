@@ -18,14 +18,25 @@
 {% if not bulk %}
 <nav class="match-strip" aria-label="Match type">{% for value in modes %}<a href="{{ catalog_href(mode=value,page=1,topic='') }}" {% if value==mode %}aria-current="page"{% endif %}>{{ value|capitalize }}</a>{% endfor %}</nav>
 {% endif %}{% endif %}
+{% if studio_script and bulk %}<details><summary>Save a batch of up to 1,000 keywords</summary>
+<form method="post" action="/seo/keyword-batch">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}"><input type="hidden" name="report" value="{{ report }}">
+<p>Paste one phrase per line. Studio saves the list in this project and checks it against the current catalog. A saved batch keeps long lists out of the report address.</p>
+<label>Batch keywords<textarea name="phrases" required rows="5" dir="auto"></textarea></label>
+<button>Save and check batch</button></form></details>{% endif %}
 <form data-filter class="seo-scope" action="{{ seo_url(report) }}" method="get">
 <input type="hidden" name="project" value="{{ project }}">
 {% if bulk %}<input type="hidden" name="tab" value="bulk">{% endif %}
 <label>Keyword source <select name="catalog" class="seo-picker">{% for option in catalogs %}<option value="{{ option.id }}"{% if catalog==option.id %} selected{% endif %}>{{ option.label }} · {{ option.date or 'Undated' }} · {{ option.id[:8] }}</option>{% endfor %}</select></label>
 {% if bulk %}
+{% if studio_script %}
+{% if batches %}<label>Saved batch<select name="batch"><option value="">Use pasted terms</option>{% for id,date in batches.items() %}<option value="{{ id }}" {% if criteria.batch==id %}selected{% endif %}>{{ date[:19] }} / {{ id[:8] }}</option>{% endfor %}</select></label>{% endif %}
+{% if catalogs|length>1 %}<label>Compare with<select name="compare"><option value="">No comparison</option>{% for c in catalogs if c.id!=catalog %}<option value="{{ c.id }}" {% if criteria.compare==c.id %}selected{% endif %}>{{ c.label }} / {{ c.date or 'Undated' }} / {{ c.id[:8] }}</option>{% endfor %}</select></label>{% endif %}
+{% endif %}
 <label>Terms to look up <textarea name="terms" rows="3" maxlength="13000" dir="auto" placeholder="One term per line · up to 250">{{ criteria.terms }}</textarea></label>
 {% else %}
 {% if criteria.topic %}<input type="hidden" name="topic" value="{{ criteria.topic }}"><input type="hidden" name="subtopic" value="{{ criteria.subtopic }}"><a href="{{ catalog_href(topic='',subtopic='',page=1) }}">Clear group · {{ criteria.topic }} {{ criteria.subtopic }}</a>{% endif %}
+{% if studio_script %}<input type="hidden" name="group_order" value="{{ criteria.group_order }}">{% endif %}
 <label>Seed <input name="seed" value="{{ criteria.seed }}" maxlength="512" dir="auto"></label>
 <label>Match <select name="mode">{% for value in modes %}<option{% if mode==value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
 <label>Include <input name="include" value="{{ criteria.include }}" maxlength="512" dir="auto"></label>
@@ -51,15 +62,30 @@
 {% if studio_script and review %}<section><div class="page-head"><h2>Bulk reconciliation</h2><a href="{{ catalog_href(reconcile=1) }}">Export all requested terms CSV</a></div>
 <p>{% for status,count in outcomes.items() %}{{ status }} · {{ count }} &nbsp; {% endfor %} · {{ repeated }} repeated lines removed</p>
 <p>Matched spellings stay separate. Missing means absent from this catalog. Filtered means a source row exists outside the selection.</p>
+{% if review_pages>1 %}<nav class="tabs">{% if review_page>1 %}<a href="{{ catalog_href(review_page=review_page-1) }}">Previous terms</a>{% endif %}Requested terms {{ review_page }} / {{ review_pages }}{% if review_page<review_pages %}<a href="{{ catalog_href(review_page=review_page+1) }}">Next terms</a>{% endif %}</nav>{% endif %}
+{% if comparison %}<h3>Compare source rows</h3>
+<p>Both catalogs before filters. Matching values do not establish identical measurement methods. Never add the two volumes together.</p>
+<p>{% for status,n in comparison_counts.items() %}{{ status }} ({{ n }}) {% endfor %}</p>
+<a href="{{ catalog_href(export_compare=1) }}">Export both sources CSV</a>
+{% for term,status,left,right in comparison %}<details><summary><bdi>{{ term }}</bdi> / {{ status }}</summary>
+{% for meta,hits,id in [(catalog_source,left,catalog),(other_source,right,criteria.compare)] %}
+<p>{{ meta.provider }} / {{ meta.locale or 'Unknown locale' }} / {{ meta.observed or 'Undated' }} / {{ id[:8] }}</p>
+{% for r in hits %}<p>Row {{ r.row }} / <bdi>{{ r.term }}</bdi> / Volume {{ r.volume if r.volume is not none else 'unknown' }} / Intent {{ r.intent or 'unknown' }} / Provider KD {{ r.difficulty if r.difficulty is not none else 'unknown' }} / CPC (USD) {{ r.cpc_usd if r.cpc_usd is not none else 'unknown' }}</p>{% else %}<p>No matching row</p>{% endfor %}{% endfor %}</details>{% endfor %}
+<h3>Primary catalog after filters</h3>{% endif %}
 {% for term,status,found in review %}<div class="report-strip"><bdi>{{ term }}</bdi><span>{{ status }}</span>
 {% for r in found %}<span><bdi>{{ r.term }}</bdi> · {{ r.volume if r.volume is not none else 'Unknown volume' }} · Row {{ r.row }}</span>{% endfor %}</div>{% endfor %}</section>{% endif %}
 {% if bulk_missing %}<p>Absent from the filtered source:
 {% for term in bulk_missing %}<bdi>{{ term }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 {% if (studio_script or report == 'keyword-magic-tool-2-0') and topics and not bulk %}
-<details open><summary>Browse groups · {{ topics|length }}</summary><h2>Topic groups</h2>
-<p>Grouped by the first normalized token outside the seed.</p>
+<details open><summary>Browse groups · {{ group_total|default(topics|length) }}</summary><h2>Topic groups</h2>
+<p>Grouped by the first normalized token outside the seed. Counts use distinct normalized phrases. Volume excludes phrases with missing or multiple rows.</p>
+{% if studio_script %}
+<nav class="match-strip" aria-label="Sort topic groups">{% for k,label in [('count','By number'),('volume','By volume')] %}<a href="{{ catalog_href(group_order=k,group_summary_page=1) }}" {% if criteria.group_order==k %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+<a href="{{ catalog_href(export_groups=1) }}">Export groups CSV</a></nav>
+{% if group_summary_pages>1 %}<nav class="tabs">{% if group_summary_page>1 %}<a href="{{ catalog_href(group_summary_page=group_summary_page-1) }}">Previous groups</a>{% endif %}Groups {{ group_summary_page }} / {{ group_summary_pages }}{% if group_summary_page<group_summary_pages %}<a href="{{ catalog_href(group_summary_page=group_summary_page+1) }}">Next groups</a>{% endif %}</nav>{% endif %}
+{% endif %}
 <p class="links"><a href="{{ catalog_href(topic='', subtopic='', page=1) }}">All groups</a>
-{% for name,count in topics %}<a href="{{ catalog_href(topic=name, subtopic='', page=1) }}"{% if name==criteria.topic %} aria-current="page"{% endif %}><bdi>{{ name }}</bdi> ({{ count }})</a>{% endfor %}</p>
+{% for name,count in topics %}<a href="{{ catalog_href(topic=name, subtopic='', page=1) }}"{% if name==criteria.topic %} aria-current="page"{% endif %}><bdi>{{ name }}</bdi> ({{ count }}){% if studio_script %}{% set g=group_summary[loop.index0] %} / Volume {{ g.volume if g.volume is not none else 'unknown' }} ({{ g.measured }} measured){% endif %}</a>{% endfor %}</p>
 {% if studio_script %}{% for name,count in topics if children.get(name) %}
 <details {% if criteria.topic==name %}open{% endif %}><summary><bdi>{{ name }}</bdi> · Subgroups</summary>
 <div class="links">{% for child,n in children[name] %}<a href="{{ catalog_href(topic=name,subtopic=child,page=1) }}"><bdi>{{ child }}</bdi> ({{ n }})</a>{% endfor %}</div></details>

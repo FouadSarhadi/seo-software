@@ -18,6 +18,21 @@ DOC = Path("docs/seo-workspace")
 ORIGIN = "http://127.0.0.1:8766"
 
 
+def test_volume_comparison_requires_matching_scope_and_unique_rows():
+    from seo_analysis.ui.keyword_routes import comparison_rows, group_overview
+    a=dict(source=dict(locale="fa-IR",observed="2026-01-03"),rows=[dict(query="red",volume=0,row=1)])
+    def status(data):
+        return next(comparison_rows(a,data,["red"]))[1]
+    assert status(a)=="Same reported volume"
+    assert status(a|dict(source={}))=="Different or unknown locale"
+    assert status(a|dict(source=dict(locale="fa_IR")))=="Different or unknown date"
+    assert status(a|dict(rows=a["rows"]*2))=="Multiple source rows"
+    assert status(a|dict(rows=[dict(query="red",row=1)]))=="Unknown volume"
+    groups = group_overview([dict(term=t,topic=t,volume=v) for t,v in
+                             [("empty",None),("duplicate",4),("duplicate",3),("zero",0)]],"volume")
+    assert [g["volume"] for g in groups]==[0,None,None]
+
+
 def test_reconcile_compare_and_refresh(tmp_path):
     ws = studio_workspace(tmp_path)
     history = History(ws)
@@ -53,6 +68,37 @@ def test_reconcile_compare_and_refresh(tmp_path):
         magic = doc("/seo/keyword-magic-tool",**fields,questions="yes",mode="broad",seed="خودرو")
         assert len(magic.select("tbody tr")) == 1
         token = magic.select_one("[name=token]")["value"]
+        groups = doc("/seo/keyword-magic-tool-2-0",**fields,group_order="volume")
+        summary = records(groups.select_one("a[href*='export_groups=1']")["href"])
+        assert [float(g["Reported volume"]) for g in summary if g["Measured"]=="1"] == [15,10]
+        assert len([g for g in summary if g["Measured"]=="0"])==2
+        other = ToolRunner(ws).run(tools.IMPORT, ExportInput(str((DOC/"example-keywords.csv").resolve()),
+            "keywords","Second","2026-01-03",locale="fa-IR"),project="Research",log=lambda _:None)
+        payload=dict(project="Research",token=token,catalog=source.run_id,report="keyword-overview")
+        phrases = ["red car","missing","red car"]+[f"term {n}" for n in range(997)]
+        def save(lines):
+            return client.post("/seo/keyword-batch",data=dict(payload,phrases="\n".join(lines)))
+        assert save(phrases+["extra"]).status_code==400
+        saved=save(phrases)
+        assert saved.status_code==200 and "terms=" not in str(saved.url)
+        batch=saved.url.params["batch"]
+        assert save(phrases).url.params["batch"]==batch
+        history.add_project("Other")
+        isolated = ToolRunner(ws).run(tools.IMPORT, ExportInput(str((DOC/"example-keywords.csv").resolve()),
+            "keywords","Other","2026-01-03",locale="fa-IR"),project="Other",log=lambda _:None)
+        assert client.get("/seo/keyword-overview",params=dict(project="Other",catalog=isolated.run_id,
+                          tab="bulk",batch=batch)).status_code==404
+        assert client.get("/seo/keyword-overview",params=dict(fields,tab="bulk",compare=isolated.run_id)).status_code==400
+        compared=doc("/seo/keyword-overview",**fields,tab="bulk",batch=batch,compare=other.run_id,min_volume="20")
+        assert "Different reported volume" in compared.text and "1 repeated lines removed" in compared.text
+        assert "term 996" not in compared.text
+        last=doc("/seo/keyword-overview",**fields,tab="bulk",batch=batch,review_page="20")
+        assert "term 996" in last.text
+        evidence=records(compared.select_one("a[href*='export_compare=1']")["href"])
+        assert len(evidence)==1998 and [float(r["Reported volume"]) for r in evidence[:2]]==[10,50]
+        assert len(records(compared.select_one("a[href*='reconcile=1']")["href"]))==999
+        assert client.get("/seo/keyword-overview",params=dict(fields,tab="bulk",batch="unknown")).status_code==404
+        assert client.get("/seo/keyword-overview",params=dict(fields,tab="bulk",compare=source.run_id)).status_code==400
 
         def post(op, **kwargs):
             result = client.post("/seo/keywords/"+op,data=dict(project="Research",token=token,**kwargs),
