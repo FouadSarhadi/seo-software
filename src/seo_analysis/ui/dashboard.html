@@ -28,10 +28,12 @@
 {% if choices[source].status=='partial' or meta.partial or meta.capped %}<p role="alert">Partial coverage. Rows may be missing.</p>{% endif %}
 {% if legacy %}<p>Imported detail only. Query breakdowns can omit clicks and impressions. Import daily totals for a property trend.</p>{% endif %}
 {% if trend %}
+{{ controls.periods('Snapshot period',ranges,steps) }}
+<small>Presets end on {{ end }}. Earlier and later move by the selected number of calendar days. Changing dates clears row selections.</small>
 <form class="controls">{{ pinned(state, ['start','end','page','pick']) }}
 <label>From<input name="start" type="date" min="{{ start }}" max="{{ end }}" value="{{ state.start }}" required></label>
 <label>Through<input name="end" type="date" min="{{ start }}" max="{{ end }}" value="{{ state.end }}" required></label>
-<button>Apply dates</button><a href="{{ seo_url('dashboard',project=project,source=source) }}">Full period</a></form>
+<button>Apply dates</button></form>
 <div class="tiles">{% for k,label in labels.items() %}
 <a data-metric="{{ k }}" href="{{ href(metric=k) }}#trend" {% if k==state.metric %}aria-current="true"{% endif %}>{{ label }}<strong>{{ number(metrics[k]) }}</strong>
 {% if previous and previous[k] is not none and metrics[k] is not none %}<small>{{ '%+.2f'|format(metrics[k]-previous[k]) }}{{ ' pp' if k=='ctr' else '' }} vs previous</small>{% endif %}</a>

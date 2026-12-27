@@ -169,6 +169,21 @@ def build_view(project, source, data, args):
         state["ranking_scope"] = args["ranking_scope"]
     def link(**changes):
         return "/seo/dashboard?" + urlencode(state | changes, doseq=True)
+    def range_link(first, last):
+        return link(start=first.isoformat(),end=last.isoformat(),page=1,pick=[])+"#search-console"
+
+    first, last = parse(start), parse(end)
+    ranges = []
+    for count in (7, 28, 90):
+        if (last-first).days >= count:
+            anchor = last-timedelta(days=count-1)
+            ranges.append((f"Last {count} days",range_link(anchor,last),parse(left)==anchor and right==end))
+    ranges.append(("Full period",range_link(first,last),left==start and right==end))
+    width = timedelta(days=len(days))
+    steps = [
+        ("Earlier period",range_link(parse(left)-width,parse(right)-width) if parse(left)-first>=width else ""),
+        ("Later period",range_link(parse(left)+width,parse(right)+width) if last-parse(right)>=width else ""),
+    ]
     segments = []
     for i, (_, value) in enumerate(trend):
         if value is None:
@@ -180,7 +195,7 @@ def build_view(project, source, data, args):
     scope = ReportContext("dashboard", project, source, target=meta.get("property"),
                           period=f"{left} – {right}", comparison=before[0] if comparison else "",
                           filters=term)
-    return dict(segments=segments, scope=scope, meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
+    return dict(segments=segments, ranges=ranges, steps=steps, scope=scope, meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
                 previous=comparison, prior=before[0], trend=trend, peak=peak, missing=len(days)-len(samples),
                 columns=columns, labels=LABELS, rows=rows, shown=shown, picked=selected,
                 carried=selected.difference(r["key"] for r in shown), window_only=window_only,
@@ -213,6 +228,8 @@ def review_window(history, project, source, data, view, detail, artifact):
             except (HTTPException, OSError, KeyError, ValueError):
                 continue
     scoped = dict(project=project, source=source, ga4_source=gid, start=start, end=end, sort="decline")
+    for field in ("start","end","metric","ranking_scope","order_by","direction","q","col","page"):
+        scoped["board_"+field] = view["state"].get(field)
     def link(**extra):
         return report_url("organic-traffic-insights", **(scoped | extra))
 

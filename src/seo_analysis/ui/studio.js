@@ -9,8 +9,14 @@ for (const chart of document.querySelectorAll('[data-chart]')) {
     buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(index === i)));
     panels.forEach((panel,i) => {panel.hidden = index !== i;});
   };
-  buttons.forEach((button,i) => button.addEventListener('click',() => choose(i)));
-  choose(0);
+  const key = chart.dataset.chart;
+  buttons.forEach((button,i) => button.addEventListener('click',() => {
+    choose(i);
+    const measures = {...history.state?.measures, [key]:panels[i].dataset.measure};
+    history.replaceState({...history.state, measures}, '');
+  }));
+  const saved = history.state?.measures?.[key];
+  choose(Math.max(0,panels.findIndex(panel => panel.dataset.measure === saved)));
   controls.hidden = false;
 }
 const navigationToggle = byId('navigation-toggle');

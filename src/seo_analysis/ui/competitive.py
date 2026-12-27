@@ -433,6 +433,11 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                 window = {d:window[d] for d in last_days.values()}
         ctx["trends"] = list(trend(window,current,targets,mode,bands))
     if report == "domain-overview":
+        def history_date(selected):
+            # Keep an explicit baseline only while it remains a valid earlier observation.
+            pinned = state.get("baseline","")
+            return href(day=selected,baseline=pinned if pinned<selected else "")
+        ctx["history_date"] = history_date
         markets = []
         regional = []
         for code, other in scopes.items():

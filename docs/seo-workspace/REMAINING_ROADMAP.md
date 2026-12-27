@@ -8,7 +8,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **Current milestone.** The [R0 and R1 pilot](R0_R1.md) raised estimated parity from 62.37 to **62.87/100**. See the [interaction register](W0_WITNESSES.csv) and [feature checks](R_ACCEPTANCE.csv). The two scores to track separately are historical parity and demonstrated workflow coverage. Do not conflate fixture checks with live accuracy.
 
-**Next batch.** Continue R1 with reusable period and segment controls across Dashboard and Domain Overview. Preserve dates, market, device and evidence when drilling through or returning. Reuse these components for Position Tracking and the historical and link-type charts on Backlink Analytics screen 37. Keep each date's denominator visible and test missing samples separately from measured zero. Then take the R2 investigation through to a recorded action. Advance other work when an external comparison is blocked.
+**Next batch.** Dashboard and Domain Overview now share period controls and retain context on the tested evidence paths. Extend these components to Position Tracking (41) and the historical and link-type charts on Backlink Analytics (37). Keep each date's denominator visible and test missing samples separately from measured zero. Then take the R2 investigation through to a recorded action. Advance other work when an external comparison is blocked.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

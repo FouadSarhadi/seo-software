@@ -228,6 +228,15 @@ def register_insights(app, history, render, detail, artifact_path, form):
         state = dict(project=project,source=source or "off",ga4_source=ga_id or "off",start=view["start"],end=view["end"],
                      view="queries" if mode else "pages",landing_page=page,q=term,sort=args.get("sort"),
                      back_q=args.get("back_q",""),back_p=args.get("back_p","1"))
+        board = {}
+        if source and args.get("board_start") and args.get("board_end"):
+            board = {key:args["board_"+key] for key in
+                     ("start","end","metric","ranking_scope","order_by","direction","q","page")
+                     if args.get("board_"+key)}
+            board["col"] = args.getlist("board_col")
+            state.update({"board_"+key:value for key,value in board.items()})
+        dashboard_link = report_url("dashboard", project=project, source=source,
+                                    **(board or (dict(start=view["start"],end=view["end"]) if source else {})))
         def link(**kwargs):
             return report_url(REPORT, **(state|kwargs))
         if args.get("export"):
@@ -249,6 +258,6 @@ def register_insights(app, history, render, detail, artifact_path, form):
                       selected={"name":project},connections={k:history.google_connection(project,k) for k in ("gsc","ga4")},
                       auth=job if job and job["project"]==project else None, sync=jobs.get(project),
                       error=args.get("error"),first_day=last-timedelta(days=55),last_day=last,
-                      sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
+                      dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
                       lists=store.lists(project),campaigns=store.campaigns(project),**view)
     return insights

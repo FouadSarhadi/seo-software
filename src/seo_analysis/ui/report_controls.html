@@ -20,3 +20,13 @@
 <label>Rows<select name="subset"><option value="all">All filtered</option><option value="selected">Selected only</option></select></label>
 <button name="export" value="csv">Export CSV</button><button name="export" value="xlsx" class="quiet">Excel</button>
 {% endmacro %}
+
+{% macro periods(name, choices, steps=[]) %}
+<div class="period-controls">
+<nav class="match-strip" aria-label="{{ name }}">
+{% for label,url,selected in choices %}<a href="{{ url }}"{% if selected %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% if steps %}<nav class="links" aria-label="{{ name }} navigation">
+{% for label,url in steps %}{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-disabled="true">{{ label }}</span>{% endif %}{% endfor %}
+</nav>{% endif %}</div>
+{% endmacro %}

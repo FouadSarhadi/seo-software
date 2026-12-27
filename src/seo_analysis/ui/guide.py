@@ -2,10 +2,10 @@
 
 TOOL_HELP = {
     "projects": "Compare clicks or campaigns across projects. Check the dates. Select a site to open its report. Use Create project to add a site.",
-    "dashboard": "Review one project. Select a page losing clicks to see its queries. A dash means no reliable comparison.",
+    "dashboard": "Review one project. Under Search Console, choose a period. Open a losing page to see queries, then return with Dashboard.",
     "site-audit": "Compare health, errors or warnings below the project table. Select a site to review findings. Check limited crawls separately.",
     "position-tracking": "Choose a campaign and date. Check Alerts for drops, Pages for ranking URLs and Collection queue for searches to check again.",
-    "domain-overview": "In Ranking history, compare ranked keywords with common searches. Select a date to inspect that sample.",
+    "domain-overview": "Choose a history period. Use Earlier sample to inspect an older date. Switch to Months for the last sample in each month.",
     "organic-rankings": "Compare brand and feature results. In Competitors, group related hosts by domain and filter by shared searches.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",

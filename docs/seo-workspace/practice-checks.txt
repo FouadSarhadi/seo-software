@@ -208,6 +208,10 @@ Compare your reports|Use two or more practice projects. A striped bar means the 
 176|Domain Overview / Ranking history|Compare Ranked keywords with Common searches. Select a date and check the sample. No common searches means there is no reliable ranking comparison.
 177|Keyword Magic Tool / Browse groups|Pick a group and check the table. Choose All groups. Narrow the window and check that groups move above the results.
 178|Hide navigation|Use Tab and Enter to hide the menus. Reload the page in the same tab. Choose Show navigation to bring the menus back.
+Move between dates|Choose a saved Search Console snapshot longer than two weeks and a domain sample with at least two dates.
+179|Dashboard / Snapshot period|Choose Last 7 days and note the dates. Move to Earlier period, then Later period. Confirm the dates return and any previous row selection clears. Presets count back from the snapshot end.
+180|Dashboard / Search performance|Pick Impressions and apply a page filter. Open a losing page, then use Dashboard in the report header. Check the original date range, filter and metric. The decline list always measures clicks.
+181|Domain Overview / Ranking history|Choose 1M and Months. Move to an earlier sample. Check the market, device and grouping. Select Common searches, open a date and press Back. Common searches should still be selected.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

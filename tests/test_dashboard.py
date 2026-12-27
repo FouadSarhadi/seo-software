@@ -5,7 +5,7 @@ from urllib.parse import parse_qs, urlsplit
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
-from seo_analysis.ui.dashboard import portfolio
+from seo_analysis.ui.dashboard import portfolio, build_view
 from seo_analysis.ui.studio import create_studio, studio_workspace
 from seo_analysis.storage.history import History
 
@@ -122,3 +122,21 @@ def test_dashboard_from_projects_with_zero_one_and_multiple_projects(tmp_path):
         assert open_dashboard("/seo/projects?project=Second")[0].url.params["project"] == "Second"
         assert client.get("/seo/dashboard?source=ambiguous").status_code == 404
         assert client.get("/seo/dashboard?project=unknown").status_code == 404
+
+
+def test_snapshot_period_controls():
+    from starlette.datastructures import QueryParams
+    payload=dict(source=dict(period_start="2026-02-01",observed="2026-02-20"),
+                 daily=[dict(date="2026-02-20",clicks=0,impressions=10,position=1)])
+    args=QueryParams("q=car&metric=impressions&ranking_scope=IR&col=position&col=clicks")
+    view=build_view("A","snapshot",payload,args)
+    assert [r[0] for r in view["ranges"]]==["Last 7 days","Full period"]
+    recent=QueryParams(urlsplit(view["ranges"][0][1]).query)
+    assert recent["start"]=="2026-02-14" and recent.getlist("col")==["position","clicks"]
+    week=build_view("A","snapshot",payload,recent)
+    assert week["missing"]==6 and not week["steps"][1][1]
+    prior=QueryParams(urlsplit(week["steps"][0][1]).query)
+    assert prior["start"]=="2026-02-07" and prior["end"]=="2026-02-13"
+    assert prior["q"]=="car" and prior["ranking_scope"]=="IR" and "pick" not in prior
+    earlier=build_view("A","snapshot",payload,prior)
+    assert not earlier["steps"][0][1] and earlier["steps"][1][1]==view["ranges"][0][1]

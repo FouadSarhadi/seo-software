@@ -4,6 +4,12 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R1 period controls and return paths, 27 December 2026
+
+- Cases 179 to 181 cover snapshot presets, adjacent periods, report header return and chart history. Check your own property's dates and market labels when live data is available.
+- Twelve tests passed across Dashboard, owned workflow, Insights and competitive reports with one existing Starlette warning. The five-report pilot passed at 1440 and 390, including keyboard chart selection and Back. Guide validation, Ruff and mypy passed.
+- R1.13 is demonstrated locally. Historical parity stays at 62.87/100. These controls improve the existing workflow without changing the demonstrated accuracy or coverage of its sources.
+
 ## R0 and R1 pilot, 27 December 2026
 
 [Feature checks](R_ACCEPTANCE.csv) record the fixed pilot set separately from follow-up and secondary work. Cases 173 to 178 in the workbook cover chart switching, navigation, scope and narrow screens. Compare personal project dates and the intended language by hand. Live property reconciliation, real regional observations, private control outcomes and large crawls remain open.

@@ -1,7 +1,7 @@
 {% macro context() %}{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">{% endmacro %}
 {% macro num(x) %}{{ '—' if x is none else x|round(2) }}{% endmacro %}
 <p class="crumbs">SEO / <bdi>{{ project }}</bdi></p><div class="page-head"><h1>Organic Traffic Insights</h1>
-<a href="{{ seo_url('dashboard',project=project,source=state.source if meta else '',start=start if meta else '',end=end if meta else '') }}">Dashboard</a></div>
+<a href="{{ dashboard_link }}">Dashboard</a></div>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if auth %}<section>
 {% if auth.state=='starting' %}Waiting for Google consent…<meta http-equiv="refresh" content="3">
@@ -55,6 +55,7 @@
 <nav class="tabs"><a href="{{ link(view='pages',landing_page='',q='') }}">Pages</a><a href="{{ link(view='queries',landing_page='',q='') }}">Queries</a><a href="{{ link(export=1) }}">Export filtered CSV</a></nav>
 {% if state.landing_page %}<p><bdi>{{ state.landing_page }}</bdi> · <a href="{{ link(view='pages',landing_page='',q=state.back_q,p=state.back_p) }}" id="return-page">Back to filtered pages</a></p>{% endif %}
 <form class="controls">{% for k in ['project','source','ga4_source','view','landing_page','back_q','back_p'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}
+{% for k,v in state.items() if k.startswith('board_') %}{% for val in (v if k=='board_col' else [v]) %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}{% endfor %}
 <label>Start<input type="date" name="start" value="{{ start }}"></label><label>End<input type="date" name="end" value="{{ end }}"></label>
 <label>Contains<input name="q" value="{{ state.q }}"></label><label>Order<select name="sort"><option>Clicks</option><option value="decline" {% if state.sort=='decline' %}selected{% endif %}>Largest decline</option></select></label><button>Apply</button></form>
 <p>{{ rows|length }} results · {{ start }} – {{ end }}{% if previous %} · Click change vs equal period from {{ previous }}{% endif %}. Missing observations are unknown.</p>

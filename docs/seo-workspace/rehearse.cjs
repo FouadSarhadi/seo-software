@@ -41,6 +41,12 @@ if(process.argv.includes('--pilot')){
         assert(await p.locator('#create-project').isVisible());
       }
       if(slug==='dashboard'){
+        await p.getByRole('link',{name:'Last 7 days',exact:true}).click();
+        assert.equal(new URL(p.url()).searchParams.get('start'),'2026-01-14');
+        await p.getByRole('link',{name:'Earlier period'}).click();
+        assert.equal(new URL(p.url()).searchParams.get('end'),'2026-01-13');
+        await p.getByRole('link',{name:'Later period'}).click();
+        assert.equal(new URL(p.url()).searchParams.get('start'),'2026-01-14');
         const toggle=p.locator('#navigation-toggle');
         await toggle.press('Enter');
         await p.reload();
@@ -53,6 +59,17 @@ if(process.argv.includes('--pilot')){
         await buttons.last().press('Enter');
         assert.equal(await buttons.last().getAttribute('aria-pressed'),'true');
         assert.equal(await p.locator(selector+' [data-measure]:visible').count(),1);
+        if(slug==='domain-overview'){
+          const originURL=p.url();
+          await p.locator(selector+' [data-measure]:visible a').first().click();
+          await p.goBack();
+          assert.equal(p.url(),originURL);
+          assert.equal(await buttons.last().getAttribute('aria-pressed'),'true');
+          await p.getByRole('link',{name:'1M',exact:true}).click();
+          await p.getByRole('link',{name:'Months',exact:true}).click();
+          assert.equal(new URL(p.url()).searchParams.get('period'),'1M');
+          assert.equal(new URL(p.url()).searchParams.get('granularity'),'months');
+        }
       }
       if(slug==='keyword-magic-tool'){
         const rail=await p.locator('.group-layout>details').boundingBox();

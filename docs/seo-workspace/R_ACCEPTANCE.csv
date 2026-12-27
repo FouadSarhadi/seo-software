@@ -13,7 +13,7 @@ R1.09,17,Pilot,Local,Show at least three catalog rows at 1440 by 900 and stack t
 R1.10,18 and 19,Pilot,Local,Retain active match mode with results and a group rail at both widths,rehearse.cjs --pilot
 R1.11,17 and 40,Pilot,Local,Selected and filtered CSV and Excel rows match the underlying fixture,rehearse.py --review
 R1.12,All five,Pilot,Local,No document overflow or external request at desktop or phone width,rehearse.cjs --pilot
-R1.13,3 and 40,Follow-up,Pending,Retain market period filters and prior sample after opening evidence and returning,Next R1 browser case
+R1.13,3 and 40,Follow-up,Local,Retain market period filters and prior sample after opening evidence and returning,test_owned_workflow.py and test_competitive.py and rehearse.cjs --pilot
 R1.14,43,Follow-up,External,Reconcile property and snapshot ranges across live projects,Manual check 173 with authorized properties
 R1.15,42,Follow-up,External,Verify incomplete large crawls and cancellation on the intended host,TEST_LOG.md
 R1.16,3,Follow-up,External,Compare matched queries with a representative regional sample,Manual check 176 with authorized data

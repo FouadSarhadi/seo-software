@@ -102,6 +102,14 @@ def test_competitor_journey(tmp_path):
         for invalid in [dict(interval="weeks"),dict(channel="all"),dict(from_day="2026-01-02",to_day="2026-01-01")]:
             assert client.get(compare,params=state|invalid).status_code==400
         domain = doc("/seo/domain-overview",**state)
+        pinned = doc("/seo/domain-overview",**state,period="1M",granularity="months",baseline="2026-01-01")
+        older = pinned.select_one('a:-soup-contains("Earlier sample")')["href"]
+        moved = parse_qs(urlsplit(older).query)
+        assert moved["day"]==["2026-01-01"] and "baseline" not in moved
+        assert moved["period"]==["1M"] and moved["granularity"]==["months"] and moved["q"]==["red"]
+        earlier = doc(older)
+        later = earlier.select_one('a:-soup-contains("Later sample")')["href"]
+        assert parse_qs(urlsplit(later).query)["scope"]==moved["scope"]
         link = domain.select_one('a[href^="/seo/keyword-gap?"]')["href"]
         args = {k:v[0] for k,v in parse_qs(urlsplit(link).query).items()}
         args["segment"] = "Weaker"

@@ -29,6 +29,7 @@
 {% if earlier %}<label>Compare with<select name="baseline"><option value="">Previous observation</option>
 {% for d in earlier %}<option {% if state.baseline==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>{% endif %}
 {% if state.period %}{{ field('period',state.period) }}{% endif %}
+{% if state.granularity %}{{ field('granularity',state.granularity) }}{% endif %}
 {% if report=='top-pages' %}<label>URL contains<input name="page_url" value="{{ state.page_url }}" dir="auto"></label>{% endif %}
 {% if report=='organic-rankings' and state.section=='changes' %}
 <label>Movement<select name="change_filter">{% for k,label in [('any','Any size'),('three','At least 3 places'),('ten','At least 10 places'),('switched','Ranking URL changed')] %}<option value="{{ k }}" {% if state.change_filter==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
@@ -45,8 +46,16 @@
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
 <p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Ranking tables count organic slots only. Absence applies to this sample.</p>
 {% if report in ['domain-overview','organic-rankings','top-pages'] and (report in ['domain-overview','top-pages'] or state.section in ['overview','positions']) and not inspect %}
-<nav class="match-strip" aria-label="History period">{% for label in periods %}<a href="{{ go(period=label) }}" {% if period==label %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
-<p>History ends on {{ state.day }} UTC. The comparison date is set separately.</p>{% endif %}
+{% set choices=[] %}{% set steps=[] %}
+{% for label in periods %}{% set _=choices.append((label,go(period=label),period==label)) %}{% endfor %}
+{% if report=='domain-overview' %}
+{% set pos=days.index(state.day) %}
+{% for label,index in [('Earlier sample',pos+1),('Later sample',pos-1)] %}
+{% set _=steps.append((label,history_date(days[index]) if 0<=index<days|length else '')) %}
+{% endfor %}
+{% endif %}
+{{ controls.periods('History period',choices,steps) }}
+<p>History ends on {{ state.day }} UTC. An explicit comparison date stays pinned while it precedes the selected sample. Otherwise the previous observation is used.</p>{% endif %}
 {% if report=='compare-domains' and not inspect %}{% include 'peer_channels.html' %}{% endif %}
 {% if not samples %}<p role="status">No queries match this filter. Ranking coverage cannot be assessed.</p>{% endif %}
 {% if inspect %}
@@ -95,7 +104,7 @@
 {% for k,n,mentions,cited,start,end in ai_stats %}<p><a href="{{ seo_url('sources-overview',project=project,dataset=state.answers,brands=state.brand,platform=k[0],model=k[1],language=k[2]) }}">{{ k|join(' · ') }}</a> · {{ start[:10] }} to {{ end[:10] }} · {{ n }} answer{{ "s" if n!=1 }} · {{ mentions if state.brand else '—' }} mentioning {{ state.brand or 'a brand' }} · {{ cited }} citing the target domain</p>{% endfor %}
 </details>{% endif %}
 {% if report=='domain-overview' %}
-<nav class="match-strip" aria-label="History grouping"><a href="{{ go(granularity='') }}" {% if not state.granularity %}aria-current="page"{% endif %}>Days</a><a href="{{ go(granularity='months') }}" {% if state.granularity=='months' %}aria-current="page"{% endif %}>Months</a></nav>
+{{ controls.periods('History grouping',[('Days',go(granularity=''),not state.granularity),('Months',go(granularity='months'),state.granularity=='months')]) }}
 {% if state.granularity %}<p>Each month shows the last observed date within the selected period. Months without observations are omitted.</p>{% endif %}
 <h2>Distribution by market</h2><p>Same date, device, depth, engine and language. Query sets may differ.</p>
 <div class="tiles">{% for code,market,n,k in markets %}<a href="{{ go(scope=code,baseline='') }}">{{ market }} · {{ n }} sampled<strong>{{ k if n else '—' }} ranked</strong></a>{% endfor %}</div>
@@ -109,8 +118,8 @@
 {% if report=='domain-overview' and trends %}
 {% set totals=[] %}{% set coverage=[] %}
 {% for date,n,past,present in trends %}
-{% set _=totals.append((date,go(day=date,baseline=''),past[0].keywords if n else none,n|string ~ ' common searches')) %}
-{% set _=coverage.append((date,go(day=date,baseline=''),n,'Compared with ' ~ state.day)) %}
+{% set _=totals.append((date,history_date(date),past[0].keywords if n else none,n|string ~ ' common searches')) %}
+{% set _=coverage.append((date,history_date(date),n,'Compared with ' ~ state.day)) %}
 {% endfor %}
 {{ comparison_chart.chart('Ranking history',[('Ranked keywords',totals,none),('Common searches',coverage,none)],'Select a date to open that sample. Missing dates are omitted. A sample with no overlap cannot establish a ranking count.') }}
 {% endif %}
@@ -118,14 +127,14 @@
 <p>Best position for {{ targets[0] }} · paired searches by date</p>
 <div style="display:flex;height:115px;align-items:end;gap:5px;overflow-x:auto">
 {% set colors=['#1471ce','#44a4f1','#2cb297','#edac36','#955ac0'] %}
-{% for date,n,past,present in trends %}<a href="{{ go(day=date,baseline='') }}" aria-label="{{ date }} · {{ past[0].keywords }} of {{ n }} ranked" style="flex:1;min-width:62px;max-width:150px;text-align:center;font-size:11px">
+{% for date,n,past,present in trends %}<a href="{{ history_date(date) if report=='domain-overview' else go(day=date,baseline='') }}" aria-label="{{ date }} · {{ past[0].keywords }} of {{ n }} ranked" style="flex:1;min-width:62px;max-width:150px;text-align:center;font-size:11px">
 {% for count in past[0].buckets %}<span title="{{ bands[loop.index0]|join('–') }} · {{ count }}" style="display:block;height:{{ 90*count/(samples|length) }}px;background:{{ colors[loop.index0] }}"></span>{% endfor %}{{ date }}</a>{% endfor %}</div>
 <p>{% for lo,hi in bands %}<span style="border-left:10px solid {{ colors[loop.index0] }};padding:0 10px 0 4px">{{ lo }}–{{ hi }}</span>{% endfor %}</p>
 {% endif %}
 <p>Each date uses only searches also measured on {{ state.day }}. Read each pair as row date / selected date. Paid, shopping and traffic estimates are excluded.</p>
 <div class="table"><table data-layout="series"><tr><th>Date UTC</th><th>Common queries</th><th>Target</th><th>Ranked</th>{% for lo,hi in bands %}<th>{{ lo }}–{{ hi }}</th>{% endfor %}</tr>
 {% for date,n,past,present in trends %}{% for row in past %}{% set now=present[loop.index0] %}
-<tr><td><a href="{{ go(day=date,baseline='') }}">{{ date }}</a></td><td>{{ n }}</td><td>{{ row.target }}</td><td>{{ row.keywords ~ ' / ' ~ now.keywords if n else '—' }}</td>
+<tr><td><a href="{{ history_date(date) if report=='domain-overview' else go(day=date,baseline='') }}">{{ date }}</a></td><td>{{ n }}</td><td>{{ row.target }}</td><td>{{ row.keywords ~ ' / ' ~ now.keywords if n else '—' }}</td>
 {% for count in row.buckets %}<td>{{ count ~ ' / ' ~ now.buckets[loop.index0] if n else '—' }}</td>{% endfor %}</tr>{% endfor %}{% endfor %}</table></div>
 {% if comparisons and state.section=='overview' %}<h2>Pairwise overlap with {{ targets[0] }}</h2>
 <div class="table"><table data-layout="comparison"><tr><th>Competitor</th><th>Keywords</th><th>Shared</th><th>Target only</th><th>Competitor only</th></tr>

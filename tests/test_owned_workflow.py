@@ -64,7 +64,16 @@ def test_decline_to_list_and_property_change(tmp_path):
         board = doc("/seo/projects?order=change")
         assert "Zulu" in board.select_one("[data-id]").text
         assert "-30" in board.select_one("[data-id]").text
-        comparison = doc(str(response.url)).select_one(".recovery")
+        board_url = str(response.url)+"&q=example&metric=impressions&direction=asc&col=clicks&col=position"
+        comparison = doc(board_url).select_one(".recovery")
+        detail = doc(comparison.select_one("a.metric-point")["href"])
+        returned = detail.select_one('main .page-head a[href^="/seo/dashboard?"]')["href"]
+        from urllib.parse import parse_qs, urlsplit
+        args = parse_qs(urlsplit(returned).query)
+        assert args["metric"]==["impressions"] and args["direction"]==["asc"]
+        assert args["q"]==["example"] and args["col"]==["clicks","position"]
+        assert args["start"]==[FIELDS["start"]] and args["end"]==[FIELDS["end"]]
+        assert doc(returned).select_one('[data-metric="impressions"][aria-current]')
         assert "-30 clicks" in comparison.text and "-35 clicks" in comparison.text
         assert "Matches project website" in comparison.text
         page_link = comparison.select_one("a.metric-point")["href"]
