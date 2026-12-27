@@ -25,4 +25,27 @@
 {% if case.task %}<p role="status">Saved action / {{ case.task.note }}</p>{% endif %}
 <label>Next action<textarea dir="auto" name="action" required maxlength="500" rows="2" placeholder="What will you check or change on this page?">{{ case.task.action if case.task else '' }}</textarea></label>
 <button>{{ 'Update action' if case.task else 'Save action' }}</button> <small>Saved locally for this query, URL, snapshot and period.</small>
-</form></section>
+</form>
+{% if case.task %}
+<h3>Follow up</h3>
+<p>Changes in clicks and crawl findings are independent observations. Neither proves that an action caused a change.</p>
+<div class="grid">
+<section id="crawl-check"><h3>Technical changes</h3>
+{% set check=case.crawl_check %}
+{% if check.reason %}<p>{{ check.reason }}</p>
+{% else %}<a href="{{ check.link }}">Compare crawls</a> / {{ check.base[:10] }} to {{ check.started[:10] }}
+{% for rule,status in check.rules %}<p>{{ rule }} / <b>{{ status }}</b></p>{% else %}<p>No recorded rule changes for this page.</p>{% endfor %}{% endif %}
+</section>
+<section id="search-check"><h3>Later search performance</h3>
+<p>Compare the same page and query over an equal number of days ending on the later snapshot's last date.</p>
+<form action="#investigation" class="controls">
+{% for k,v in state.items() if v %}{% for val in (v if k=='board_col' else [v]) %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}{% endfor %}
+<input type="hidden" name="p" value="{{ n }}"><input type="hidden" name="investigate" value="{{ case.query }}">
+<label>Later snapshot<select name="compare_source" required><option value="">Choose a snapshot</option>
+{% for key,item in sources.items() %}<option value="{{ key }}" {% if key==case.compare_source %}selected{% endif %}>{{ item.label }}</option>{% endfor %}
+</select></label><button>Compare clicks</button></form>
+{% if case.later %}{% if case.later.reason %}<p role="status">{{ case.later.reason }}</p>
+{% else %}<p>{{ case.later.start }} to {{ case.later.end }}</p>
+<p>{{ case.later.previous }} to {{ case.later.current }} clicks / <strong>{{ '%+d'|format(case.later.change) }} clicks</strong></p>
+{% endif %}{% endif %}</section></div>
+{% endif %}</section>

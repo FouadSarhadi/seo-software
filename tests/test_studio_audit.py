@@ -70,6 +70,11 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         assert case.status_code==200
         audit_link=BeautifulSoup(case.content,"html.parser").select_one('#investigation a[href*="audit="]')
         assert first in audit_link["href"] and url in dom(audit_link["href"]).main.text
+        from seo_analysis.ui.investigation import subsequent_audit
+        task=history.save_task("First","test.follow",site.base+"/",action="Add title",review_context={"audit":first})
+        def recheck():
+            return subsequent_audit(history,"First",task,history.show,lambda data,name:None)
+        assert "Run a comparable" in recheck()["reason"]
         def indexed(ctx, request):
             write_json(ctx.directory / "inspection.json", {
                 "url": request.url, "retrieved_at": "2026-03-01", "property": "example",
@@ -111,6 +116,8 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         third, latest = crawl(2)
         final = dom(latest.main.select_one('a[href*="section=compare"]')["href"])
         assert "Fixed" in final.main.text
+        check=recheck()
+        assert ("seo.missing-title","Fixed") in check["rules"] and first in check["link"]
         assert int(final.select_one(".tiles article:nth-child(2) strong").text) >= 1
         assert "fixed" in dom(ROOT+"?order=health").main.text
 

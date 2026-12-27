@@ -4,6 +4,12 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R2 saved actions and follow-up, 27 December 2026
+
+Workbook cases 188 to 190 cover reopening an action from a different snapshot, comparing the later period and checking the original and subsequent crawls. Verify your actual property, date coverage and exact URL when authorized data is ready. Do not infer the effect of an action from click changes alone.
+
+Eighteen focused tests passed with one Starlette warning. Coverage includes legacy task migration, editing without losing the baseline, project isolation, incomplete or incompatible snapshots, the measured click difference, crawl evidence and link tasks. The Edge rehearsal exercised the saved action list and rejection of overlapping dates on mobile. All 30 routes passed at four widths. Both guide checks, Ruff and mypy passed. The 43-screen estimate stays at 62.91 because Organic Traffic Insights is outside its denominator.
+
 ## R2 decline investigations, 27 December 2026
 
 Cases 185 to 187 cover the path from a losing page to a query, independent ranking evidence, a matching audit and a saved action. Use an authorized property later to compare reporting dates, device and market, verify isolation across projects and periods and check the response time with large crawls. The panel checks up to five recent runs of each type.

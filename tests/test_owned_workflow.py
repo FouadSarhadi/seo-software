@@ -155,3 +155,42 @@ def test_dashboard_ranking_scope(tmp_path):
             assert response.select_one("select[name=ranking_scope] option[selected]").text == opt.text
             assert opt["value"] in response.select_one(".dash-metrics a[href*='organic-rankings']")["href"]
         assert "Unavailable source" in client.get(path+"&ranking_scope=invalid").text
+
+
+def test_follow_up_only_pairs_complete_non_overlapping_dates(tmp_path):
+    from urllib.parse import urlencode
+    from seo_analysis.ui.investigation import saved_reviews
+    ws = studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("Follow")
+    history.add_project("Separate")
+    def add(project,days,prop=FIELDS["property"]):
+        rows="Date,Page,Query,Clicks,Impressions\n"+"".join(
+            f"2026-01-{day:02},https://example.test/one,topic,{day},45\n" for day in days)
+        return save(history,project,dict(property=prop,start="2026-01-01",end="2026-01-06"),[rows.encode()])
+    baseline=add("Follow",[1,2])
+    path="/seo/organic-traffic-insights?"+urlencode(dict(project="Follow",source=baseline,
+         start="2026-01-01",end="2026-01-02",landing_page="https://example.test/one",investigate="topic"))
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as c:
+        panel=BeautifulSoup(c.get(path).content,"html.parser").select_one("#investigation")
+        fields={i["name"]:i["value"] for i in panel.select("form input")}
+        assert c.post("/seo/insights/action",data=fields|{"action":"Check copy"}).status_code==200
+        other=add("Separate",[5,6])
+        complete=add("Follow",[5,6])
+        missing=add("Follow",[5])
+        wrong=add("Follow",[5,6],"sc-domain:other.test")
+        assert c.get(path+"&compare_source="+other).status_code==404
+        def compare(key):
+            return BeautifulSoup(c.get(path+"&compare_source="+key).content,"html.parser").select_one("#search-check").text
+        assert "+8 clicks" in compare(complete)
+        assert "every day" in compare(missing)
+        assert "does not match" in compare(wrong)
+        task,=history.tasks("Follow")
+        legacy=task|{"review_context":""}
+        assert next(saved_reviews([legacy],{baseline}))["link"]
+        assert not next(saved_reviews([legacy|{"title":"fake"}],{baseline}))["link"]
+    with TestClient(create_studio(ws),base_url=ORIGIN) as reopened:
+        current=BeautifulSoup(reopened.get("/seo/organic-traffic-insights?project=Follow&source="+complete).content,"html.parser")
+        link=current.select_one("#saved-actions a")["href"]
+        assert baseline in link and "Check copy" in reopened.get(link).text
+        assert "Check copy" not in reopened.get("/seo/organic-traffic-insights?project=Separate").text

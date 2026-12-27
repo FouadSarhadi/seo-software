@@ -128,6 +128,7 @@ MIGRATIONS = [
             source TEXT NOT NULL, item TEXT NOT NULL, phrase TEXT NOT NULL,
             PRIMARY KEY(project,source,item))""",
     ),
+    ("ALTER TABLE tasks ADD COLUMN review_context TEXT NOT NULL DEFAULT ''",),
 ]
 
 
@@ -272,7 +273,7 @@ class History:
             db.execute("DELETE FROM google_connections WHERE project=? AND service=?", (project or "", service))
 
     def save_task(self, project, rule, page_key, *, action, title="", note="", criterion="",
-                  baseline_run="", baseline_fingerprint="", progress="accepted", link_event=None):
+                  baseline_run="", baseline_fingerprint="", progress="accepted", link_event=None, review_context=None):
         """Accept a suggestion as a task. Repeating the submission updates the same row.
 
         An empty note never overwrites a recorded one, so two operators editing concurrently
@@ -286,8 +287,8 @@ class History:
                 if prior and prior["progress"] == progress and (not note or prior["note"] == note):
                     return dict(prior)
             db.execute("""INSERT INTO tasks (project, rule, page_key, action, title, note, criterion,
-                          baseline_run, baseline_fingerprint, progress, verification, created_at, updated_at)
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unassessed', ?, ?)
+                          baseline_run, baseline_fingerprint, progress, verification, created_at, updated_at, review_context)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unassessed', ?, ?, ?)
                           ON CONFLICT(project, rule, page_key) DO UPDATE SET action=excluded.action,
                           title=excluded.title,
                           note=CASE WHEN excluded.note <> '' THEN excluded.note ELSE tasks.note END,
@@ -295,7 +296,7 @@ class History:
                                          ELSE tasks.criterion END,
                           updated_at=excluded.updated_at""",
                        (project, rule, page_key, action, title, note, criterion, baseline_run,
-                        baseline_fingerprint, progress, now, now))
+                        baseline_fingerprint, progress, now, now, json.dumps(review_context) if review_context else ''))
             if link_event is not None:
                 db.execute("UPDATE tasks SET progress=? WHERE project=? AND rule=? AND page_key=?",
                            (progress,project,rule,page_key))

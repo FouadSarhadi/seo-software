@@ -25,7 +25,9 @@ R2.01,Organic Traffic Insights,Decline,Local,Revalidate a project snapshot and e
 R2.02,Organic Traffic Insights,Decline,Local,Exclude later and fallback-market captures and expose the matching ranking evidence,test_owned_workflow.py
 R2.03,Organic Traffic Insights,Decline,Local,Open an exact URL in a saved audit or offer crawl setup,test_studio_audit.py and test_owned_workflow.py
 R2.04,Organic Traffic Insights,Decline,Local,Save and revise an action while retaining Dashboard context,test_owned_workflow.py and review.cjs
-R2.05,Organic Traffic Insights,Follow-up,Pending,Compare a later period and subsequent audit without attributing causation,Next R2 test
+R2.05,Organic Traffic Insights,Follow-up,Local,Compare a later period and subsequent audit without attributing causation,test_owned_workflow.py and test_studio_audit.py
+R2.06,Organic Traffic Insights,Follow-up,Local,Preserve old action records and keep the original crawl after editing,test_history.py
+R2.07,Organic Traffic Insights,Follow-up,Local,Reopen a saved investigation from a different snapshot in the same project,test_owned_workflow.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

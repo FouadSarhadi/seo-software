@@ -2,6 +2,13 @@
 {% macro num(x) %}{{ '—' if x is none else x|round(2) }}{% endmacro %}
 <p class="crumbs">SEO / <bdi>{{ project }}</bdi></p><div class="page-head"><h1>Organic Traffic Insights</h1>
 <a href="{{ dashboard_link }}">Dashboard</a></div>
+{% if reviews %}
+<details id="saved-actions"><summary>Saved actions ({{ reviews|length }})</summary>
+{% for review in reviews %}<section><strong dir="auto">{{ review.task.action }}</strong>
+<p><bdi>{{ review.task.title }}</bdi> / <bdi>{{ review.task.page_key }}</bdi></p>
+<small>{{ review.task.note }}</small>
+{% if review.link %}<a href="{{ review.link }}">Review evidence</a>{% else %}Original snapshot unavailable{% endif %}</section>{% endfor %}
+</details>{% endif %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if auth %}<section>
 {% if auth.state=='starting' %}Waiting for Google consent…<meta http-equiv="refresh" content="3">

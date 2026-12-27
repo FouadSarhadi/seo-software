@@ -342,6 +342,13 @@ module.exports=async function review(browser,p,root){
   await casePanel.getByRole('button',{name:'Save action'}).click();
   await casePanel.getByText(/Saved action/).waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator('#saved-actions summary').click();
+  await p.locator('#saved-actions a').first().click();
+  assert.equal(await casePanel.locator('textarea').inputValue(),'Review the landing page title');
+  const sameSource=new URL(p.url()).searchParams.get('source');
+  await p.locator('#search-check select').selectOption(sameSource);
+  await p.getByRole('button',{name:'Compare clicks'}).click();
+  await p.getByText(/full non-overlapping period/).waitFor();
   await casePanel.getByRole('link',{name:'Close investigation'}).click();
   await p.getByRole('link',{name:'Review action',exact:true}).first().waitFor();
   const [csv]=await Promise.all([p.waitForEvent('download'),p.getByText('Export filtered CSV',{exact:true}).click()]);

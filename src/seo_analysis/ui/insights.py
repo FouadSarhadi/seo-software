@@ -15,7 +15,7 @@ from seo_analysis.research.owned import aligned, contains, delta, mapping
 from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.dashboard import FILE, catalog
 from seo_analysis.ui.keyword_routes import table_export
-from seo_analysis.ui.investigation import inspect_samples, query_case, review_key
+from seo_analysis.ui.investigation import inspect_samples, query_case, review_key, saved_reviews, subsequent_audit, later_search
 from seo_analysis.ui.owned_sync import collect, ANALYTICS
 from seo_analysis.ui.seo_reports import report_url
 
@@ -153,7 +153,13 @@ def register_insights(app, history, render, detail, artifact_path, form):
         change = row["change"] if row["change"] is not None else "unavailable"
         note = (f'{observed["meta"].get("property","")} / {observed["start"]} to {observed["end"]} / '
                 f'Click change {change}')
-        history.save_task(project,case["rule"],page,action=action,title=query,note=note,
+        context = dict(start=observed["start"], end=observed["end"])
+        if not history.task(project,case["rule"],page):
+            matches = inspect_samples(history,project,detail,artifact_path,page,query,observed["start"],
+                                      observed["end"],audit_only=True)["audits"]
+            if matches:
+                context["audit"] = matches[0]["run"]
+        history.save_task(project,case["rule"],page,action=action,title=query,note=note,review_context=context,
                           baseline_run=source,criterion="Check the page again and compare a later search period independently.")
         params = {key:f.get(key) for key in ("ga4_source","view","q","p","sort","back_q","back_p")}
         for key in ("start","end","metric","ranking_scope","order_by","direction","q","page"):
@@ -277,8 +283,9 @@ def register_insights(app, history, render, detail, artifact_path, form):
             n = max(1,int(args.get("p","1")))
         except ValueError:
             raise HTTPException(400) from None
+        reviews = list(saved_reviews(history.tasks(project),sources))
         if page and source:
-            tasks = {item["rule"] for item in history.tasks(project) if item["page_key"]==page}
+            tasks = {r["task"]["rule"] for r in reviews if r["task"]["page_key"]==page}
             for row in view["rows"][(n-1)*25:n*25]:
                 row["tracked_action"] = review_key(view,source,page,row["name"]) in tasks
         investigation = None
@@ -288,12 +295,19 @@ def register_insights(app, history, render, detail, artifact_path, form):
             investigation.update(inspect_samples(history,project,detail,artifact_path,page,query,
                                                 view["start"],view["end"]))
             investigation["task"] = history.task(project,investigation["rule"],page)
+            task = investigation["task"]
+            if task:
+                investigation["crawl_check"] = subsequent_audit(history,project,task,detail,artifact_path)
+                selected = args.get("compare_source","")
+                if selected:
+                    investigation["later"] = later_search(investigation,view,read(selected,sources))
+                    investigation["compare_source"] = selected
         job = app.state.google_jobs.get(args.get("connect"))
         last = date.today()-timedelta(days=4)
         return render("seo_report", report=REPORT,title="Organic Traffic Insights",project=project,
                       selected={"name":project},connections={k:history.google_connection(project,k) for k in ("gsc","ga4")},
                       auth=job if job and job["project"]==project else None, sync=jobs.get(project),
                       error=args.get("error"),first_day=last-timedelta(days=55),last_day=last,
-                      investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
+                      reviews=reviews,investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
                       lists=store.lists(project),campaigns=store.campaigns(project),**view)
     return insights

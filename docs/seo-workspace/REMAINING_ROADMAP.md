@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** Make saved investigation actions discoverable across snapshots. Compare a subsequent crawl with its original baseline and measure the same page and query in a later complete search period. Keep technical verification separate from search performance. Preserve evidence on partial data, changed properties and missed dates. Then extend the R2 diagnostics to decay, CTR and competing URLs. Continue independent work when external checks are blocked.
+**Next batch.** Saved actions now reopen their original evidence and separate later clicks from crawl changes. Extend R2 with a page and query diagnostic view for declining clicks, CTR opportunities and competing landing URLs. Show the observed denominators and evidence for each signal. Require aligned periods and keep low coverage or ambiguous assignments explicit. Continue independent work when external checks are blocked.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

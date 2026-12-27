@@ -90,3 +90,21 @@ def test_saved_target_does_not_grant_private_network_access(site, tmp_path):
     result = ToolRunner(ws).run(tools.AUDIT, CrawlConfig(site.base, "", kind="website", delay=0),
                                 project="team", saved_target="local")
     assert result.status == "failed" and not site.hits
+
+
+def test_review_context_upgrade_keeps_old_actions(tmp_path):
+    history=History(workspace(tmp_path))
+    history.path.parent.mkdir(parents=True,exist_ok=True)
+    upgrade=next(i for i,group in enumerate(MIGRATIONS) if any("ADD COLUMN review_context" in q for q in group))
+    with sqlite3.connect(history.path) as db:
+        for group in MIGRATIONS[:upgrade]:
+            for query in group:
+                db.execute(query)
+        db.execute(f"PRAGMA user_version={upgrade}")
+        db.execute("""INSERT INTO tasks(project,rule,page_key,action,created_at,updated_at)
+                   VALUES ('site','old','page','Review title','2025','2025')""")
+    old,=history.tasks("site")
+    assert old["action"]=="Review title" and old["review_context"]==""
+    history.save_task("site","new","page",action="Review",review_context={"audit":"original"})
+    updated=history.save_task("site","new","page",action="Edited",review_context={"audit":"later"})
+    assert json.loads(updated["review_context"])=={"audit":"original"}
