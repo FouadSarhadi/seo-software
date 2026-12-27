@@ -84,6 +84,33 @@ module.exports=async function review(browser,p,root){
     12:root+'topic-research?project=Writing&seed=car',13:root+'topic-research?project=Links',
     14:editorURL.replace('seo-writing-assistant','on-page-seo-checker'),
     24:planURL.replace('layout=map','layout=table'),25:planURL};
+  await p.goto(root+'sources-overview?project=Writing');
+  const answerImport=p.locator('form[action="/seo/panels/answers"]');
+  await answerImport.locator('[name=file]').setInputFiles(path.join(__dirname,'w7-answers.json'));
+  await answerImport.locator('button').click();
+  await p.locator('textarea[name=brands]').fill('Atlas Bikes | Atlas Cycles\nRiver Cycles');
+  await p.getByRole('button',{name:'Get insights'}).click();
+  await p.getByText('3 / 4',{exact:true}).first().waitFor();
+  editorial[39]=p.url();
+  await p.getByText('Without citations 2',{exact:true}).click();
+  await p.getByText('Answer evidence · 2',{exact:true}).waitFor();
+  await p.goto(root+'sensor?project=Demo');
+  await p.getByText('Dates, custom category and alerts',{exact:true}).click();
+  await p.locator('[data-panel] [name=category]').fill('Cars');
+  await p.locator('[data-panel] [name=terms]').fill('red car\nblue car');
+  await p.locator('[data-panel] [name=threshold]').fill('65');
+  await p.getByRole('button',{name:'Compare dates'}).click();
+  await p.getByText('Coverage changed',{exact:false}).first().waitFor();
+  assert.match(await p.locator('main').innerText(),/66.67%/);
+  editorial[16]=p.url();
+  await p.getByRole('link',{name:'Open domain movers'}).click();
+  editorial[15]=p.url();
+  await p.getByRole('link',{name:'a.test',exact:true}).first().click();
+  assert.match(await p.locator('main').innerText(),/Previous points/);
+  await p.goto(root+'seoquake?project=Demo');
+  assert.equal(await p.getByText('Open the official SEOquake guide',{exact:false}).getAttribute('href'),
+    'https://www.seoquake.com/guide/configuration/fast.html');
+  console.log('W7 aliases, uncited evidence, turnover, domain drill and SEOquake destination OK');
   const routes={...editorial,1:'backlink-gap',27:'backlink-audit',28:'backlink-audit',29:'backlink-audit',30:'backlinks',31:'backlinks',32:'backlinks',33:'backlinks',34:'backlinks',35:'backlinks',36:'backlinks',37:'backlinks',38:'referring-domains',2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
   const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   if(archive>0){

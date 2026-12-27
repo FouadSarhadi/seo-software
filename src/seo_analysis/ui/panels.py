@@ -20,9 +20,9 @@ AI = "sources-overview"
 RANK = "semrush-rank"
 SENSOR = "sensor"
 PANELS = {AI:"AI Sources Overview", RANK:"Domain Rank", SENSOR:"Sensor", "seoquake":"SEOquake"}
-KEYS = {AI:("dataset","brands","platform","model","language","start","end","q","site"),
-        RANK:("dataset","scope","day","q","order","host"),
-        SENSOR:("dataset","scope","day","q")}
+KEYS = {AI:("dataset","brands","platform","model","language","start","end","q","site","prompt","uncited"),
+        RANK:("dataset","scope","day","q","order","host","start","end","category","terms","threshold"),
+        SENSOR:("dataset","scope","day","q","start","end","category","terms","threshold")}
 
 
 def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,publish,render):
@@ -48,6 +48,8 @@ def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,pub
                     date.fromisoformat(state[k])
             if state["end"] and state["start"]>state["end"]:
                 raise ValueError("Choose dates in order.")
+            if state["uncited"] not in ("","1"):
+                raise ValueError("Invalid citation filter.")
             rows = json.loads(artifact(detail(rid),AI_FILE).read_text("utf8"))
             result.update(answers_model(rows,state))
         else:
@@ -91,22 +93,25 @@ def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,pub
         state = data["state"]
         if report==AI:
             return table_export("answer-evidence",["Source","Denominator","ID","Platform","Model","Language",
-                                "Observed","Prompt","Answer","Mentioned brands","Citations"],
+                                "Observed","Prompt","Answer","Mentioned brands","Citations","Brand definitions","Uncited"],
                                 ([state["dataset"],data["total"],r["id"],r["platform"],r["model"],r["language"],
                                   r["observed_at"],r["prompt"],r["answer"],json.dumps(r["mentions"],ensure_ascii=False),
-                                  json.dumps(r["citations"],ensure_ascii=False)] for r in data["answers"]))
+                                  json.dumps(r["citations"],ensure_ascii=False),state["brands"],not r["citations"]] for r in data["answers"]))
         if not data.get("scopes"):
             raise HTTPException(400,"No comparable panel.")
         header = ["Corpus","Formula","Panel","Queries","Engine","Market","Language","Device","Depth","Date UTC"]
         prefix = [state["dataset"],FORMULA,data["fingerprint"],len(data["panel"]),*data["measurement"],data["day"]]
+        header.extend(["Category","From UTC","To UTC","Eligible","Excluded","Compared with"])
+        prefix.extend([state["category"],data["dates"][0],data["dates"][-1],data["eligible"],len(data["omitted"]),data["previous"]])
         if report==RANK:
-            return table_export("domain-rank",header+["Domain","Place","Score","Move","Query","Rank","URL","Capture"],
-                                (prefix+[r["host"],r["place"],r["score"],r["move"],term,*hit]
+            return table_export("domain-rank",header+["Domain","Place","Score","Move","Query","Rank","URL","Capture","Previous place","Previous points","Previous position"],
+                                (prefix+[r["host"],r["place"],r["score"],r["move"],term,*hit,r["old_place"],r["old_score"],r["old_hits"].get(term,(None,))[0]]
                                  for r in data["ranking"] if not state["host"] or r["host"]==state["host"]
                                  for term,hit in r["hits"].items()))
-        return table_export("sensor",header+["Previous","Query","Turnover percent","Measured slots","Changed slots","Capture"],
+        return table_export("sensor",header+["Previous","Query","Turnover percent","Measured slots","Changed slots","Capture","Previous capture","Replacements","Newly observed","No longer observed","Threshold","Alert"],
                             (prefix+[data["previous"],r["term"],r["score"],r["slots"],json.dumps(r["changed"],ensure_ascii=False),
-                                     r["capture"]] for r in data["changes"]))
+                                     r["capture"],r["prior_capture"],r["replaced"],r["entered"],r["missing"],
+                                     data["limit"],data["day"] in data["alert_days"]] for r in data["changes"]))
 
     jobs = app.state.exports = Exports(history,lambda p,r,a:export(p,r,a).body)
 

@@ -91,7 +91,7 @@ def main():
                 raise RuntimeError("Studio did not start.")
             driver=Path(playwright.__file__).parent/"driver/package"
             subprocess.run(["node",str(Path(__file__).with_suffix(".cjs")),str(driver),str(port),*sys.argv[1:]],
-                           check=True,timeout=240,env=dict(os.environ,TEMP=d,TMP=d))
+                           check=True,timeout=420,env=dict(os.environ,TEMP=d,TMP=d))
             if "--review" in sys.argv:
                 verify_downloads()
         finally:

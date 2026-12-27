@@ -64,6 +64,18 @@ def test_reports_and_jobs(tmp_path):
         for link in overview.select(".dash a[href^='/seo/']"):
             dom(c.get(link["href"]))
         assert "33.3%" in dom(response).text
+        def exported(path,**params):
+            content=c.get("/seo/"+path,params=dict(project="QA",download=1,**params))
+            assert content.status_code==200
+            return list(csv.DictReader(StringIO(content.content.decode("utf-8-sig"))))
+        uncited=exported("sources-overview",dataset=ai,uncited=1,brands="Atlas | Atlas Bikes")
+        assert len(uncited)==1 and uncited[0]["Denominator"]=="3" and uncited[0]["ID"]=="answer-0"
+        selected=dict(dataset=rid,category="Cars",terms="red car\nblue car",threshold="65")
+        reading,=exported("sensor",**selected)
+        assert reading["Eligible"]=="2" and reading["Excluded"]=="1" and reading["Alert"]=="True"
+        assert reading["Previous capture"]=="old" and reading["Capture"]=="both"
+        rivals=exported("semrush-rank",**selected)
+        assert rivals[0]["Previous place"]=="1" and rivals[0]["Category"]=="Cars"
         assert c.get(root+"?project=Empty&dataset="+ai).status_code==404
         assert "SEOquake guide" in dom(c.get("/seo/seoquake?project=QA")).text
         jobs=app.state.exports
@@ -126,3 +138,43 @@ def test_competitive_views_survive_restart(tmp_path):
         jobs.tick(utcnow()+timedelta(days=8))
         assert all(jobs.views("QA",r)[0]["error"] for r in REPORTS)
         assert len(list(jobs.root.glob("*.csv")))==len(REPORTS)
+
+
+def test_w7_panel_membership_alert_and_ties():
+    days=scopes_for(BUNDLE)[0]["google","IR","fa","mobile",10]
+    opts=dict(category="Cars",terms="red car\nblue car",threshold="65")
+    data=panel_model(days,opts)
+    assert data["omitted"]=={"blue car":["2026-01-01"]}
+    assert data["alert_days"]==["2026-01-02"]
+    assert data["changes"][0]["entered"]==2 and data["changes"][0]["replaced"]==0
+    assert data["timeline"][1]["value"]==pytest.approx(200/3)
+    single=panel_model(days,opts|{"start":"2026-01-02"})
+    assert len(single["panel"])==2 and not single["alert_days"]
+    assert data["fingerprint"]!=single["fingerprint"]
+    assert not panel_model(days,opts|{"threshold":"67"})["alert_days"]
+    for bad in (dict(category="No queries"),dict(threshold="nan"),dict(start=max(days),end=min(days))):
+        with pytest.raises(ValueError):
+            panel_model(days,bad)
+    # Three distinct winners each earn one point and share first place.
+    day=max(days)
+    tied=panel_model({day:{k:days[day][k] for k in ["red bike","blue car","green"]}}, {})
+    assert [r["place"] for r in tied["ranking"]]==[1,1,1]
+    assert all(r["score"]==1 for r in tied["ranking"])
+    green=days[day]["green"]
+    third=green.model_copy(update={"results":[green.results[0].model_copy(update={"rank":2})]})
+    sample={day:{"red bike":days[day]["red bike"],"blue car":days[day]["blue car"],"green":third}}
+    assert [r["place"] for r in panel_model(sample,{})["ranking"]]==[1,1,3]
+
+
+def test_w7_alias_and_prompt_repeats():
+    rows=parse_answers((DOCS/"w7-answers.json").read_bytes())
+    opts=dict(brands="Atlas Bikes | Atlas Cycles\nRiver Cycles")
+    result=answers_model(rows,opts)
+    assert result["counts"]=={"Atlas Bikes":3,"River Cycles":1}
+    assert result["uncited"]==2
+    assert sorted(r["n"] for r in result["series"])==[1,1,2]
+    assert len(dict(result["citations"])["atlas.test"])==1
+    assert len(result["urls"])==3
+    assert len(answers_model(rows,opts|dict(uncited="1"))["answers"])==2
+    with pytest.raises(ValueError):
+        answers_model(rows,dict(brands="Atlas | Atlas Bikes\natlas"))

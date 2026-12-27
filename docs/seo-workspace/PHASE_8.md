@@ -1,6 +1,6 @@
 # Phase 8 - Offline release rehearsal
 
-Run [cases 18-21](TEST_LOG.md) in a disposable project. The samples are synthetic. Phase 9 remains the live validation gate.
+See [W7](W7.md) for custom panels, turnover alerts and prompt comparisons. Run [cases 18-21](TEST_LOG.md) in a disposable project. The samples are synthetic. Phase 9 remains the live validation gate.
 
 From the repository root with the development environment active, Node, Playwright and Edge installed, run
 

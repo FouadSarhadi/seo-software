@@ -51,7 +51,20 @@ def answers_model(rows, filters):
     names = list(dict.fromkeys(t.strip() for t in filters.get("brands","").splitlines() if t.strip()))
     if len(names)>5 or any(len(n)>120 for n in names):
         raise ValueError("Enter up to five brand names, each up to 120 characters.")
-    patterns = {n:re.compile(r"(?<!\w)"+re.escape(n)+r"(?!\w)",re.I) for n in names}
+    aliases = {}
+    labels = set()
+    for line in names:
+        variants = [v.strip() for v in line.split("|")]
+        if len(variants)>6 or not all(variants):
+            raise ValueError("Use one name and up to five non-empty aliases per line.")
+        for v in variants:
+            if v.casefold() in labels:
+                raise ValueError("Each brand or alias must occur only once.")
+            labels.add(v.casefold())
+        aliases[variants[0]]=variants
+    names = list(aliases)
+    patterns = {n:re.compile(r"(?<!\w)(?:"+ "|".join(map(re.escape,variants))+r")(?!\w)",re.I)
+                for n,variants in aliases.items()}
     options = {k:sorted({r[k] for r in rows}) for k in ("platform","language","model")}
     answers, citations = [], defaultdict(set)
     counts = dict.fromkeys(names,0)
@@ -68,8 +81,24 @@ def answers_model(rows, filters):
         for site in sites:
             citations[site].add(r["id"])
         answers.append(dict(r,mentions=mentions,sites=sites))
-    shown = [r for r in answers if not filters.get("site") or filters["site"] in r["sites"]]
-    return dict(options=options,counts=counts,answers=shown,total=len(answers),
+    repeats = defaultdict(list)
+    urls = defaultdict(set)
+    for r in answers:
+        repeats[r["platform"],r["model"],r["language"],r["prompt"]].append(r)
+        for url in r["citations"]:
+            urls[url_key(url)].add(r["id"])
+    series = []
+    for key,records in sorted(repeats.items()):
+        records.sort(key=lambda r:(datetime.fromisoformat(r["observed_at"]),r["id"]))
+        series.append(dict(key=key,n=len(records),first=records[0]["observed_at"],last=records[-1]["observed_at"],
+                           mentions={n:sum(n in r["mentions"] for r in records) for n in names},
+                           cited=sum(bool(r["sites"]) for r in records)))
+    shown = [r for r in answers if (not filters.get("site") or filters["site"] in r["sites"])
+             and (not filters.get("prompt") or filters["prompt"]==r["prompt"])
+             and (not filters.get("uncited") or not r["sites"])]
+    return dict(options=options,counts=counts,answers=shown,total=len(answers),series=series,
+                urls=sorted(urls.items(),key=lambda i:(-len(i[1]),i[0])),aliases=aliases,
+                uncited=sum(not r["sites"] for r in answers),
                 citations=sorted(citations.items(),key=lambda i:(-len(i[1]),i[0])))
 
 
@@ -84,10 +113,27 @@ def slots(capture):
 
 
 def panel_model(days, params):
+    all_dates = sorted(days)
+    start,end = params.get("start") or all_dates[0], params.get("end") or all_dates[-1]
+    if start not in days or end not in days or start>end:
+        raise ValueError("Choose an ordered interval of available dates.")
+    days = {day:values for day,values in days.items() if start<=day<=end}
     dates = sorted(days)
+    requested = {v.strip() for v in params.get("terms","").splitlines() if v.strip()}
+    if len(requested)>100 or len(params.get("terms",""))>4000 or len(params.get("category",""))>80:
+        raise ValueError("Use up to 100 exact queries, 4,000 characters and an 80-character category.")
+    if params.get("category","").strip() and not requested:
+        raise ValueError("Add exact queries for this custom category.")
+    limit = float(params["threshold"]) if params.get("threshold") else None
+    if limit is not None and not 0<=limit<=100:
+        raise ValueError("Choose a turnover threshold from 0 to 100.")
     query = params.get("q","").casefold()
-    panel = sorted(q for q in set.intersection(*(set(d) for d in days.values()))
-                   if query in q.casefold() and all(any(r.kind=="organic" for r in d[q].results) for d in days.values()))
+    pool = requested or set.union(*(set(d) for d in days.values()))
+    eligible = {q for q in pool if query in q.casefold()}
+    absent = {q:[date for date in dates if q not in days[date] or not slots(days[date][q])]
+              for q in sorted(eligible)}
+    omitted = {q:missing for q,missing in absent.items() if missing}
+    panel = sorted(eligible-omitted.keys())
     chosen = params.get("day") or dates[-1]
     if chosen not in days:
         raise ValueError("Date outside this panel.")
@@ -115,6 +161,9 @@ def panel_model(days, params):
                        for host,rows in ranks.items()}
         timeline.append(dict(day=day,available=len(days[day]),measured=len(diff),
                              value=sum(item["score"] for item in diff)/len(diff) if diff else None))
+        point = timeline[-1]
+        point.update(retained=len(panel),available=sum(q in days[day] and bool(slots(days[day][q])) for q in eligible),
+                     alert=limit is not None and point["value"] is not None and point["value"]>=limit)
         if chosen==day:
             changes = sorted(diff,key=lambda d:(-d["score"],d["term"]))
         prior = observed
@@ -136,10 +185,19 @@ def panel_model(days, params):
     ranking = []
     for host,place in current.items():
         score, hits = scores[chosen][host]
-        ranking.append(dict(host=host,place=place,score=float(score),hits=hits,
+        earlier = scores[previous].get(host) if previous else None
+        ranking.append(dict(host=host,place=place,score=float(score),hits=hits,old_place=old.get(host),
+                            old_score=float(earlier[0]) if earlier else None,old_hits=earlier[1] if earlier else {},
                             move=old[host]-place if host in old else None))
     order = params.get("order")
     if order in ("gains","losses"):
         ranking.sort(key=lambda r:(r["move"] is None,(r["move"] or 0)*(-1 if order=="gains" else 1)))
+    for change in changes:
+        change["entered"] = sum(old is None for _,old,new in change["changed"])
+        change["missing"] = sum(new is None for _,old,new in change["changed"])
+        change["replaced"] = len(change["changed"])-change["entered"]-change["missing"]
+        change["prior_capture"] = days[previous][change["term"]].id
     return dict(dates=dates,day=chosen,previous=previous,timeline=timeline,ranking=ranking,
+                all_dates=all_dates,omitted=omitted,eligible=len(eligible),limit=limit,
+                alert_days=[p["day"] for p in timeline if p["alert"]],
                 panel=panel,changes=changes,fingerprint=fingerprint,departed=sorted(old.keys()-current.keys()))

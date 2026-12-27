@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–17 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–18 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -92,6 +92,20 @@ Use the [worked example](W2.md) and a fresh Review traffic project. These are ma
 - [ ] **38 — Drill down.** Open /cars. Check 19 visible query clicks against 25 page clicks. Export filtered CSV. Expect −24 for خرید خودرو and a blank change for قیمت خودرو. Save the first query to Recovery, market IR.
 - [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
 - [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
+
+## W7
+
+See [the worked example](W7.md) and page 17 of the testing workbook. These are manual checks to complete later.
+
+- [ ] **61** In Sensor use the two Cars queries and threshold 65. Expect 1 of 2 queries retained, 66.67% turnover and one flagged date.
+- [ ] **62** Restrict the start date to January 2. Both queries qualify but turnover is unmeasured. Reopen a saved two-day view.
+- [ ] **63** Follow Open domain movers. Check a.test against the two red car results and verify that only position 2 contributes points.
+- [ ] **64** Import w7-answers.json. Group Atlas Bikes with Atlas Cycles as aliases. Expect 3 of 4 answers and two uncited answers.
+- [ ] **65** Open the repeated prompt, then the uncited drill-down. Confirm that CSV has two records and retains the overall denominator of four.
+
+Developer checks on 27 December 2026 included 310 passing tests, two skips (optional Hazm and standalone Chromium) and a Starlette warning. Eight focused tests covered panels and their competitive report consumers, including tied ranks of 1, 1 and 3, changing membership, alias collisions and evidence CSVs. Edge exercised the W7 controls and 120 route loads without external requests. The archive run verified 43 SHA-256 values, six Best constraints and paired captures for 39 states. The four remaining browser pairs are 20, 21, 23 and 26. Both guides rendered in Word at four and eighteen pages.
+
+For later live checks use authorized recordings only. Keep exact prompts, model versions, platforms, locale, UTC dates and coverage. Confirm the SEOquake destination and any actual extension behavior separately in an approved browser profile. No extension was installed.
 
 ## W6
 
