@@ -7,8 +7,8 @@
 {% if (state.audit_tab=='Overview' or state.panel=='Overview') and not outbound %}
 <section aria-label="Campaign history">
 <h2>Campaign history</h2>
-<p>Inbound pairs for {{ state.target }} before row filters. Each run compares with the latest run on the previous available date in this window. Only successful {{ meta.provider }} samples of the same type qualify. Missing pairs are not confirmed losses.</p>
-<nav class="match-strip" aria-label="History window">{% for n,label in [('5','Last 5 runs'),('10','Last 10 runs'),('0','All runs')] %}<a href="{{ go(window=n) }}" {% if n==window %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+<p>Inbound pairs for {{ state.target }} before row filters. Each run compares with the latest run on the previous available date in this window. Only successful {{ meta.provider }} samples of the same type qualify. Month windows include the selected calendar month through the sample date. Missing pairs are not confirmed losses.</p>
+<nav class="match-strip" aria-label="History window">{% for n,label in history_windows.items() %}<a href="{{ go(window=n) }}" {% if n==window %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 {% if series %}<a href="{{ go(window=window,series_csv=1) }}">Export history CSV</a>{% endif %}</nav>
 {% if series %}
 <div class="table"><table aria-label="Inbound history"><thead><tr><th>Observed</th><th>Pairs</th><th>Domains</th><th>Active</th><th>First in sample</th><th>Reported lost</th><th>Reactivated</th><th>Absent</th></tr></thead>

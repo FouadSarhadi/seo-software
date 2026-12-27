@@ -430,8 +430,17 @@ module.exports=async function review(browser,p,root){
     await p.getByText('https://blog.alpha.co.ir/b',{exact:true}).first().waitFor();
     await p.goto(root+'backlink-audit?project=Links&target=example.test&audit_tab=About');
     await p.getByText('Outbound pairs',{exact:true}).waitFor();
+    await p.getByText('Campaign settings',{exact:true}).click();
+    const settings=p.locator('form[action="/seo/links/campaign"]');
+    await settings.locator('[name=name]').fill('Monthly links');
+    await settings.locator('[name=mode]').selectOption('latest');
+    await settings.locator('[name=window]').selectOption('3m');
+    await settings.getByRole('button',{name:'Save campaign'}).click();
+    await p.locator('nav[aria-label="Saved backlink campaigns"] a').first().click();
+    assert.equal(await p.locator('nav[aria-label="History window"] [aria-current]').innerText(),'Last 3 months');
+    await p.goto(root+'backlink-audit?project=Links&target=example.test&audit_tab=About');
     await p.getByText('Review campaign history',{exact:true}).click();
-    await p.getByText('All runs',{exact:true}).click();
+    await p.getByRole('link',{name:'All runs',exact:true}).click();
     const historyRows=p.locator('table[aria-label="Inbound history"] tbody tr');
     assert(await historyRows.count()>=2);
     await historyRows.first().locator('a').first().click();

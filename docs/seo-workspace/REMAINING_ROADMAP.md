@@ -178,7 +178,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Backlink history](W5.md#campaign-history) on screens 28, 29 and 37 adds selectable run windows, movement drills, history CSV and same-day overlap checks. Estimated parity is **61.02/100**. Imported provider labels do not establish live integration health.
 
-1. Continue with saved Backlink Audit campaign settings, scope and source defaults on 28 and 29. Show only measurable collection status. Then address Compare Domains period and channel controls and Keyword Overview feature history where evidence allows.
+[Saved backlink campaigns](W5.md#saved-backlink-campaigns) restore scope, a fixed or latest matching source and a history window. Screen 29 task coverage rises from 2 to 3. Estimated parity is **61.12/100**. The source table shows recorded run status and observed counts. Live progress requires a collector reporting its work.
+
+1. Continue with Compare Domains period and channel controls, then Keyword Overview feature history where evidence allows. Keep unavailable traffic metrics separate from observed search results.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

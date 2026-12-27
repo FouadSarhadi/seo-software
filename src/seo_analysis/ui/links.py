@@ -15,6 +15,8 @@ from seo_analysis.research.links import compare, crawl_rows, edges, normalize, s
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
 
+AUDIT_SETTINGS = "studio.backlink-campaign"
+WINDOWS = {"5":"Last 5 runs","10":"Last 10 runs","3m":"Last 3 months","12m":"Last 12 months","0":"All runs"}
 BULK_TOOL = "studio.link-targets"
 BULK_FILE = "targets.json"
 BULK_MODES = {"auto":"Auto","domain":"Domain","url":"Exact URL","prefix":"URL prefix"}
@@ -59,8 +61,13 @@ def campaign_series(sources, rid, inbound, window):
     if selected["status"]!="succeeded":
         return []
     keys.insert(0,rid)
-    if window:
-        keys = keys[:window]
+    if window in ("3m","12m"):
+        year,month,_ = map(int,selected["day"].split("-"))
+        start = year*12 + month - int(window[:-1])
+        since = f"{start//12:04d}-{start%12+1:02d}-01"
+        keys = [k for k in keys if sources[k]["day"]>=since]
+    elif int(window):
+        keys = keys[:int(window)]
     rows = []
     prior = current = None
     for key in reversed(keys):
@@ -144,6 +151,29 @@ def register_links(app,history,detail,artifact,form,verify,link):
                 BULK_FILE,data,{"mode":mode},{"targets":len(lines)})
         return RedirectResponse(link("backlinks",project=project,panel="Bulk",source=rid,batch=batch),303)
 
+    @app.post("/seo/links/campaign")
+    async def save_campaign(request: Request):
+        from seo_analysis.ui.seo_reports import publish
+        f = await form(request,max_bytes=32000)
+        project, rid = f.get("project"),f.get("source")
+        if not project or rid not in (sources:=catalog(project)):
+            raise HTTPException(404,"Unknown project source.")
+        name = f.get("name","").strip()
+        mode, scope, window = f.get("mode"),f.get("link_scope"),f.get("window")
+        if not 1<=len(name)<=80 or mode not in ("fixed","latest") or window not in WINDOWS:
+            raise HTTPException(400,"Choose a source rule, history window and name of up to 80 characters.")
+        try:
+            domain,url = link_target(f.get("target","").strip(),scope)
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
+        meta = sources[rid]
+        config = dict(name=name,target=url or domain,link_scope=scope,mode=mode,window=window,
+                      provider=meta["provider"],imported=meta["imported"],source=rid if mode=="fixed" else "")
+        digest = sha256(json.dumps([project,AUDIT_SETTINGS,config],sort_keys=True).encode()).hexdigest()
+        key = await run_in_threadpool(publish,history,project,digest,AUDIT_SETTINGS,
+                                      "campaign.json",config,config,{"campaigns":1})
+        return RedirectResponse(link("backlink-audit",project=project,open_campaign=key),303)
+
     @app.post("/seo/links/import")
     async def upload(request: Request):
         async with export_form(request) as f:
@@ -201,6 +231,33 @@ def register_links(app,history,detail,artifact,form,verify,link):
         raw = args.get("target") or (targets[0]["url"] if targets else "")
         raw = raw.strip()
         scope = args.get("link_scope","domain")
+        if report=="backlink-audit" and project:
+            saved = {r["id"]:detail(r["id"])["manifest"]["parameters"]
+                     for r in history.list_runs(project,archived=False)
+                     if r["tool"]==AUDIT_SETTINGS and r["status"]=="succeeded"}
+            ctx.update(campaigns=saved)
+            key = args.get("open_campaign")
+            if key:
+                if key not in saved:
+                    raise HTTPException(404,"Unknown project campaign.")
+                config = saved[key]
+                domain,url = link_target(config["target"],config["link_scope"])
+                chosen = config["source"]
+                if config["mode"]=="latest":
+                    candidates = sorted((k for k,s in sources.items() if s["status"]=="succeeded"
+                        and (s["provider"],s["imported"])==(config["provider"],config["imported"])),
+                        key=lambda k:(sources[k]["day"],sources[k]["retrieved"],k),reverse=True)
+                    for k in candidates:
+                        sample = narrow(read(sources,k)[0],domain,url,config["link_scope"])
+                        if any(r["dest"]==domain for r in sample):
+                            chosen = k
+                            break
+                if chosen in sources:
+                    return RedirectResponse(link(report,project=project,source=chosen,target=config["target"],
+                        link_scope=config["link_scope"],audit_tab="Overview",window=config["window"]),303)
+                ctx.update(unavailable=config)
+                raw,scope,rid = config["target"],config["link_scope"],""
+        ctx.update(history_windows=WINDOWS)
         def show(**extra):
             return render("seo_report",**(ctx | dict(link_reports=REPORTS,sources=sources,rid=rid,raw=raw,link_scope=scope) | extra))
         if rid and rid not in sources:
@@ -315,12 +372,12 @@ def register_links(app,history,detail,artifact,form,verify,link):
         series = []
         window = args.get("window","10")
         if (state.get("audit_tab")=="Overview" or panel=="Overview") and not outbound:
-            if window not in ("5","10","0"):
+            if window not in WINDOWS:
                 raise HTTPException(400,"Unknown history window.")
             def inbound_sample(key):
                 sample = rows if key==rid else narrow(read(sources,key)[0],target,target_url,scope)
                 return [r for r in sample if r["dest"]==target]
-            series = campaign_series(sources,rid,inbound_sample,int(window))
+            series = campaign_series(sources,rid,inbound_sample,window)
             if args.get("series_csv"):
                 return table_export("campaign-history",["Target","Scope","Provider","Date","Run","Pairs",
                     "Referring domains","Active","Baseline run",*CHANGES,"Absent from sample"],

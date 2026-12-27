@@ -1,0 +1,17 @@
+{% if campaigns %}
+<nav class="match-strip" aria-label="Saved backlink campaigns">
+{% for key,c in campaigns.items() %}<a href="{{ seo_url(report,project=project,open_campaign=key) }}">{{ c.name }} / {{ c.provider }} / {{ c.source[:8] if c.source else 'Latest' }} / {{ key[:6] }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% if unavailable %}<p role="status">{{ unavailable.name }} could not open. {{ 'The fixed sample is unavailable.' if unavailable.source else 'No successful sample from this source contains inbound pairs for this target.' }} Import matching evidence or choose a source below.</p>{% endif %}
+{% if state and rid %}
+<details><summary>Campaign settings</summary>
+<form class="controls" action="/seo/links/campaign" method="post">{{ csrf() }}{{ field('project',project) }}{{ field('source',rid) }}
+<label>Campaign name<input name="name" required maxlength="80"></label>
+<label>Domain or URL<input name="target" value="{{ state.target }}" required></label>{{ scope_picker() }}
+<label>Source rule<select name="mode"><option value="fixed">Keep this sample</option><option value="latest">Latest successful match</option></select></label>
+<label>History window<select name="window">{% for n,label in history_windows.items() %}<option value="{{ n }}" {% if n==window %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button>Save campaign</button></form>
+<p>Current sample {{ meta.provider }} / {{ meta.day }} / {{ rid[:8] }}. Latest checks saved {{ 'imports' if meta.imported else 'crawls' }} from this provider for inbound links to your target when you reopen the campaign. No new data is collected.</p>
+<p>Changed settings create a separate campaign. Domain decisions remain shared across this project's audits of the same domain.</p></details>
+{% endif %}

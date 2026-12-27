@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–30 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–31 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Saved backlink campaigns, 27 December 2026
+
+Automated checks passed on 339 tests. Hazm and standalone Chromium were unavailable. Edge passed 120 route and viewport checks and saved campaign reopening at desktop and phone widths after the All runs selector was scoped to the link. All 43 archive hashes matched. Word rendered 4 and 31 pages. Practice page 30 was visually checked.
+
+- [ ] Workbook page 30, cases 126 to 128. Open both saved campaigns after importing a newer file. Confirm only the latest match follows the new source and that the history windows reopen correctly.
+- [ ] Cases 129 and 130. Check that a newer sample without page B is skipped. An unmatched domain should explain why no source qualifies. No live import should start.
 
 ## Backlink history, 27 December 2026
 

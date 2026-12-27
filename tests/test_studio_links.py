@@ -200,6 +200,27 @@ def test_studio_links(tmp_path):
             rivals="unseen.test"))).text
 
 
+        settings=dict(common,source=rid,name="Monthly",mode="latest",link_scope="domain",window="3m")
+        def save(**changes):
+            return c.post("/seo/links/campaign",data=settings|changes,follow_redirects=False)
+        created=save()
+        assert created.status_code==303
+        entry=created.headers["location"]
+        assert save().headers["location"]==entry
+        assert save(window="2m").status_code==400
+        assert save(project="Other").status_code==404
+        assert save(link_scope="url").status_code==400
+        assert c.get(entry.replace("Site","Other")).status_code==404
+        launch=c.get(entry)
+        assert launch.url.params["source"]==changed and launch.url.params["window"]=="3m"
+        assert doc(launch).select_one('nav[aria-label="History window"] [aria-current]').text=="Last 3 months"
+        assert c.get(save(**page).headers["location"]).url.params["source"]==newer
+        fixed=save(mode="fixed").headers["location"]
+        assert c.get(fixed).url.params["source"]==rid
+        history.set_archived(rid,True)
+        assert "fixed sample is unavailable" in doc(c.get(fixed)).text
+        history.set_archived(rid,False)
+        assert "No successful sample" in doc(c.get(save(target="absent.test").headers["location"])).text
         for provider in ("Second","Third"):
             doc(c.post("/seo/links/import",data=dict(common,observed="2026-01-01",provider=provider,report="backlinks"),
                        files={"file":("test.csv",SAMPLE)}))
@@ -219,6 +240,12 @@ def test_campaign_history_excludes_partial_and_parallel_runs():
     assert [(r["key"],r["baseline"]) for r in runs]==[("g","c"),("c","b"),("b",""),("a","")]
     assert campaign_series(sources,"d",lambda key:[],0)==[]
     assert campaign_series(sources,"g",lambda key:[],2)[-1]["baseline"]==""
+
+
+    for key,day in zip("abcg",["2025-10-31","2025-11-01","2025-12-31","2026-01-01"]):
+        sources[key]["day"]=day
+    assert [r["key"] for r in campaign_series(sources,"g",lambda key:[],"3m")]==["g","c","b"]
+    assert len(campaign_series(sources,"g",lambda key:[],"12m"))==4
 
 
 def test_graph_keeps_pair_evidence_beyond_display_cap():

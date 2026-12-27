@@ -6,6 +6,7 @@
 {% if not project %}<a href="/seo/projects">Create a project to begin</a>{% else %}
 {% if bulk_modes %}{% include "link_bulk.html" %}{% endif %}
 {% if not bulk_only %}
+{% if report=='backlink-audit' %}{% include 'link_campaign.html' %}{% endif %}
 {% if not sources or not state or report in ['backlinks','backlink-audit'] %}
 <details {% if not sources or not state or readiness %}open{% endif %}><summary>Find backlink evidence in this project</summary>
 <h2>{{ 'Set up a backlink audit' if report=='backlink-audit' else 'Check backlinks for a domain or page' }}</h2>
@@ -30,7 +31,7 @@
 {% if state %}{{ field('panel',state.panel) }}{% if state.panel=='Network' %}{{ field('depth',state.depth) }}{{ field('limit',state.limit) }}{% endif %}{% if state.audit_tab %}{{ field('audit_tab',state.audit_tab) }}{% endif %}{{ field('direction',state.direction) }}<label>Filter<input name="q" value="{{ state.q }}" placeholder="{{ 'Referring domain' if report in ['backlink-gap','link-building'] else 'URL or anchor' }}"></label>
 {% if report in ['link-building','backlink-audit'] %}<label>Decision<select name="stage"><option value="">All</option>{% for s in stages %}<option {% if state.stage==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
 <button>Apply</button></form>
-{% if error %}<p role="alert">{{ error }}</p>{% else %}
+{% if error %}<p role="alert">{{ error }}</p>{% elif state %}
 {% import "report_controls.html" as controls %}
 {{ controls.toolbar(report_view,go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',stage='',q='',node='',center='',ref_page='',ref='',dest='',anchor=''),go(page=page,history=1 if sightings else '',matrix=1 if state.panel=='Bulk' else '')) }}
 <nav class="tabs">{% for slug,name in link_reports.items() %}<a href="{{ go(slug,panel='Overview' if slug=='sources-overview' else 'All',direction='',ref='',dest='',anchor='',q='',stage='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
