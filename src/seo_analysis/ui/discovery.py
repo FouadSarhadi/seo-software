@@ -168,11 +168,11 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                 args = frozen
             elif (args.get("source"),args.get("seed")) != (frozen["source"],frozen["seed"]):
                 raise HTTPException(400,"Exploration scope changed.")
-        rid = args.get("source",next(iter(sources),""))
+        rid = "" if not post and not revision and args.get("intake") else args.get("source",next(iter(sources),""))
         if rid and rid not in sources:
             raise HTTPException(404)
         ctx = dict(report=REPORT, title="Search Discovery", project=project, selected={"name":project},
-                   saved=saved, sources=sources, rid=rid, seed=args.get("seed",""), surfaces=SURFACES)
+                   saved=saved, sources=sources, rid=rid, intake_market=args.get("market") or "IR", seed=args.get("seed",""), surfaces=SURFACES)
         if rid:
             data = json.loads(artifact(detail(rid),FILE).read_text("utf8")) if project else scratch[rid]
             source = data["source"]

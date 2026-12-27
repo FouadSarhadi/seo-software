@@ -2,6 +2,7 @@
 from difflib import unified_diff
 from html import escape
 from uuid import uuid4
+from seo_analysis.storage.keyword_store import keyword_key, market
 from seo_analysis.storage.editorial import plans, load_plan, save_plan, favorites, favorite
 from seo_analysis.research.editorial import formatted, reference_terms
 from hashlib import sha256
@@ -163,7 +164,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             if not row:
                 raise HTTPException(404)
             favorite(history,project,rid,item,row["child"],f.get("keep")=="1")
-            return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed")),303)
+            return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed"),domain=f.get("domain"),crawl=f.get("crawl")),303)
         if op=="plan":
             rid = f.get("dataset","")
             scope = f.get("scope","")
@@ -232,7 +233,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     raise HTTPException(400,"Select up to 200 observed phrases.")
                 for r in selected:
                     history.collect_brief_item(project,r["child"],source_run=rid,row_ref=str(r["row"]))
-                return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed")),303)
+                return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed"),domain=f.get("domain"),crawl=f.get("crawl")),303)
             if op=="task":
                 current = revision(history,project,doc)
                 rid = f.get("crawl")
@@ -266,9 +267,54 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         if report==TOPICS:
             options = [r for r in items.values() if r["tool"] in ("studio.discovery",tools.IMPORT.id)]
             rid = args.get("source",options[0]["id"] if options else "")
+            requested = args.get("seed","").strip()
+            domain = args.get("domain","").strip()
+            def params(r):
+                return r["data"]["manifest"]["parameters"]
+            def topics(rows):
+                return sorted({r["parent"] for r in rows}|set(question_seeds(rows)))
+            def match(seeds):
+                # Never merge separate branches with the same normalized spelling.
+                if requested in seeds:
+                    return requested
+                hits = [s for s in seeds if keyword_key(s)==keyword_key(requested)]
+                return hits[0] if len(hits)==1 else requested
+            title_hits = []
+            checked = 0
+            try:
+                location = market(args.get("market","IR"))
+                if domain:
+                    if any(c in domain for c in "/?#:@") or any(c.isspace() for c in domain):
+                        raise ValueError("Enter a hostname without a path or port.")
+                    host = HttpOrigin.from_url("https://"+domain).host
+                    crawl = crawl or (crawls[0]["id"] if crawls else "")
+                    for url, page in pages(items,crawl).items():
+                        hostname = urlsplit(url).hostname
+                        if hostname==host or hostname.endswith("."+host):
+                            checked += 1
+                            title = page.get("title") or ""
+                            phrase = keyword_key(requested)
+                            if phrase and " "+phrase+" " in " "+keyword_key(title)+" ":
+                                title_hits.append((url,title))
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from exc
+            if args.get("lookup"):
+                rid = ""
+                candidates = sorted(options,key=lambda r:(params(r).get("observed") or "",r["started"]),reverse=True)
+                for candidate in candidates:
+                    if (params(candidate).get("market") or "").upper()!=location:
+                        continue
+                    names = topics(questions(items,candidate["id"]))
+                    if match(names) in names:
+                        rid = candidate["id"]
+                        break
             rows = questions(items,rid)
-            seeds = sorted({r["parent"] for r in rows}|set(question_seeds(rows)))
-            seed = args.get("seed") or (seeds[0] if seeds else "")
+            seeds = topics(rows)
+            seed = match(seeds) if requested else (seeds[0] if seeds else "")
+            if rid:
+                location = params(items[rid]).get("market") or ""
+            ctx.update(location=location,domain=domain,crawl=crawl,checked=checked,
+                       title_hits=title_hits,crawl_date=items[crawl]["started"][:10] if domain and crawl else "")
             tree = build_question_tree(rows,seed) if seed in seeds else None
             return show(options=options,source=rid,seeds=seeds,seed=seed,tree=tree,
                         cards=[r for r in rows if r["parent"]==seed and r["child"]!=seed][:50],

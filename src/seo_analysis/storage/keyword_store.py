@@ -42,8 +42,16 @@ class KeywordStore:
     def __init__(self, history):
         self.history = history
 
-    def lists(self, project):
+    def lists(self, project, *, summaries=False):
         with self.history.transaction() as db:
+            if summaries:
+                return [dict(r) for r in db.execute("""
+                    SELECT l.name, l.market, COUNT(m.term) AS total,
+                           COUNT(NULLIF(m.tags,'')) AS tagged, COUNT(NULLIF(m.source_run,'')) AS sourced
+                    FROM keyword_lists l LEFT JOIN keyword_members m
+                      ON l.project=m.project AND l.name=m.list
+                    WHERE l.project=? GROUP BY l.name,l.market ORDER BY l.name
+                """, (project,))]
             return [dict(r) for r in db.execute(
                 "SELECT name, market FROM keyword_lists WHERE project=? ORDER BY name", (project,))]
 
@@ -54,10 +62,13 @@ class KeywordStore:
             raise ValueError("Unknown keyword list in this project.")
         return row["market"]
 
-    def create_list(self, project, name, location):
+    def create_list(self, project, name, location, terms=()):
+        name = text(name, "list name")
         with self.history.transaction() as db:
-            db.execute("INSERT INTO keyword_lists VALUES (?, ?, ?)",
-                       (project, text(name, "list name"), market(location)))
+            if db.execute("SELECT 1 FROM keyword_lists WHERE project=? AND name=?", (project,name)).fetchone():
+                raise ValueError("This list name is already in use in this project.")
+            db.execute("INSERT INTO keyword_lists VALUES (?, ?, ?)", (project, name, market(location)))
+            return self._insert(db, project, name, terms, "", {})
 
     def members(self, project, name):
         with self.history.transaction() as db:
@@ -73,12 +84,16 @@ class KeywordStore:
             list_market = self._list_market(db, project, name)
             if location is not None and list_market != location:
                 raise ValueError("Choose a list with the same market as the observation.")
-            before = db.total_changes
-            db.executemany("""INSERT INTO keyword_members VALUES (?, ?, ?, ?, ?, ?)
-                              ON CONFLICT(project, list, term) DO NOTHING""",
-                           [(project, name, text(term, "keyword", 512), tags, source_run, source_refs.get(term, ""))
-                            for term, tags in terms])
-            return db.total_changes - before
+            return self._insert(db, project, name, terms, source_run, source_refs)
+
+    @staticmethod
+    def _insert(db, project, name, terms, source_run, source_refs):
+        before = db.total_changes
+        db.executemany("""INSERT INTO keyword_members VALUES (?, ?, ?, ?, ?, ?)
+                          ON CONFLICT(project, list, term) DO NOTHING""",
+                       [(project, name, text(term, "keyword", 512), tags, source_run, source_refs.get(term, ""))
+                        for term, tags in terms])
+        return db.total_changes - before
 
     def transfer(self, project, source, destination, terms, action):
         if source == destination:
@@ -87,14 +102,19 @@ class KeywordStore:
             source_market = self._list_market(db, project, source)
             if action != "remove" and self._list_market(db, project, destination) != source_market:
                 raise ValueError("Use lists with the same market for move and copy.")
-            for term in terms:
+            changed = 0
+            for term in dict.fromkeys(terms):
                 if action in {"copy", "move"}:
-                    db.execute("""INSERT INTO keyword_members
+                    inserted = db.execute("""INSERT INTO keyword_members
                         SELECT project, ?, term, tags, source_run, source_ref FROM keyword_members
                         WHERE project=? AND list=? AND term=? ON CONFLICT(project, list, term) DO NOTHING""",
                                (destination, project, source, term))
+                    if not inserted.rowcount:
+                        continue  # Keep source tags and provenance on a destination conflict.
+                    changed += 1
                 if action in {"remove", "move"}:
                     db.execute("DELETE FROM keyword_members WHERE project=? AND list=? AND term=?", (project, source, term))
+            return changed
 
     def campaigns(self, project):
         with self.history.transaction() as db:

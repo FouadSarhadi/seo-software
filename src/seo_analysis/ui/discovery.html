@@ -9,7 +9,7 @@
 <form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
 <label>CSV<input required name="file" type="file" accept=".csv"></label>
 <label>Seed<input name="seed" value="{{ seed }}" placeholder="First parent"></label>
-<label>Engine<input name="engine" value="Google" required></label><label>Market<input name="market" value="IR" required></label>
+<label>Engine<input name="engine" value="Google" required></label><label>Market<input name="market" value="{{ intake_market }}" required></label>
 <label>Language<input name="language" value="fa" required></label><label>Device<select name="device"><option>mobile</option><option>desktop</option></select></label>
 <label>Observed<input type="date" name="observed" required></label><button>Import</button></form></details>
 {% if saved %}<details><summary>Saved explorations</summary>{% for id,s in saved.items() %}<p><a href="{{ seo_url(report,project=project,revision=id) }}">{{ s.seed }} &middot; {{ id[:8] }}</a></p>{% endfor %}</details>{% endif %}

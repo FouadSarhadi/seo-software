@@ -97,6 +97,26 @@ def test_editorial(site,tmp_path):
                         device="mobile",market="IR",observed="2026-01-02"),
                         files={"file":("discovery.csv",(DOCS/"example-discovery.csv").read_bytes())})
         source=response.url.params["source"]
+        lookup=dict(project="QA",lookup=1,seed="car",market="ir",domain=urlsplit(site.base).hostname,crawl=second)
+        topics="/seo/topic-research"
+        found=dom(c.get(topics,params=lookup))
+        assert "car red" in found.text and "1 matching titles" in found.text
+        missing=dom(c.get(topics,params=lookup|dict(market="US")))
+        assert "No matching topic" in missing.text and "car red" not in missing.text
+        intake=dom(c.get(missing.find("a",string="Import related searches or questions")["href"]))
+        assert intake.select_one('input[name=market]')["value"]=="US"
+        assert intake.select_one('input[name=seed]')["value"]=="car"
+        assert not intake.select_one('select[name=source] option[selected]')
+        us=c.post("/seo/discovery/import",data=dict(project="QA",token=token,engine="Google",language="en",
+                  device="mobile",market="US",observed="2026-01-03",seed="car"),
+                  files={"file":("us.csv",b"parent,child,surface,state\ncar,car green,related,observed\n")})
+        assert us.url.params["source"]!=source
+        us_result=dom(c.get(topics,params=lookup|dict(market="US")))
+        assert "car green" in us_result.text and "car red" not in us_result.text
+        assert "car green" not in dom(c.get(topics,params=lookup)).text
+        assert c.get(topics,params=lookup|dict(project="Other")).status_code==404
+        assert c.get(topics,params=lookup|dict(domain="example.test/a")).status_code==400
+        assert "0 successful pages" in dom(c.get(topics,params=lookup|dict(domain="other.test"))).text
         for _ in range(2):
             assert "Cycle" in dom(post("collect",project="QA",source=source,seed="car",pick="6")).text
         assert len(history.brief_items("QA"))==1

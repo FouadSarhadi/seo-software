@@ -72,6 +72,19 @@ def test_keyword_discovery_lists_and_daily_tracking(tmp_path):
         def action(operation, **fields):
             return client.post("/seo/keywords/" + operation, data={"project": "Persian", "token": token} | fields,
                                headers={"Origin": ORIGIN}, follow_redirects=False)
+        initial = dict(name="Starter",market="IR")
+        assert action("create-list",**initial,initial="valid\n,tag").status_code==400
+        created = action("create-list",**initial,initial=TERM+",guide\n"+TERM+",unused\nblue")
+        assert created.status_code==303
+        page = dom(client.get(created.headers["location"]))
+        assert "2 added. 1 duplicate" in page.text and "guide" in page.text and "unused" not in page.text
+        assert action("create-list",**initial).status_code==400
+        assert [td.text for td in page.select("details table tbody tr:first-child td")]==["Starter","IR","2","1","0"]
+        assert action("create-list", name="Other list", market="IR",initial=TERM+",other").status_code==303
+        move = action("move",list="Starter",destination="Other list",term=[TERM,"blue"])
+        result = dom(client.get(move.headers["location"]))
+        assert "1 transferred. 1 skipped" in result.text
+        assert [row["value"] for row in result.select("input[name=term]")]==[TERM]
         for name in ("Seeds", "Copy"):
             assert action("create-list", name=name, market="IR").status_code == 303
         magic = dom(client.get("/seo/keyword-magic-tool?project=Persian",

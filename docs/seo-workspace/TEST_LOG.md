@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–20 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–21 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Topic Research and Saved Keywords, 27 December 2026
+
+- [ ] Workbook page 20, cases 76 and 77. Check the country switch and the prefilled import form. Verify a page title and crawl date on an authorized project. A title match is independent of country and does not prove rankings or page quality.
+- [ ] Cases 78 to 80. Compare a fresh tagged list with a second list. Move two terms, one shared, and confirm that both copies of the shared term keep their own tags. Repeat on a narrow screen.
+
+Developer checks cover separate country files for the same topic, an unmatched market, project isolation, a local crawl, duplicate list names, invalid pasted rows, transfer conflicts and evidence links. After moving the list comparison below the keyword table to preserve evidence links, the full rerun passed 322 tests. Optional Hazm and standalone Chromium skipped. Edge passed 120 route checks and the new intake journeys. All 43 archive hashes matched. The guides rendered to 4 and 21 pages. New topic collection and live site validation remain open.
 
 ## Link setup, 27 December 2026
 

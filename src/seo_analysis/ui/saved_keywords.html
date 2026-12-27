@@ -3,9 +3,16 @@
 <details{% if not keyword_lists %} open{% endif %}><summary>Create a keyword list</summary>
 <form class="seo-scope" method="post" action="/seo/keywords/create-list">
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
-<label>List name <input name="name" required maxlength="120" dir="auto"></label><label>Market <input name="market" maxlength="9" placeholder="IR" required></label><button>Create list</button>
+<label>List name <input name="name" required maxlength="120" dir="auto"></label><label>Market <input name="market" maxlength="9" placeholder="IR" required></label><label>Starting keywords (optional)
+<textarea name="initial" rows="4" dir="auto" placeholder="red car, guide&#10;blue car"></textarea></label>
+<p>Enter up to 250 lines. Put tags after commas. For repeated phrases, the first row supplies the tags.</p>
+<button>Create list</button>
 </form></details>
+<details><summary>How do I fill a list?</summary>
+<p>Choose a two-letter market code such as IR, or WORLDWIDE. Paste terms above or create an empty list and import a file. You can also send selected rows here from <a href="{{ seo_url('keyword-magic-tool',project=project) }}">Keyword Magic Tool</a>.</p>
+<p>Saving a phrase does not measure search volume or start tracking. Select phrases and add them to a campaign in the same market when ready.</p></details>
 {% if keyword_list %}
+
 <form class="seo-scope" action="{{ seo_url(report) }}" method="get"><input type="hidden" name="project" value="{{ project }}">
 <label>Keyword list <select name="list" class="seo-picker">{% for item in keyword_lists %}<option value="{{ item.name }}"{% if item.name==keyword_list.name %} selected{% endif %}>{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label>
 <button class="secondary">Open list</button></form>
@@ -34,7 +41,7 @@
 </tbody></table></div>
 <div class="seo-scope"><button class="secondary">Remove selected</button>
 {% set destinations = keyword_lists|selectattr('market','eq',keyword_list.market)|rejectattr('name','eq',keyword_list.name)|list %}
-{% if destinations %}<label>Destination list <select name="destination">{% for item in destinations %}<option>{{ item.name }}</option>{% endfor %}</select></label>
+{% if destinations %}<p>Duplicates stay in the original list. Existing destination entries keep their tags and evidence.</p><label>Destination list <select name="destination">{% for item in destinations %}<option>{{ item.name }}</option>{% endfor %}</select></label>
 <button formaction="/seo/keywords/copy" class="secondary">Copy selected</button><button formaction="/seo/keywords/move" class="secondary">Move selected</button>{% endif %}</div>
 {% set targets = all_campaigns|selectattr('market','eq',keyword_list.market)|list %}
 {% if targets %}<div class="seo-scope"><label>Campaign <select name="campaign">{% for item in targets %}<option>{{ item.name }}</option>{% endfor %}</select></label>
@@ -48,4 +55,7 @@
 {% else %}<p>No keywords match this list view.</p>{% endif %}
 {% if studio_script %}<p><a href="{{ seo_url('keyword-overview',project=project,tab='bulk',terms=list_rows|map(attribute='term')|join('\n'),region=keyword_list.market) }}">Check this page against a catalog</a></p>{% endif %}
 <p><a href="{{ seo_url('position-tracking', project=project) }}">Open tracking campaigns</a></p>
+<details><summary>Compare lists in this project</summary>
+<div class="table"><table><thead><tr><th>List</th><th>Market</th><th>Keywords</th><th>Tagged</th><th>With source run</th></tr></thead>
+<tbody>{% for item in keyword_lists %}<tr><td><a href="{{ seo_url(report,project=project,list=item.name) }}"><bdi>{{ item.name }}</bdi></a></td><td>{{ item.market }}</td><td>{{ item.total }}</td><td>{{ item.tagged }}</td><td>{{ item.sourced }}</td></tr>{% endfor %}</tbody></table></div></details>
 {% endif %}{% endif %}

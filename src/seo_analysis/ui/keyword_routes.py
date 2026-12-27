@@ -162,7 +162,7 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
 
 
 def list_context(store, project, requested):
-    lists = store.lists(project)
+    lists = store.lists(project, summaries=True)
     selected = next((row for row in lists if row["name"] == requested), None)
     if requested and selected is None:
         raise HTTPException(404, "Unknown keyword list in this project.")
@@ -257,7 +257,11 @@ def register_keyword_actions(app, history, form, verify_token, detail, artifact_
             history.selection(project, None)
             if action == "create-list":
                 name = fields.get("name", "").strip()
-                store.create_list(project, name, fields.get("market", ""))
+                raw = fields.get("initial", "")
+                submitted = csv_terms(raw) if raw.strip() else []
+                count = store.create_list(project, name, fields.get("market", ""), submitted)
+                if submitted:
+                    notice = f"{count} added. {len(submitted)-count} duplicate rows skipped."
             elif action == "add":
                 submitted = csv_terms(fields.get("keywords", ""))
                 count = store.add(project, name, submitted)
@@ -308,7 +312,9 @@ def register_keyword_actions(app, history, form, verify_token, detail, artifact_
             elif action in {"copy", "move", "remove"}:
                 if not terms:
                     raise ValueError("Select one or more keywords.")
-                store.transfer(project, name, fields.get("destination", ""), terms, action)
+                changed = store.transfer(project, name, fields.get("destination", ""), terms, action)
+                if action in ("copy","move"):
+                    notice = f"{changed} transferred. {len(set(terms))-changed} skipped. Existing entries keep their tags and evidence."
             elif action == "create-campaign":
                 store.create_campaign(project, fields)
                 destination = "position-tracking"
