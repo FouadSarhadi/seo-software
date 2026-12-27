@@ -5,7 +5,7 @@ from html import escape
 from uuid import uuid4
 from seo_analysis.storage.keyword_store import keyword_key, market
 from seo_analysis.storage.editorial import plans, load_plan, save_plan, favorites, favorite
-from seo_analysis.research.editorial import formatted, reference_terms
+from seo_analysis.research.editorial import formatted, reference_terms, reference_profiles
 from hashlib import sha256
 from urllib.parse import urlsplit
 import json
@@ -114,7 +114,9 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         except ValueError as exc:
             raise HTTPException(400,str(exc)) from exc
         crawl = f.get("crawl","")
-        refs = references(captures,terms,pages(items,crawl),target)
+        snapshot = pages(items,crawl)
+        refs = references(captures,terms,snapshot,target)
+        profiles = reference_profiles(refs,snapshot,target)
         brief = [b for b in history.brief_sources(project) if b["query"] in terms]
         rankings = {q:[dict(url=r.url,rank=r.rank) for r in captures[q].results
                        if r.kind=="organic" and url_key(r.url)==url_key(target)] for q in terms if q in captures}
@@ -126,7 +128,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 raise HTTPException(400,"Plan and evidence do not match.")
             origin = dict(plan=plan["plan"],version=plan["version"],name=plan["name"],key=f["from_page"],
                           edited=terms!=entry["terms"] or target!=entry["target"])
-        return target,dict(origin=origin,terms=terms,context=context,rankings=rankings,dataset=rid,scope=scope,label=label,crawl=crawl,
+        return target,dict(profiles=profiles,origin=origin,terms=terms,context=context,rankings=rankings,dataset=rid,scope=scope,label=label,crawl=crawl,
                            crawl_date=items[crawl]["started"] if crawl else "",refs=refs,brief=brief,
                            captures={q:captures[q].id for q in terms if q in captures})
 
@@ -464,6 +466,11 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             if args.get("preview"):
                 target,ev = evidence(items,project,args)
             if ev and args.get("download"):
+                if args.get("format")=="docx":
+                    from seo_analysis.reporting.content_brief import build_brief
+                    return Response(build_brief(target,ev,reference_terms(ev["refs"],ev["terms"])),
+                        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                        headers={"Content-Disposition":'attachment; filename="content-brief.docx"'})
                 return table_export("content-brief",["Target","Scope","Query","Capture","Rank","Reference","Date","Reference text","Crawl","Evidence"],
                     ([target,ev["label"],q,ev["captures"].get(q),r.get("rank"),r.get("url"),r.get("date"),
                       r.get("excerpt"),ev["crawl"],r.get("evidence")] for q in ev["terms"]

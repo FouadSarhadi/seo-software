@@ -34,6 +34,8 @@ class PageData:
     title: str = ""
     h1_list: list = field(default_factory=list)
     h2_count: int = 0
+    outline: list = field(default_factory=list)
+    heading_total: int = 0
     meta_description: str = ""
     robots_meta: list = field(default_factory=list)       # [(name, content)]
     canonicals: list = field(default_factory=list)        # resolved URLs, in document order
@@ -52,7 +54,10 @@ def extract_page(html: str, base_url: str, content_selector: str = "", exclude_s
     pd = PageData()
     pd.title = _clean(soup.title.get_text(" ")) if soup.title else ""
     pd.h1_list = [_clean(h.get_text(" ")) for h in soup.find_all("h1")]
-    pd.h2_count = len(soup.find_all("h2"))
+    headings = soup.find_all(HEADING_TAGS)
+    pd.h2_count = sum(h.name=="h2" for h in headings)
+    pd.heading_total = len(headings)
+    pd.outline = [(h.name,_clean(h.get_text(" "))[:240]) for h in headings[:100]]
     tag = soup.find("meta", attrs={"name": re.compile(r"^description$", re.I)})
     pd.meta_description = _clean(_attribute(tag, "content"))
     for m in soup.find_all("meta"):

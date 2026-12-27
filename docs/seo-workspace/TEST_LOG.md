@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–38 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). The remaining pages group checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -23,6 +23,12 @@ The command checks tracked changes for whitespace errors, validates both committ
 ### Verification workflow, 27 December 2026
 
 The compact check passed eight competitive tests. Ruff 0.17.6 passed on src, tests and the changed Python scripts. The synthetic rehearsal passed 120 browser checks and scripted journeys with no external requests. Both current guides passed and deliberately altered temporary copies failed. A missing test returned a nonzero exit and the archive option was rejected in CI mode. The workflow parsed locally. Hosted execution is pending an approved push.
+
+## SEO Content Template, 27 December 2026
+
+- Verified screen 9 against the saved reference. The focused editorial, extraction and audit suite passed 38 tests with one warning. Guide structure, diff checks, Ruff, mypy and dependency audit passed. Microsoft Word opened a synthetic mixed-language brief and read the expected reference heading.
+- Manual cases 166 to 170 cover absent evidence, editing a copy, a permitted reference crawl, sentence lengths, repeated URLs and Persian text direction. Compare a dated reference with the CSV. Visual review on a real assignment is still pending.
+- The 43-state assessment estimates 62.27/100. Screen 9 moves from 57.5 to 62.5.
 
 ## Competitor and regional coverage, 27 December 2026
 

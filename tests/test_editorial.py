@@ -36,7 +36,7 @@ def test_editorial(site,tmp_path):
     bundle.captures_sha256 = payload_digest(bundle.captures)
     rid = save_bundle(history,"QA",bundle)
     site.add("/robots.txt","User-agent: *")
-    site.add("/ref","<html><main>Read the red car reference manual.</main></html>")
+    site.add("/ref","<html><h1>Overview</h1><h2>Options</h2><main>Read the red car reference manual.</main></html>")
     site.add("/red","<html><main>A red car.</main></html>")
 
     def crawl(paths):
@@ -61,6 +61,15 @@ def test_editorial(site,tmp_path):
         args.update(terms=form.textarea.text,target=site.base+"/red",crawl=first)
         preview = dom(c.get("/seo/seo-content-template",params=dict(args,preview=1)))
         assert "reference manual" in preview.text
+        assert "Options" in preview.text and "tokens per sentence" in preview.text
+        from docx import Document
+        from io import BytesIO
+        word = c.get(preview.find("a",string="Export editable brief")["href"])
+        assert word.status_code==200 and "content-brief.docx" in word.headers["content-disposition"]
+        content = [p.text for p in Document(BytesIO(word.content)).paragraphs]
+        assert content.index("H1 / Overview")<content.index("H2 / Options")
+        assert site.base+"/red" in content and site.base+"/ref" in content
+        assert any("Distinct pages with text / 1" in p for p in content)
         exported = c.get(preview.find("a",string="Export brief evidence")["href"])
         assert "reference manual" in exported.text and "Capture" in exported.text
         token = preview.select_one("[name=token]")["value"]
@@ -272,3 +281,14 @@ def test_page_campaign_matches():
     groups = prioritize(setup(f"car | {a}\nbike | {b}\nboat"),lambda url,terms:
         dict(page={},ideas=[("Phrase","missing"),("High","title")]) if url==b else None)
     assert [r["priority"] for r in groups]==["High","Unassessed","Needs URL"]
+
+
+def test_reference_profile_legacy_and_persian():
+    from seo_analysis.research.editorial import reference_profile,reference_profiles
+    page = reference_profile(dict(text="\u062e\u0648\u0628\u061f "+("word "*31),h1="Old"))
+    assert page["long"]==1 and page["sentences"]==2 and page["average"]==16
+    assert page["outline"] is None and page["h1"]=="Old"
+    refs = [dict(url="https://example.test/ref")]*2
+    result = reference_profiles(refs,{"https://example.test/ref":dict(text="One sentence.")},"https://other.test/")
+    assert result["measured"]==1 and result["median_words"]==2
+    assert reference_profiles(refs,{},"https://example.test/")["median_words"] is None

@@ -47,6 +47,33 @@ def checks(title, body, terms):
     return dict(words=len(words),covered=covered,long=long,ideas=ideas,passages=passages(body))
 
 
+def reference_profile(page):
+    body = page.get("text") or ""
+    sizes = [len(tokenize(s)) for s in re.split(r"[.!?\u061f\n]+",body)]
+    sizes = [n for n in sizes if n]
+    return dict(words=sum(sizes) or None, sentences=len(sizes) or None,
+                average=round(sum(sizes)/len(sizes),1) if sizes else None,
+                long=sum(n>30 for n in sizes) if sizes else None,
+                title=page.get("title",""),meta=page.get("meta",""),h1=page.get("h1",""),
+                outline=page.get("outline"),total=page.get("heading_total"),
+                evidence=page.get("evidence_id"))
+
+
+def reference_profiles(refs, pages, target):
+    """Count each crawled URL once, even when it ranks for several phrases."""
+    from statistics import median
+    profiles = {}
+    for ref in refs:
+        key = url_key(ref["url"])
+        if key in pages and key not in profiles:
+            profiles[key] = dict(url=ref["url"],**reference_profile(pages[key]))
+    measured = [p for p in profiles.values() if p["words"]]
+    return dict(pages=list(profiles.values()),measured=len(measured),
+                median_words=median(p["words"] for p in measured) if measured else None,
+                median_length=median(p["average"] for p in measured) if measured else None,
+                target=dict(url=target,**reference_profile(pages[url_key(target)])) if url_key(target) in pages else None)
+
+
 def references(captures, terms, pages, target):
     records = []
     for q in terms:

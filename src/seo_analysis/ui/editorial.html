@@ -5,6 +5,7 @@
 <section><h2>Brief evidence</h2>
 {% if e.origin %}<p>From {{ e.origin.name }} · v{{ e.origin.version }}{% if e.origin.edited %} · customized assignment{% endif %} · <a href="{{ seo_url('keyword-strategy-builder',project=project,plan=e.origin.plan,layout='map') }}">Open latest plan</a></p>{% endif %}<p>{{ e.label }} · {{ e.terms|join(' · ') }}</p>
 {% if e.crawl %}<p>Reference crawl {{ e.crawl_date }} · {{ e.crawl }}</p>{% endif %}
+{% if e.profiles %}{% include 'reference_profiles.html' %}{% endif %}
 {% if suggestions %}<h3>Terms shared by reference excerpts</h3><p>Review these words in context. They appear in at least two saved excerpts.</p>
 {% for word,refs in suggestions %}<details><summary><bdi>{{ word }}</bdi> · {{ refs|length }} pages</summary>{% for ref in refs %}<p>{{ ref.url }} · {{ ref.date }} · {{ ref.evidence }}</p>{% endfor %}</details>{% endfor %}{% endif %}
 {% for b in e.brief %}<p>{{ b.query }} · Brief source {{ b.run_id }} · Row {{ b.row_ref }}</p>{% endfor %}
@@ -115,7 +116,7 @@
 <div class="controls">{{ crawl_picker('crawl','Reference crawl',crawl) }}<button name="preview" value="1">Preview recommendations</button></div></form>
 {% if ev %}<form action="/seo/content/action" method="post">{{ action('create') }}{% for k,v in state.items() if k!='project' %}{{ field(k,v) }}{% endfor %}
 {{ field('target',target) }}{{ field('terms',terms) }}{{ field('crawl',crawl) }}
-<p>Confirm assignment of {{ ev.terms|length }} phrases to {{ target }}.</p><button>Create local draft</button></form><a href="{{ seo_url(report,target=target,terms=terms,crawl=crawl,preview=1,download=1,**state) }}">Export brief evidence</a>{{ evidence(ev) }}{% endif %}
+<p>Confirm assignment of {{ ev.terms|length }} phrases to {{ target }}.</p><button>Create local draft</button></form><a href="{{ seo_url(report,target=target,terms=terms,crawl=crawl,preview=1,download=1,**state) }}">Export brief evidence</a> / <a class="button" href="{{ seo_url(report,target=target,terms=terms,crawl=crawl,preview=1,download=1,format='docx',**state) }}">Export editable brief</a>{{ evidence(ev) }}{% endif %}
 {% else %}
 <form class="controls">{{ field('project',project) }}<label>Saved assignment<select name="doc">{% for d in docs %}<option value="{{ d.document }}" {% if doc==d.document %}selected{% endif %}>{{ d.title }} · {{ d.target }} · v{{ d.version }}</option>{% endfor %}</select></label>{% if docs %}<button>Open</button>{% endif %}<a href="{{ seo_url('seo-content-template',project=project) }}">New draft</a></form>
 {% if report=='on-page-seo-checker' %}{% if not doc %}{% include "page_campaign.html" %}{% else %}<a href="{{ seo_url(report,project=project) }}">Page campaigns</a>{% endif %}{% endif %}

@@ -192,6 +192,12 @@ Compare markets and rivals|Use example-competition.json from check 04. Choose Go
 163|Organic Rankings → Competitors|Set b.test as the target and choose Registered domain. Filter competitors. Look for a.test. It should include shop.a.test and have three distinct ranking searches.
 164|Minimum overlap (%)|Enter 50 and choose Filter competitors. Expect two shared searches out of four for a.test. Open the shared count. Keyword Gap should list red car and blue bike.
 165|Competitors → Export ranking evidence|Return and export. Check the grouping and overlap percentage. Increase the minimum to 51. The a.test row should disappear from the chart, table and CSV.
+Build an editable brief|Open SEO Content Template. Use a saved search bundle or start with a manual assignment. Checks 168 and 169 require an authorized crawl containing reference pages.
+166|Preview recommendations|Enter a target URL and one or more phrases. Leave the crawl blank. Check that missing reference text does not produce a suggested length.
+167|Export editable brief|Open the DOCX and enter your own outline in Writing plan. Check the target URL and phrases. Saving the Word file should leave the Studio assignment unchanged.
+168|Reference crawl|Choose a crawl containing a ranking reference. Preview again. Expand a reference page. Check heading order and description against the saved page. Older snapshots may only have the first H1.
+169|Page structure and readability|Compare the target with the reference sample. A URL that ranks for two phrases should contribute once to the median. Check a long sentence manually.
+170|Search evidence|Open the Word brief again. Compare one reference URL, date and capture ID with the evidence CSV. Check right-to-left text with a Persian assignment.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

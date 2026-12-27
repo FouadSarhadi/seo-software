@@ -19,7 +19,7 @@ TOOL_HELP = {
     "saved-keywords": "Name your list, choose a market and paste one phrase per line. Add tags after commas or import a file later.",
     "seo-writing-assistant": "Type or append a text file. Wait for Saved, then preview or download. Restore an earlier draft from Compare.",
     "topic-research": "Find a topic in your market. Follow branches in Mind Map or filter Explorer. Save favorites and add them to a brief.",
-    "seo-content-template": "Enter the target URL and phrases. Preview the brief, inspect dated references and create a local draft.",
+    "seo-content-template": "Preview a brief with a saved crawl. Compare headings and sentence lengths, then export an editable Word document.",
     "sources-overview": "Enter one brand per line. Separate alternate names with |. Compare repeated prompts and open answers without citations.",
     "backlinks": "Bulk compares up to 200 domains or pages. Best explains exclusions. In Network, select a domain to see who links to it.",
     "referring-domains": "Choose Active and Follow yes to find confirmed links. Open a domain to check the source pages.",

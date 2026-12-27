@@ -1,0 +1,14 @@
+{% set profile=e.profiles %}
+<h3>Page structure and readability</h3>
+{% if profile.measured %}<p>Distinct pages with text / {{ profile.measured }}. Median length {{ profile.median_words }} tokens. Median sentence length {{ profile.median_length|round(1) }} tokens per sentence across page averages.</p>
+{% else %}<p>No reference text to compare. Select a crawl that includes the ranking URLs.</p>{% endif %}
+{% if profile.target or profile.pages %}
+<p>Sentence boundaries use punctuation and line breaks. Review sentences over 30 tokens in context. These are descriptive comparisons, not ranking targets.</p>
+{% for p in ([profile.target] if profile.target else []) + profile.pages %}
+<details><summary>{{ 'Target page' if p==profile.target else 'Reference page' }} / <bdi>{{ p.title or p.url or 'Untitled' }}</bdi></summary>
+<p><bdi>{{ p.url or 'Target' }}</bdi> / Evidence {{ p.evidence }}</p>
+{% if p.words %}<p>{{ p.words }} tokens / {{ p.sentences }} sentences / {{ p.average }} tokens per sentence / {{ p.long }} over 30 tokens</p>{% else %}<p>No extracted text.</p>{% endif %}
+<p>Description / <bdi>{{ p.meta or 'Not recorded' }}</bdi></p>
+{% if p.outline is none %}<p>Heading order unavailable. First H1 / {{ p.h1 or 'Not recorded' }}</p>
+{% else %}<p>{{ p.total }} headings. Showing up to 100 in document order, up to 240 characters each.</p>
+{% for tag,heading in p.outline %}<p><strong>{{ tag|upper }}</strong> / <bdi>{{ heading or 'Empty heading' }}</bdi></p>{% endfor %}{% endif %}</details>{% endfor %}{% endif %}
