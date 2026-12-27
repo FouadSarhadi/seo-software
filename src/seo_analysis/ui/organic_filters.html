@@ -1,0 +1,9 @@
+<details {% if state.aliases or state.metrics %}open{% endif %}><summary>Brand, volume and intent filters</summary>
+<form class="controls">{% for k,v in state.items() if k not in ['aliases','branding'] %}{{ field(k,v) }}{% endfor %}
+<label>Brand phrases<textarea name="aliases" rows="2" placeholder="One name per line">{{ state.aliases }}</textarea></label>
+<label>Brand filter<select name="branding">{% for key,label in [('all','All searches'),('matched','Matched brand'),('unmatched','Unmatched')] %}<option value="{{ key }}" {% if state.branding==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<button>Apply brand rules</button><a href="{{ go(aliases='',branding='') }}">Clear brand rules</a></form>
+<p>Enter up to 20 names. The first matching phrase of consecutive whole words wins. Unmatched searches may still refer to the brand. Applying new search settings clears these filters.</p>
+{% if state.aliases %}<p>{{ brand_count }} of {{ ranked_count }} distinct ranking searches in this selection match your phrases. {{ ranked_count-brand_count }} unmatched. Counts do not estimate traffic.</p>{% endif %}
+{% include 'keyword_metrics.html' %}
+</details>

@@ -1,0 +1,9 @@
+{% if metric_catalogs %}
+<h2>Keyword measurements</h2>
+<p>Choose a successful catalog matching {{ scope[2] }} / {{ scope[1] }} on {{ state.day }}. Only one matching row per normalized phrase can supply metrics. Filtering updates the search sample. Changing the search setup clears these filters.</p>
+<form class="controls">{% for k,v in state.items() if k not in ['metrics','min_demand','intent'] %}{{ field(k,v) }}{% endfor %}
+<label>Keyword catalog<select name="metrics"><option value="">No catalog</option>{% for rid,label in metric_catalogs.items() %}<option value="{{ rid }}" {% if state.metrics==rid %}selected{% endif %}>{{ label }} / {{ rid[:8] }}</option>{% endfor %}</select></label>
+<label>Minimum reported volume<input type="number" min="0" name="min_demand" value="{{ state.min_demand }}"></label>
+<label>Intent label<input name="intent" value="{{ state.intent }}" placeholder="Exact provider label"></label>
+<button>Filter keywords</button><a href="{{ go(metrics='',intent='',min_demand='') }}">Clear measurements</a></form>
+{% else %}<p>To filter by volume or intent, import a keyword catalog for {{ scope[2] }}-{{ scope[1] }} dated {{ state.day }} in <a href="{{ seo_url('keyword-magic-tool',project=project) }}">Keyword Magic Tool</a>.</p>{% endif %}

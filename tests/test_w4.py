@@ -86,6 +86,16 @@ def test_competitive_evidence(tmp_path):
         source=ToolRunner(ws).run(tools.IMPORT,ExportInput(str(DOCS/"example-gap.csv"),
             "keywords","Gap sample","2026-01-02",locale="fa-IR"),project="QA",log=lambda _:None)
         metrics=dict(metrics=source.run_id)
+        branded=dict(aliases="RED\nred car",branding="matched")
+        brand_rows=export("organic-rankings",**branded)
+        assert len(brand_rows)==3 and {r["Matched alias"] for r in brand_rows}=={"RED"}
+        assert not export("organic-rankings",aliases="re",branding="matched")
+        assert "2 of 3 distinct ranking searches" in get("organic-rankings",aliases="red").text
+        assert {r["Query"] for r in export("organic-rankings",aliases="red",branding="unmatched")}=={"blue bike"}
+        assert {r["Query"] for r in export("organic-rankings",**metrics,**branded,min_demand="1")}=={"red car"}
+        assert export("organic-rankings",**metrics,intent="informational")[0]["Intent"]=="Informational"
+        assert client.get("/seo/organic-rankings",params=state|dict(branding="matched")).status_code==200
+        assert "Add at least one brand phrase" in get("organic-rankings",branding="matched").text
         measured=get("keyword-gap",**metrics).text
         assert "Multiple rows" in measured and "Transactional" in measured and "Missing" in measured
         assert "Shared 1 of 1" in get("keyword-gap",**metrics,min_demand="1").text
@@ -159,3 +169,27 @@ def test_lost_url_returns_to_original_cohort(tmp_path):
             assert len(rows)==count
             if count:
                 assert rows[0]["Places gained"]=="6" and rows[0]["Ranking URL changed"]=="True"
+
+
+def test_recorded_feature_positions(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("QA")
+    fixture=ObservationBundle.model_validate_json((DOCS/"example-features.json").read_bytes())
+    dataset=save_bundle(history,"QA",fixture)
+    state=dict(project="QA",target="example.test",dataset=dataset,focus_capture="fa2",section="features")
+    with TestClient(create_studio(ws),base_url=ORIGIN) as client:
+        def export(**params):
+            result=client.get("/seo/organic-rankings",params=state|dict(download=1)|params)
+            assert result.status_code==200
+            return list(csv.DictReader(StringIO(result.content.decode("utf-8-sig"))))
+        row,=export()
+        assert (row["Feature slot"],row["Best organic"],row["Feature URL"])==("1","2","https://example.test/guide")
+        assert export(target="https://example.test/guide",mode="url")[0]["Best organic"]==""
+        assert not export(target="rival.test")
+        assert not export(focus_capture="fa1")
+        assert len(export(section="positions"))==1
+        doc=BeautifulSoup(client.get("/seo/organic-rankings",params=state).content,"html.parser")
+        table=doc.select_one("table[aria-label='Recorded target features']")
+        assert "Synthetic feature record" in client.get(table.select_one("a[href*='evidence=']")["href"]).text
+        assert "Not recorded" in client.get(table.find("a",string="Feature history")["href"]).text

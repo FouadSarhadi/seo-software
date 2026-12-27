@@ -194,7 +194,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Keyword Gap](W4.md#keyword-gap-scopes-and-measurements) on screen 4 now supports a different match mode per competitor and scoped catalog filters. Data rises from 1 to 2 with traceable volume and intent evidence. Estimated parity is **61.82/100**. Paid and shopping gaps remain open, subject to observation coverage.
 
-1. Revisit Organic Rankings feature history, intent, demand and explicit brand filters on screens 5 and 7. Then address scope filters for the competitor plot and more regional controls on Domain Overview.
+[Organic Rankings evidence](W4.md#organic-rankings-evidence) adds separate feature results, same-date intent and volume filters and analyst-supplied brand phrases on screens 5 and 7. Both data ratings rise from 1 to 2. Estimated parity is **61.99/100**. No traffic estimates are credited.
+
+1. Address scope filters for the competitor plot on screen 6 and regional and period controls on Domain Overview. Keep location coverage explicit and check counts against filtered samples.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

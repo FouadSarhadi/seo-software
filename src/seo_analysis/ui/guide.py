@@ -6,7 +6,7 @@ TOOL_HELP = {
     "site-audit": "Sort by errors, then open a finding to see affected pages. Compare crawls after a fix. Unassessed means the check was inconclusive.",
     "position-tracking": "Choose a campaign and date. Check Alerts for drops, Pages for ranking URLs and Collection queue for searches to check again.",
     "domain-overview": "Choose a domain and market. Compare dates, then select a change. Check link and AI samples separately.",
-    "organic-rankings": "Choose a history period. Under Position Changes, find large moves or check which page took over a ranking.",
+    "organic-rankings": "Use brand phrases and a dated catalog to filter rankings. Open SERP Features to see recorded result slots and history.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",
     "compare-domains": "Add rivals, then compare organic results, recorded ads or a backlink sample. Monthly totals count each search once per day.",

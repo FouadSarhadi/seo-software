@@ -39,7 +39,7 @@
 <button>Analyze</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
 {% import "report_controls.html" as controls %}
-{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',metrics='',intent='',min_demand='',channel='',interval='',from_day='',to_day='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
+{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',aliases='',branding='',metrics='',intent='',min_demand='',channel='',interval='',from_day='',to_day='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
 <a href="{{ seo_url('backlink-gap',project=project,target=primary_host) }}">Explore backlink coverage</a>
 <nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All',band='',cohort='',movement='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
@@ -67,8 +67,11 @@
 <a href="{{ go('organic-rankings',section='positions',band='') }}">Target keywords<strong>{{ matrix[0].keywords }}</strong></a>
 <a href="{{ go('organic-rankings',section='positions',band='') }}">Organic slots<strong>{{ slots }}</strong></a>
 <a href="{{ go('top-pages',section='overview') }}">Ranking URLs<strong>{{ pages|length }}</strong></a></div>
-{% if report=='organic-rankings' %}<nav class="tabs">{% for key in ['overview','positions','changes','competitors'] %}<a href="{{ go(section=key,band="") }}" {% if state.section==key %}aria-current="page"{% endif %}>{{ 'Position Changes' if key=='changes' else key|capitalize }}</a>{% endfor %}</nav>{% endif %}
-{% if report in ['domain-overview','organic-rankings'] and state.section!='competitors' %}
+{% if report=='organic-rankings' %}<nav class="tabs">{% for key in ['overview','positions','features','changes','competitors'] %}<a href="{{ go(section=key,band="") }}" {% if state.section==key %}aria-current="page"{% endif %}>{{ 'Position Changes' if key=='changes' else 'SERP Features' if key=='features' else key|capitalize }}</a>{% endfor %}</nav>{% endif %}
+{% if report=='organic-rankings' %}
+{% include 'organic_filters.html' %}
+{% endif %}
+{% if report in ['domain-overview','organic-rankings'] and state.section not in ['competitors','features'] %}
 {% if baseline %}
 <p>Compared with {{ baseline }} UTC · {{ common }} of {{ samples|length }} current queries measured on both dates.
 <a href="{{ go('organic-rankings',section='changes',movement='All') }}">Position Changes</a></p>
@@ -144,15 +147,7 @@
 <td>{{ p.total }}</td><td>{{ p.best or '—' }}</td><td>{% if p.delta is not none %}{{ p.before }} → {{ p.after }}{% else %}—{% endif %}</td><td>{{ p.change }}</td>
 <td>{% for q in p.gained %}<div>+ {{ q }}</div>{% endfor %}{% for q in p.lost %}<div>− {{ q }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="6">No matching pages.</td></tr>{% endfor %}</table></div>
 {% elif report=='keyword-gap' and state.rivals %}
-{% if metric_catalogs %}
-<h2>Keyword measurements</h2>
-<p>Choose a successful catalog matching {{ scope[2] }} / {{ scope[1] }} on {{ state.day }}. Only one matching row per normalized phrase can supply metrics. Filtering recalculates overlap. Changing the search setup clears these filters.</p>
-<form class="controls">{% for k,v in state.items() if k not in ['metrics','min_demand','intent'] %}{{ field(k,v) }}{% endfor %}
-<label>Keyword catalog<select name="metrics"><option value="">No catalog</option>{% for rid,label in metric_catalogs.items() %}<option value="{{ rid }}" {% if state.metrics==rid %}selected{% endif %}>{{ label }} / {{ rid[:8] }}</option>{% endfor %}</select></label>
-<label>Minimum reported volume<input type="number" min="0" name="min_demand" value="{{ state.min_demand }}"></label>
-<label>Intent label<input name="intent" value="{{ state.intent }}" placeholder="Exact provider label"></label>
-<button>Filter keywords</button><a href="{{ go(metrics='',intent='',min_demand='') }}">Clear measurements</a></form>
-{% else %}<p>To filter by volume or intent, import a keyword catalog for {{ scope[2] }}-{{ scope[1] }} dated {{ state.day }} in <a href="{{ seo_url('keyword-magic-tool',project=project) }}">Keyword Magic Tool</a>.</p>{% endif %}
+{% include 'keyword_metrics.html' %}
 <h2>Keyword overlap</h2>
 {% for c in comparisons %}{% set a=c.only_in_owned_sample|length %}{% set b=c.only_in_competitor_sample|length %}{% set shared=c.shared_with_owned %}
 <p>{{ c.host }} / {{ modes[c.match_mode] }} / Shared {{ shared }} of {{ a+b+shared }} distinct ranked searches · Target only {{ a }} · Shared {{ shared }} · Rival only {{ b }}</p>
@@ -166,6 +161,11 @@
 <div class="table"><table data-layout="gap"><thead><tr><th>Keyword</th>{% for t in targets %}<th>{{ t }} / {{ modes[target_modes[loop.index0]] }}</th>{% endfor %}{% if state.metrics %}<th>Volume</th><th>Intent</th>{% endif %}<th>Gap</th></tr></thead><tbody>
 {% for s in gap_rows %}<tr><td>{% if lists %}<input type="checkbox" name="row" value="{{ s.capture.id }}" aria-label="Select {{ s.query }}">{% endif %}{{ serp(s) }}</td>{% for hit in s.hits %}<td>{% for r in hit %}<div>{{ r.rank }} · {{ page_link(r) }}</div>{% else %}Outside depth{% endfor %}</td>{% endfor %}{% if state.metrics %}<td>{{ s.metric.volume if s.metric and s.metric.volume is not none else 'Unknown' }} / {{ s.metric_status }}</td><td>{{ s.metric.intent or 'Unknown' }}</td>{% endif %}<td>{{ s.labels|join(', ') }}</td></tr>{% endfor %}</tbody></table></div>
 </form>
+{% elif report=='organic-rankings' and state.section=='features' %}
+<h2>Recorded target features</h2><p>Feature slots use a separate order from organic positions. Missing feature records cannot confirm absence.</p>
+<div class="table"><table aria-label="Recorded target features"><thead><tr><th>Keyword</th><th>Feature slot</th><th>Title and URL</th><th>Best organic</th><th>History</th></tr></thead><tbody>
+{% for s,r in feature_hits %}<tr><td>{{ serp(s) }}</td><td>{{ r.rank }}</td><td><a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.capture.id,evidence=r.id,kind='feature') }}#result-evidence"><bdi>{{ r.title }}</bdi> / <bdi>{{ r.url }}</bdi></a></td><td>{{ s.ranks[0] or 'Outside depth' }}</td><td><a href="{{ seo_url('keyword-overview',project=project,dataset=dataset,capture=s.capture.id,feature_history=1) }}#features">Feature history</a></td></tr>
+{% else %}<tr><td colspan="5">No target features recorded in these captures.</td></tr>{% endfor %}</tbody></table></div>
 {% elif report=='organic-rankings' and state.section=='changes' %}
 <h2>Position Changes</h2>
 <p>Use Movement to filter by the number of places gained or lost, or by a change in the best ranking URL. Both require a ranking on each date. Best organic result per exact query. New and Lost mean entering or leaving the measured top {{ scope[4] }}. Unmeasured queries are skipped.</p>
@@ -178,7 +178,7 @@
 {% elif baseline %}<p role="status">No matching rankings on comparable queries.</p>{% endif %}
 {% elif report in ['organic-rankings','domain-overview'] and state.section!='competitors' %}
 <h2>Organic positions</h2>
-<nav class="match-strip" aria-label="Best position"><a href="{{ go('organic-rankings',section='positions',band='') }}">All positions</a>{% for lo,hi in bands %}<a href="{{ go('organic-rankings',section='positions',band=lo) }}" {% if state.band==lo|string %}aria-current="page"{% endif %}>{{ lo }}–{{ hi }}</a>{% endfor %}</nav><div class="table"><table data-layout="positions"><tr><th>Keyword</th><th>Prev. best</th><th>Position</th><th>Ranking URL</th><th>Captured</th></tr>
-{% for s in positions %}{% for r in s.hits[0] %}<tr><td>{{ serp(s) }}</td><td>{{ (s.previous.ranks[0] or 'Outside') if s.previous else 'Unmeasured' }}</td><td>{{ r.rank }}</td><td>{{ page_link(r) }}</td><td>{{ s.capture.observed_at.isoformat() }}</td></tr>{% endfor %}{% endfor %}</table></div>
+<nav class="match-strip" aria-label="Best position"><a href="{{ go('organic-rankings',section='positions',band='') }}">All positions</a>{% for lo,hi in bands %}<a href="{{ go('organic-rankings',section='positions',band=lo) }}" {% if state.band==lo|string %}aria-current="page"{% endif %}>{{ lo }}–{{ hi }}</a>{% endfor %}</nav><div class="table"><table data-layout="positions"><tr><th>Keyword</th><th>Prev. best</th><th>Position</th><th>Ranking URL</th><th>Captured</th>{% if state.metrics %}<th>Volume</th><th>Intent</th>{% endif %}{% if state.aliases %}<th>Matched brand</th>{% endif %}</tr>
+{% for s in positions %}{% for r in s.hits[0] %}<tr><td>{{ serp(s) }}</td><td>{{ (s.previous.ranks[0] or 'Outside') if s.previous else 'Unmeasured' }}</td><td>{{ r.rank }}</td><td>{{ page_link(r) }}</td><td>{{ s.capture.observed_at.isoformat() }}</td>{% if state.metrics %}<td>{{ s.metric.volume if s.metric and s.metric.volume is not none else 'Unknown' }} / {{ s.metric_status }}</td><td>{{ s.metric.intent or 'Unknown' }}</td>{% endif %}{% if state.aliases %}<td>{{ s.alias or 'Unmatched' }}</td>{% endif %}</tr>{% endfor %}{% endfor %}</table></div>
 {% endif %}
 {% endif %}{% endif %}{% endif %}{% endif %}{% endif %}

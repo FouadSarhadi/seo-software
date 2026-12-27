@@ -73,7 +73,7 @@ def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,pub
         context = dict(project=project,report=report,datasets=sources(project,report))
         params = {k:args[k] for k in ("dataset","scope","day","target","rivals","mode","segment",
                                       "q","order","section","topic","inspect","baseline","movement","band","cohort","peer","links","answers","brand",
-                                      "match1","match2","match3","match4","metrics","min_demand","intent",
+                                      "aliases","branding","match1","match2","match3","match4","metrics","min_demand","intent",
                                       "period","page_url","evidence_day","change_filter","channel","interval","from_day","to_day") if args.get(k)}
         if not all(params.get(k) for k in ("dataset","scope","day","target")):
             raise ValueError("Apply the report scope first.")

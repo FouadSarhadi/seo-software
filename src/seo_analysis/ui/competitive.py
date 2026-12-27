@@ -11,7 +11,8 @@ from seo_analysis.core.tools import AUDIT, IMPORT
 from seo_analysis.research.links import normalize, edges, site
 from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
-from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, target
+from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, matches, target
+from seo_analysis.analysis.fa_text import tokenize
 from seo_analysis.research.competitive_panels import observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.research.keyword_views import catalog_rows
@@ -86,7 +87,12 @@ def supplements(params, runs, detail, artifact, targets):
     return state, evidence
 
 
-def gap_metrics(params, runs, detail, artifact, day, scope, state):
+def brand_match(query, aliases):
+    tokens = " "+" ".join(tokenize(query))+" "
+    return next((alias for alias,pattern in aliases if pattern in tokens),"")
+
+
+def keyword_metrics(params, runs, detail, artifact, day, scope, state):
     catalogs = {}
     for run in runs:
         if run["tool"]!=IMPORT.id or run["status"]!="succeeded":
@@ -187,7 +193,9 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     else:
         target_modes.extend([mode]*len(peers))
     def href(dest=report, **changes):
-        if report=="keyword-gap" and ("day" in changes or "scope" in changes):
+        if report=="organic-rankings" and dest!=report:
+            changes.update(aliases="",branding="",metrics="",intent="",min_demand="")
+        if report in ("organic-rankings","keyword-gap") and ("day" in changes or "scope" in changes):
             changes.update(metrics="",intent="",min_demand="")
         if report=="keyword-gap" and dest!=report:
             if any(m!=mode for m in target_modes):
@@ -209,13 +217,35 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             extra, evidence = supplements(params,runs,detail,artifact,targets)
             state.update(extra)
             ctx.update(evidence)
-        if report=="keyword-gap":
-            catalogs, grouped = gap_metrics(params,runs,detail,artifact,day,scope,state)
+        aliases = []
+        branding = "all"
+        if report=="organic-rankings":
+            raw_aliases = params.get("aliases","").strip()
+            branding = params.get("branding","all")
+            if branding not in ("all","matched","unmatched"):
+                raise ValueError("Choose a brand filter.")
+            if raw_aliases:
+                if len(raw_aliases)>1000 or len(raw_aliases.splitlines())>20:
+                    raise ValueError("Use up to 20 brand phrases and 1,000 characters.")
+                for alias in raw_aliases.splitlines():
+                    if not alias.strip():
+                        continue
+                    words = tokenize(alias)
+                    if not words:
+                        raise ValueError("Enter brand words, one phrase per line.")
+                    aliases.append((alias.strip()," "+" ".join(words)+" "))
+                state.update(aliases=raw_aliases,branding=branding)
+            elif branding!="all":
+                raise ValueError("Add at least one brand phrase before filtering.")
+        if report in ("keyword-gap","organic-rankings"):
+            catalogs, grouped = keyword_metrics(params,runs,detail,artifact,day,scope,state)
             ctx.update(metric_catalogs=catalogs)
-            if state.get("metrics"):
+            if state.get("metrics") or aliases:
                 if day not in days:
                     raise ValueError("Unknown observation date.")
                 def eligible(query):
+                    if aliases and branding!="all" and bool(brand_match(query,aliases))!=(branding=="matched"):
+                        return False
                     found = grouped.get(keyword_key(query),[])
                     if not state.get("intent") and not state.get("min_demand"):
                         return True
@@ -225,7 +255,17 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                                  and found[0]["volume"]>=int(state["min_demand"])))
                 days = {**days,day:{q:c for q,c in days[day].items() if eligible(q)}}
         model = analyze(days,day,targets,mode,term,segment,topic,target_modes=target_modes)
-        if report=="keyword-gap" and state.get("metrics"):
+        if report=="organic-rankings":
+            feature_hits = []
+            for sample in model["samples"]:
+                sample["alias"]=brand_match(sample["query"],aliases) if aliases else ""
+                for result in sample["capture"].results:
+                    if result.kind=="feature":
+                        url = url_key(result.url)
+                        if matches(urlsplit(url).hostname,url,targets[0],mode):
+                            feature_hits.append((sample,result))
+            ctx.update(feature_hits=feature_hits)
+        if report in ("keyword-gap","organic-rankings") and state.get("metrics"):
             for sample in model["samples"]:
                 found = grouped.get(keyword_key(sample["query"]),[])
                 sample["metric"] = found[0] if len(found)==1 else {}
@@ -335,6 +375,8 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     ctx.update(model, totals=totals, targets=targets, canonical=url_key,
                primary_host=targets[0] if mode in ("host","domain") else urlsplit(targets[0]).hostname)
     own = [s for s in model["samples"] if s["hits"][0]]
+    if report=="organic-rankings" and aliases:
+        ctx.update(brand_count=sum(bool(s["alias"]) for s in own),ranked_count=len(own))
     bands = rank_bands(scope[-1])
     current = {s["query"]: s for s in model["samples"]}
     ctx.update(matrix=panel(current.values(),targets,bands), bands=bands)
@@ -417,6 +459,13 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                             ([dataset,s["capture"].id,s["capture"].observed_at.isoformat(),s["query"],r.url,r.rank,r.title]
                              for s,r in related))
     if params.get("download"):
+        if report=="organic-rankings" and section=="features":
+            return table_export("target-features",["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
+                "Target","Mode","Query","Capture","Feature slot","Title","Feature URL","Best organic","Result ID",
+                "Matched alias","Catalog","Reported volume","Intent"],
+                ([dataset,day,*scope,targets[0],mode,s["query"],s["capture"].id,r.rank,r.title,r.url,
+                  s["ranks"][0],r.id,s["alias"],state.get("metrics"),s.get("metric",{}).get("volume"),
+                  s.get("metric",{}).get("intent")] for s,r in feature_hits))
         if report == "organic-rankings" and section == "changes":
             return table_export("position-changes",
                 ["Corpus", "Engine", "Market", "Language", "Device", "Depth", "Mode", "Target",
@@ -441,7 +490,9 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
                                 "Mode","Target","Host","Queries","Shared","Union"],
                                 ([dataset,day,*scope,mode,targets[0],*row,len(own)+row[1]-row[2]] for row in model["competitors"]))
-        extra_fields = ["Catalog","Provider","Metric status","Catalog row","Reported volume","Intent"] if report=="keyword-gap" and state.get("metrics") else []
+        extra_fields = ["Catalog","Provider","Metric status","Catalog row","Reported volume","Intent"] if state.get("metrics") else []
+        brand_fields = ["Matched alias","Brand rules"] if aliases else []
+        export_targets = targets[:1] if report=="organic-rankings" else targets
         def values(sample):
             if not extra_fields:
                 return []
@@ -449,9 +500,9 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             return [state["metrics"],catalogs[state["metrics"]],sample["metric_status"],metric.get("row"),
                     metric.get("volume"),metric.get("intent")]
         return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
-                            "Mode","Peer mode","Query","Capture","Target","Organic rank","URL","Segment",*extra_fields],
+                            "Mode","Peer mode","Query","Capture","Target","Organic rank","URL","Segment",*extra_fields,*brand_fields],
                             ([dataset,day,*scope,mode,match_mode,s["query"],s["capture"].id,name,
-                              r.rank if r else None,r.url if r else None,", ".join(s["labels"]),*values(s)]
-                             for s in selected for name,match_mode,hit in zip(targets,target_modes,s["hits"])
+                              r.rank if r else None,r.url if r else None,", ".join(s["labels"]),*values(s),*([s["alias"],state["aliases"]] if aliases else [])]
+                             for s in selected for name,match_mode,hit in zip(export_targets,target_modes,s["hits"])
                              for r in hit or [None]))
     return show()

@@ -423,6 +423,15 @@ module.exports=async function review(browser,p,root){
       await p.goto(root+report+args);
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Competitive overflow '+report+width);
     }
+    await p.goto(root+'organic-rankings'+args);
+    await p.getByText('Brand, volume and intent filters',{exact:true}).click();
+    await p.locator('textarea[name=aliases]').fill('red');
+    await p.locator('select[name=branding]').selectOption('matched');
+    await p.getByRole('button',{name:'Apply brand rules'}).click();
+    assert.equal(await p.locator('table[data-layout=positions] tr').count(),4);
+    await p.getByRole('link',{name:'SERP Features',exact:true}).click();
+    await p.getByText('No target features recorded in these captures.',{exact:true}).waitFor();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Brand filter overflow');
     await p.goto(root+'keyword-gap'+args);
     await p.locator('[name=rival1]').fill('a.test');
     await p.locator('[name=match1]').selectOption('host');
