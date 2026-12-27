@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–32 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–33 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -23,6 +23,16 @@ The command checks tracked changes for whitespace errors, validates both committ
 ### Verification workflow, 27 December 2026
 
 The compact check passed eight competitive tests. Ruff 0.17.6 passed on src, tests and the changed Python scripts. The synthetic rehearsal passed 120 browser checks and scripted journeys with no external requests. Both current guides passed and deliberately altered temporary copies failed. A missing test returned a nonzero exit and the archive option was rejected in CI mode. The workflow parsed locally. Hosted execution is pending an approved push.
+
+## Keyword Overview feature history, 27 December 2026
+
+- [ ] Workbook cases 136 to 140. Import example-features.json, inspect the January 2 feature, filter and export. Check the fallback market and incomplete run. Repeat with permitted real captures. The synthetic fixture cannot establish real collector coverage.
+
+Five focused tests passed along with both guide checks, Ruff and mypy. Tests cover collector version, market, project, device and incomplete observations, evidence navigation and export. Pagination is estimated from the workbook structure until the next layout review.
+
+### GitHub checkpoint
+
+[Foundation checks on 8e02bae](https://github.com/FouadSarhadi/seo-software/actions/runs/52103023990) passed all six jobs after fixing report types and replacing runtime Pillow screenshot operations with PNG decoding and comparison. Pillow remains a development dependency for tests and icon generation. The dependency audit covers the runtime. An isolated installation without Pillow passed a screenshot smoke test. These hosted results predate the local feature history work.
 
 ## Compare Domains channels, 27 December 2026
 

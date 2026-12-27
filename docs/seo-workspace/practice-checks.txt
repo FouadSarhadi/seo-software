@@ -156,6 +156,12 @@ Compare search channels|Use example-competition.json from check 04. In Compare D
 133|Paid → View details|Expect three matches for a.test and none for b.test. Open the first row and look for a.test/ad. These are recorded ads. They do not measure spending.
 134|From date → Compare period|Choose January 2 for both dates. Export channel evidence CSV. Expect four rows across both targets. The two rows for b.test have blank positions.
 135|Backlinks → Compare links|Import example-links.csv in the same project. Compare example.test with absent.test and choose the link file. Expect three active pairs from two domains for example.test. The other domain has unknown coverage.
+Inspect search features|Import example-features.json into a fresh project through Keyword Overview. The sample contains a Persian search with different devices and coverage.
+136|Keyword Overview → SERP feature history|Choose the complete January 2 mobile search in IR. Open SERP feature history. Expect two comparable captures. The desktop, incomplete and fallback searches stay separate.
+137|Show recorded features only|Expect a single row. Click Buying guide. Check slot 1 and the source note Synthetic feature record.
+138|Show all captures|Return with Back and show both dates. January 1 reads Not recorded. This leaves open whether the search engine displayed a feature.
+139|Export all captures CSV|Expect two data rows even when the screen shows recorded features only. Check that the missing slot stays blank. Confirm the January 2 link ends in /guide.
+140|Keyword Overview → Observation|Choose the incomplete capture. Open SERP feature history. Expect a request for a complete observation. Repeat with the fallback market.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

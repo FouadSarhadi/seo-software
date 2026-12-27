@@ -132,3 +132,32 @@ def test_reconcile_compare_and_refresh(tmp_path):
         assert "Later attempt" in refreshed.select_one("#queue").text
         assert len(refreshed.select('td[data-state="Ranked"]')) == 6
         assert "No pending" not in refreshed.select_one("#queue").text
+
+
+def test_feature_history(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("Research")
+    history.add_project("Other")
+    bundle=ObservationBundle.model_validate_json((DOC/"example-features.json").read_bytes())
+    rid=save_bundle(history,"Research",bundle)
+    save_bundle(history,"Research",bundle.model_copy(update={"collector_version":"2","source_run_id":"revision"}))
+    save_bundle(history,"Other",bundle)
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as client:
+        def view(capture):
+            response=client.get("/seo/keyword-overview",params=dict(project="Research",dataset=rid,
+                                                                    capture=capture,feature_history=1))
+            assert response.status_code==200
+            return BeautifulSoup(response.content,"html.parser").select_one("#features")
+        page=view("fa2")
+        assert len(page.select("tbody tr"))==2 and "Not recorded" in page.text
+        target=page.select_one("a[href*='evidence=feature1']")["href"]
+        assert "Synthetic feature record" in client.get(target).text
+        limited=client.get(page.select_one("a[href*='recorded=1']")["href"])
+        assert len(BeautifulSoup(limited.content,"html.parser").select("#features tbody tr"))==1
+        export=client.get(page.select_one("a[href*='feature_csv=1']")["href"])
+        rows=list(csv.DictReader(StringIO(export.content.decode("utf-8-sig"))))
+        assert [(r["Capture"],r["Slot"]) for r in rows]==[("fa2","1"),("fa1","")]
+        assert all(r["Dataset"]==rid for r in rows)
+        for key in ("wrong-market","incomplete"):
+            assert "Choose a complete observation" in view(key).text

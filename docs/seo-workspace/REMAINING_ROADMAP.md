@@ -186,7 +186,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Compare Domains channels](W4.md#compare-domains-channels) adds date ranges, day and month grouping, recorded ads and a separate backlink comparison. Screen 2 task coverage rises from 2 to 3. Estimated parity is **61.42/100**. Traffic share and spend remain unmeasured.
 
-1. Continue with Keyword Overview feature history where evidence allows. Distinguish unrecorded features from observed absences and preserve measurement scope.
+[Keyword Overview feature history](W3.md#serp-feature-history) raises task coverage on screen 22 from 2 to 3. Estimated parity is **61.57/100**. Manual review on real searches remains open.
+
+1. Continue with related ideas on Keyword Overview using matching saved discovery evidence. Then extend bulk history on screen 23 with dated comparable provider rows.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

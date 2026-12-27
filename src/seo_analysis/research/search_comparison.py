@@ -28,3 +28,25 @@ def compare_samples(current, datasets):
                                 agree=sum(left[k] == right[k] for k in left),
                                 seconds=int(abs((current.observed_at-other.observed_at).total_seconds()))))
     return sorted(matches, key=lambda row: row["seconds"])
+
+
+def feature_history(current, source, datasets):
+    """Keep distinct captures. Missing feature rows do not prove SERP absence."""
+    def scope(c):
+        return (c.query, c.engine.casefold(), c.requested_market, (c.language or "").casefold(),
+                c.device, c.depth)
+
+    if (current.status != "complete" or current.requested_market != current.effective_market
+            or not current.language or current.device == "unknown"):
+        return []
+    history = []
+    for rid, bundle in datasets:
+        if (bundle.collector, bundle.collector_version) != (source.collector, source.collector_version):
+            continue
+        for c in bundle.captures:
+            if c.status != "complete" or c.requested_market != c.effective_market or scope(c) != scope(current):
+                continue
+            features = sorted((r for r in c.results if r.kind=="feature"), key=lambda r:r.rank)
+            history.append(dict(dataset=rid, capture=c.id, time=c.observed_at.astimezone(timezone.utc).isoformat(),
+                                features=features, run=bundle.source_run_id))
+    return sorted(history, key=lambda row:(row["time"],row["dataset"],row["capture"]), reverse=True)

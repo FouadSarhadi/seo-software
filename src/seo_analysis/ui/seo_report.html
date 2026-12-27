@@ -62,7 +62,18 @@
 {% if report == 'keyword-overview' %}<article>Reported volume{% for item in demand %}<strong>{{ item.volume }}</strong><a href="{{ seo_url(report,project=project,tab='bulk',catalog=item.id,terms=observation.query) }}">{{ item.label }} · {{ item.locale }} · {{ item.date }} · Row {{ item.row }}</a>{% else %}<strong>Unavailable</strong><small>Needs the exact spelling and a dated market and language match.</small>{% endfor %}</article>{% endif %}
 </div>
 {% if studio_script and report=='keyword-overview' %}
-<p>{{ bundle.collector }} · <a href="{{ href(compare_samples=1) }}#comparison">Compare saved sources</a></p>
+<p>{{ bundle.collector }} · <a href="{{ href(compare_samples=1) }}#comparison">Compare saved sources</a> / <a href="{{ href(feature_history=1) }}#features">SERP feature history</a></p>
+{% if feature_points is defined %}
+<section id="features"><h2>SERP feature history</h2>
+<p>Complete captures of this query from {{ bundle.collector }} {{ bundle.collector_version }} with the same engine, verified market, language, device and depth. A missing record cannot establish that a feature was absent.</p>
+{% if feature_total %}
+<p>{{ feature_points|length }} of {{ feature_total }} captures / <a href="{{ href(feature_history=1,recorded='' if features_only else 1) }}#features">{{ 'Show all captures' if features_only else 'Show recorded features only' }}</a> / <a href="{{ href(feature_csv=1) }}">Export all captures CSV</a></p>
+<div class="table"><table aria-label="SERP feature history"><thead><tr><th>Observed UTC</th><th>Source / capture</th><th>Feature evidence</th></tr></thead><tbody>
+{% for point in feature_points %}<tr><td><a href="{{ seo_url(report,project=project,dataset=point.dataset,capture=point.capture,kind='feature') }}">{{ point.time }}</a></td><td>{{ point.run }} / {{ point.capture }}</td><td>
+{% for row in point.features %}<p><a href="{{ seo_url(report,project=project,dataset=point.dataset,capture=point.capture,kind='feature',evidence=row.id) }}#result-evidence">Slot {{ row.rank }} / <bdi>{{ row.title or row.url }}</bdi></a></p>{% else %}Not recorded{% endfor %}</td></tr>
+{% else %}<tr><td colspan="3">No feature records in this scope.</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p>Choose a complete observation with a verified market, language and device.</p>{% endif %}</section>
+{% endif %}
 {% if comparisons is defined %}<section id="comparison"><h2>Search result agreement</h2>
 <p>Same exact query, engine, verified market, language, device and UTC day. Only complete organic positions at the common depth count. Agreement cannot establish location or accuracy.</p>
 {% for ref in comparisons %}<p><a href="{{ seo_url(report,project=project,dataset=ref.dataset,capture=ref.capture) }}">{{ ref.collector }} · {{ ref.time }}</a> · {{ ref.seconds }} seconds apart · Top {{ ref.depth }} · {{ ref.overlap }} shared URLs · {{ ref.agree }} identical positions</p>

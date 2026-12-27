@@ -25,7 +25,7 @@ from seo_analysis.ui.panels import PANELS, register_panels
 from seo_analysis.ui.links import REPORTS as LINK_REPORTS
 from seo_analysis.ui.competitive import REPORTS, competitive
 from seo_analysis.ui.audit_workspace import audit_page_url, audit_workspace
-from seo_analysis.research.search_comparison import compare_samples
+from seo_analysis.research.search_comparison import compare_samples, feature_history
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
 from seo_analysis.ui.keyword_routes import (
     DISCOVERY, keyword_catalogs, catalog_market, discovery_context, list_context, register_keyword_actions, table_export, tracker_context,
@@ -393,6 +393,23 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             if request.query_params.get(key):
                 state[key] = request.query_params[key]
         if audits_view and report == "keyword-overview":
+            if request.query_params.get("feature_history") or request.query_params.get("feature_csv"):
+                snapshots = feature_history(observation, bundle,
+                    ((r["id"], bundle if r["id"] == dataset else load_bundle(project,r["id"])) for r in datasets))
+                if request.query_params.get("feature_csv"):
+                    return table_export("serp-features",
+                        ["Query","Engine","Market","Language","Device","Depth","Collector","Version","UTC",
+                         "Dataset","Source run","Capture","Coverage","Result","Slot","Title","URL","Evidence"],
+                        ([observation.query,observation.engine,observation.effective_market,observation.language,
+                          observation.device,observation.depth,bundle.collector,bundle.collector_version,
+                          point["time"],point["dataset"],point["run"],point["capture"],
+                          "Recorded" if feature else "Not recorded",feature.id if feature else None,
+                          feature.rank if feature else None,feature.title if feature else None,
+                          feature.url if feature else None,feature.evidence if feature else None]
+                         for point in snapshots for feature in point["features"] or [None]))
+                features_only = request.query_params.get("recorded") == "1"
+                context.update(feature_points=[s for s in snapshots if s["features"] or not features_only],
+                               feature_total=len(snapshots), features_only=features_only)
             if request.query_params.get("compare_samples"):
                 context["comparisons"] = compare_samples(observation,
                     ((r["id"], other) for r in datasets if r["id"] != dataset

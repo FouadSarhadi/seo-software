@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "kind": "serp",
+  "collector": "Feature sample",
+  "collector_version": "1",
+  "source_run_id": "features",
+  "target": "example.test",
+  "captures_sha256": "781478bbdcd68fc80b8fa5a6160a1cb30ca626f72ee6bfd806634dcba5715df6",
+  "captures": [
+    {
+      "id": "fa1",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-01T08:00:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "fa2",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "feature1",
+          "kind": "feature",
+          "rank": 1,
+          "url": "https://example.test/guide",
+          "title": "Buying guide",
+          "evidence": "Synthetic feature record"
+        }
+      ]
+    },
+    {
+      "id": "wrong-market",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "WORLDWIDE",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "feature1",
+          "kind": "feature",
+          "rank": 1,
+          "url": "https://example.test/guide",
+          "title": "Buying guide",
+          "evidence": "Synthetic feature record"
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "desktop",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 2,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "feature1",
+          "kind": "feature",
+          "rank": 1,
+          "url": "https://example.test/guide",
+          "title": "Buying guide",
+          "evidence": "Synthetic feature record"
+        }
+      ]
+    },
+    {
+      "id": "incomplete",
+      "query": "خرید خودرو",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "partial",
+      "depth": 2,
+      "reason": "Incomplete capture",
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://rival.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://example.test/cars",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "feature1",
+          "kind": "feature",
+          "rank": 1,
+          "url": "https://example.test/guide",
+          "title": "Buying guide",
+          "evidence": "Synthetic feature record"
+        }
+      ]
+    }
+  ]
+}
