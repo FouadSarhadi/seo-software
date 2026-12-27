@@ -181,7 +181,7 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
             lists = [l for l in store.lists(project) if l["market"]==source["market"]] if project else []
             choices = {k:set(args.get(k,[])) if post or revision else set() for k in ("keep","prune","expand")}
             if args.get("reset"):
-                choices = dict.fromkeys(choices, ())
+                choices = {key: set() for key in choices}
             try:
                 scope = dict(surface=args.get("surface","related"),mode=args.get("mode","guided"),
                              include=args.get("include",""),exclude=args.get("exclude",""),

@@ -172,3 +172,28 @@ def test_visual_diff_and_query_only_workbook(site, tmp_path):
     audit = runner.run(tools.AUDIT, CrawlConfig(site.base + "/map", "", allow_local=True, delay=0))
     workbook = runner.run(tools.WORKBOOK, WorkbookInput(audit.out_dir, (dataset.out_dir,)))
     assert workbook.counts["matches"] == {"unattributed query": 1}
+
+
+def test_png_diff_scope_and_alpha(tmp_path):
+    from types import SimpleNamespace
+    from PIL import Image
+    import pytest
+    from seo_analysis.analysis.siteqa import compare_screenshots
+
+    ctx = SimpleNamespace(directory=tmp_path)
+    a, b = tmp_path / "a.png", tmp_path / "b.png"
+    img = Image.new("RGBA", (5, 3), (40, 40, 40, 255))
+    img.save(a)
+    img.convert("L").save(b)
+    assert compare_screenshots(ctx, a, b)["bounding_box"] is None
+    img.putpixel((0, 2), (40, 40, 40, 0))
+    img.putpixel((4, 1), (40, 41, 40, 255))
+    img.save(b)
+    result = compare_screenshots(ctx, a, b)
+    assert result["changed_pixels"] == 2 and result["bounding_box"] == (0, 1, 5, 3)
+    with Image.open(tmp_path / "changed-pixels.png") as mask:
+        assert mask.getpixel((0, 2)) == mask.getpixel((4, 1)) == 255
+        assert mask.getpixel((0, 0)) == 0
+    Image.new("RGB", (4, 3)).save(b)
+    with pytest.raises(ValueError, match="same-sized"):
+        compare_screenshots(ctx, a, b)

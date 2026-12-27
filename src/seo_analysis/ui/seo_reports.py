@@ -183,8 +183,9 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         existing = EXISTING.get(report)
         if existing:
             existing += "?" + urlencode({"project": project}) if project else ""
+        visible_audits = audits[:10]
         context = dict(selected=selected, report=report, title=LABELS[report], seo_nav=NAV,
-                       seo_url=report_url, audits=audits[:10], datasets=datasets, existing=existing,
+                       seo_url=report_url, audits=visible_audits, datasets=datasets, existing=existing,
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
         if report == "projects":
             context["project_order"] = request.query_params.get("order", "name")
@@ -339,8 +340,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 audit_tab = tab if report == "site-audit" and tab in {"themes", "progress"} else "results"
                 context.update(audit_workspace(audits, audit, audit_tab, rule, project, detail, artifact_path),
                                report_tab=audit_tab, audit_page_url=audit_page_url, finding_labels=finding_labels)
-                if audit and not any(r["id"] == audit for r in context["audits"]):
-                    context["audits"] = [next(r for r in audits if r["id"] == audit), *context["audits"]]
+                if audit and not any(r["id"] == audit for r in visible_audits):
+                    context["audits"] = [next(r for r in audits if r["id"] == audit), *visible_audits]
             if project and report in {"dashboard", "organic-traffic-insights"}:
                 gsc = gsc_summary(project, source)
                 ga4 = ga4_summary(project)
@@ -396,7 +397,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 context["comparisons"] = compare_samples(observation,
                     ((r["id"], other) for r in datasets if r["id"] != dataset
                      for other in [load_bundle(project,r["id"])] if other.collector != bundle.collector))
-            context["demand"] = []
+            demand: list[dict] = []
+            context["demand"] = demand
             if observation.effective_market == observation.requested_market and observation.language:
                 for entry in keyword_catalogs(runs,detail,artifact_path):
                     payload = json.loads(artifact_path(detail(entry["id"]), "dataset.json").read_bytes())
@@ -407,7 +409,7 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                         continue
                     for row in payload["rows"]:
                         if row.get("query") == observation.query and row.get("volume") is not None and row["volume"] >= 0:
-                            context["demand"].append(dict(entry, volume=row["volume"], locale=locale, row=row["row"]))
+                            demand.append(dict(entry, volume=row["volume"], locale=locale, row=row["row"]))
         def href(**changes):
             return report_url(report, **(state | changes))
         buckets = Counter((row.rank - 1) // 10 for row in rows if row.kind == "organic")

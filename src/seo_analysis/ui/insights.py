@@ -167,7 +167,7 @@ def register_insights(app, history, render, detail, artifact_path, form):
         if not project or not key:
             raise HTTPException(400)
         data = read(key,catalog(history, project))
-        refs = {}
+        refs: dict[str, str] = {}
         if f.get("start") or f.get("end") or f.get("landing_page"):
             selected = report(data, {}, f.get("start"), f.get("end"), f.get("landing_page",""),
                               f.get("q",""), True)

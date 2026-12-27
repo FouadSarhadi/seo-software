@@ -24,27 +24,44 @@ class SiteQAInput:
 
 
 def compare_screenshots(ctx, baseline, screenshot):
-    from PIL import Image, ImageChops
+    import png
 
     if not baseline or not screenshot:
         raise ValueError("Select both an approved baseline and a current PNG screenshot.")
-    with Image.open(baseline, formats=["PNG"]) as first, Image.open(screenshot, formats=["PNG"]) as second:
-        if first.size != second.size or first.width * first.height > 16_000_000:
+    with open(baseline, "rb") as left, open(screenshot, "rb") as right:
+        first, second = png.Reader(file=left), png.Reader(file=right)
+        for reader in (first, second):
+            reader.preamble()
+        width, height = first.width, first.height
+        if (width, height) != (second.width, second.height) or not 0 < width * height <= 16_000_000:
             raise ValueError("Select same-sized screenshots of up to 16 megapixels.")
-        difference = ImageChops.difference(first.convert("RGBA"), second.convert("RGBA"))
-        mask = difference.getchannel("R")
-        for channel in ("G", "B", "A"):
-            mask = ImageChops.lighter(mask, difference.getchannel(channel))
-        changed = mask.width * mask.height - mask.histogram()[0]
+        mask = bytearray(width * height)
+        changed = 0
+        x0, y0, x1, y1 = width, height, 0, 0
+        # Compare packed RGBA pixels including transparent RGB. Decode one row at a time.
+        rows = zip(range(height), first.asRGBA8()[2], second.asRGBA8()[2], strict=True)
+        for y, a, b in rows:
+            if len(a) != width * 4 or len(b) != width * 4:
+                raise ValueError("Invalid screenshot row.")
+            if a == b:
+                continue
+            for x, (before, after) in enumerate(zip(memoryview(bytes(a)).cast("I"),
+                                                    memoryview(bytes(b)).cast("I"), strict=True)):
+                if before != after:
+                    mask[y * width + x] = 255
+                    changed += 1
+                    x0, y0 = min(x0, x), min(y0, y)
+                    x1, y1 = max(x1, x + 1), y + 1
         if changed:
-            mask.point(lambda value: 255 if value else 0).save(ctx.directory / "changed-pixels.png")
+            with (ctx.directory / "changed-pixels.png").open("wb") as file:
+                png.Writer(width, height, greyscale=True).write_array(file, mask)
         return dict(
             baseline=Path(baseline).name,
             screenshot=Path(screenshot).name,
-            size=first.size,
+            size=(width, height),
             changed_pixels=changed,
-            total_pixels=mask.width * mask.height,
-            bounding_box=mask.getbbox(),
+            total_pixels=width * height,
+            bounding_box=(x0, y0, x1, y1) if changed else None,
         )
 
 
