@@ -1,6 +1,6 @@
 # Phase 6 · Backlink analysis
 
-Use cases 06–08 of the [manual test log](TEST_LOG.md) with the supplied example files.
+See [W5](W5.md) for subsequent changes to comparisons, review decisions and the graphical network. Use cases 06–08 of the [manual test log](TEST_LOG.md) with the supplied example files.
 
 Import a dated CSV, TSV or Excel file with Source URL and Target URL. Optional columns are Anchor, Rel, Follow, Link Type, Placement, Mobile Friendly and Link Status. Use yes or no for flags. Explicit nofollow, sponsored and ugc override Follow. Best requires active, yes, text, content and mobile-friendly yes. The atlas records these constraints in family 18. Studio selects the first qualifying URL pair per registrable domain in lexical source then destination order. Unknown attributes stay unknown.
 

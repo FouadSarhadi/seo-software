@@ -1,0 +1,8 @@
+Source URL,Target URL,Anchor,Rel,Follow,Link Type,Placement,Mobile Friendly,Link Status
+https://news.alpha.co.ir/a,https://example.test/a,Guide,,yes,text,content,yes,active
+https://beta.test/a,https://example.test/a,Details,sponsored,no,text,content,yes,lost
+https://new.test/a,https://example.test/new,New,,yes,text,content,yes,active
+https://news.alpha.co.ir/a,https://rival.test/a,Rival,,yes,text,content,yes,active
+https://gamma.test/page,https://rival.test/home,Reference,,yes,text,content,yes,active
+https://second.test/page,https://new.test/a,Second,,yes,text,content,yes,active
+https://third.test/page,https://second.test/page,Third,,yes,text,content,yes,active

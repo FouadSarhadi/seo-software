@@ -116,3 +116,70 @@ def compare(rows, sites):
             label = "Shared"
         matrix.append((ref,cells,label))
     return sources, matrix
+
+
+INACTIVE = {"lost", "removed", "inactive"}
+ATTRIBUTES = {"follow": "Follow", "link_type": "Link type", "placement": "Placement", "mobile": "Mobile friendly"}
+CHANGES = ("First in sample", "Still active", "Reported lost", "Reactivated", "Historical", "Uncertain")
+
+
+def pair(row):
+    return row["src"], row["dst"]
+
+
+def pair_status(rows):
+    statuses = defaultdict(set)
+    for r in rows:
+        statuses[pair(r)].add(r["status"])
+    return {key: "Active" if values == {"active"} else "Inactive" if values <= INACTIVE
+            else "Unknown" if len(values)==1 else "Conflict" for key,values in statuses.items()}
+
+
+def transition(old, now):
+    if now=="Active":
+        return {None:"First in sample","Active":"Still active","Inactive":"Reactivated"}.get(old,"Uncertain")
+    if now=="Inactive":
+        return "Reported lost" if old=="Active" else "Historical"
+    return "Uncertain"
+
+
+def review_flags(row, status):
+    flags = []
+    if status in ("Conflict","Unknown"):
+        flags.append("Check status")
+    if set(row["rel"].lower().replace(","," ").split()) & {"sponsored","ugc"}:
+        flags.append("Sponsored or user content")
+    if not row["anchor"].strip():
+        flags.append("Missing anchor")
+    if row["placement"] in ("footer","sidebar"):
+        flags.append("Template placement")
+    return flags
+
+
+def upstream(rows, target, limit=18, depth=3):
+    """Keep a deterministic bounded incoming neighborhood and all evidence for its edges."""
+    incoming = defaultdict(lambda: defaultdict(set))
+    for r in rows:
+        incoming[r["dest"]][r["ref"]].add(pair(r))
+    levels = {target:0}
+    frontier = [target]
+    connections = set()
+    truncated = False
+    for level in range(1,depth+1):
+        next_level = []
+        for dest in frontier:
+            for ref, pairs in sorted(incoming[dest].items(),key=lambda item:(-len(item[1]),item[0])):
+                if ref not in levels:
+                    if len(levels)>=limit:
+                        truncated = True
+                        continue
+                    levels[ref] = level
+                    next_level.append(ref)
+                connections.add((ref,dest))
+        frontier = next_level
+    nodes = {}
+    for level in range(depth+1):
+        names = [name for name,v in levels.items() if v==level]
+        for i,name in enumerate(names):
+            nodes[name] = (800-level*245, 30+50*i)
+    return ([r for r in rows if (r["ref"],r["dest"]) in connections],nodes,truncated)

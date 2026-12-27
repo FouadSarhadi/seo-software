@@ -39,7 +39,7 @@ module.exports=async function review(browser,p,root){
   fs.mkdirSync(folder,{recursive:true});
   const archive=process.argv.indexOf('--archive');
   const screens=JSON.parse(fs.readFileSync('docs/seo-workspace/inventory.js','utf8').split(/=(.*)/s)[1].trim().replace(/;$/,'')).screens;
-  const routes={2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
+  const routes={1:'backlink-gap',27:'backlink-audit',28:'backlink-audit',29:'backlink-audit',30:'backlinks',31:'backlinks',32:'backlinks',33:'backlinks',34:'backlinks',35:'backlinks',36:'backlinks',37:'backlinks',38:'referring-domains',2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
   const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   if(archive>0){
     const base=fs.realpathSync(process.argv[archive+1]);
@@ -54,7 +54,10 @@ module.exports=async function review(browser,p,root){
   for(const [id,slug] of Object.entries(routes)){
     const mode=id==='18'?'broad':id==='19'?'exact':'';
     const scope=Number(id)<=8?'&target=a.test&rivals=b.test&section='+({5:'positions',6:'competitors'}[id]||'overview'):'';
-    await p.goto(root+slug+'?project=Demo'+scope+(mode?'&seed=car&mode='+mode:''));
+    const links=id=='1'||(Number(id)>=27&&Number(id)<=38);
+    const panel=({30:'Anchors',33:'Best',34:'Bulk',35:'Network',36:'Outbound',37:'Overview'})[id]||'All';
+    const project=links?(id=='31'?'Other':'Links&target=example.test&rivals=rival.test&panel='+panel+'&audit_tab='+({28:'Overview',29:'About'}[id]||'Audit')):'Demo';
+    await p.goto(root+slug+'?project='+project+scope+(mode?'&seed=car&mode='+mode:''));
     if(mode){
       assert.equal(await p.locator('.match-strip [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
@@ -211,6 +214,24 @@ module.exports=async function review(browser,p,root){
     await p.locator('#back-report').click();
     await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();
   }
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:900});
+    await p.goto(root+'backlinks?project=Links&target=example.test');
+    const form=p.locator('form[aria-label="Link evidence filters"]');
+    await form.locator('[name=baseline]').selectOption({index:1});
+    await form.locator('[name=change]').selectOption({label:'Reported lost'});
+    await form.getByRole('button',{name:'Filter evidence'}).click();
+    await p.getByText('https://beta.test/a',{exact:true}).waitFor();
+    await p.getByText('Review pair',{exact:false}).first().click();
+    await p.locator('form[action="/seo/links/review"] select').selectOption('Keep');
+    await p.getByRole('button',{name:'Save pair'}).click();
+    await p.getByText('Review pair · Keep',{exact:true}).waitFor();
+    await p.goto(root+'backlinks?project=Links&target=example.test&panel=Network&status=Active');
+    assert.equal(await p.locator('main svg[aria-label="Directed referring domain network"] g').count(),5);
+    await p.getByRole('link',{name:/third.test → second.test/}).click();
+    await p.getByText('https://third.test/page',{exact:true}).waitFor();
+  }
+  console.log('W5 comparison, pair decision and graph drill OK');
   console.log('W4 competitive reports and shared rival page return OK');
   console.log('W3 saved GSC query, campaign, comparison, queue and mobile bulk OK');
 };

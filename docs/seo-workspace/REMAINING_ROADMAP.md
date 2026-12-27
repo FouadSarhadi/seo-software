@@ -8,7 +8,7 @@ The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the que
 
 ## Current review
 
-The [initial review](W0_W1.md) raised the estimate from 45.94 to 46.34. The [provider and position review](PROVIDER_PLAN.md#reassessment) reached 46.71. The [W2 review](W2.md) reached 47.41. The [W3 and W8B review](W3.md) reached 49.06. The [W4 and W8C review](W4.md) brings the estimate to **51.61/100**. Earlier sections labelled baseline describe the original assessment. The current scorecard and matrix use the same 25 families. W2 is implemented and verified on local evidence. Real Google account reconciliation remains open. The local W3 workflow and the offline W8B comparison pilot are available. The local W4 competitive workflow and W8C observation checks are available. Next comes W5. Keep the W4 real-source validation and quantitative coverage checks open alongside it. The W8A spending controls remain a prerequisite for live third-party search.
+The [initial review](W0_W1.md) raised the estimate from 45.94 to 46.34. The [provider and position review](PROVIDER_PLAN.md#reassessment) reached 46.71. The [W2 review](W2.md) reached 47.41. The [W3 and W8B review](W3.md) reached 49.06. The [W4 and W8C review](W4.md) reached 51.61. The [W5 review](W5.md) brings the estimate to **53.68/100**. Earlier sections labelled baseline describe the original assessment. The current scorecard and matrix use the same 25 families. W2 is implemented and verified on local evidence. Real Google account reconciliation remains open. The local W3 workflow and the offline W8B comparison pilot are available. The local W4 competitive workflow and W8C observation checks are available. The W5 local link workflow is implemented. Next comes W6, starting with saved editorial plans and reversible topic assignments. Keep the W4 real-source validation and quantitative coverage checks open alongside it. The W8A spending controls remain a prerequisite for live third-party search.
 
 ## Baseline decision
 
@@ -66,7 +66,7 @@ Start with reusable evidence. The [provider plan](PROVIDER_PLAN.md) evaluates Do
 | W2 · local workflow delivered | Use GSC, GA4 and local crawl evidence to take a declining page from Dashboard into Traffic Insights and query review. Add Lighthouse and eligible CrUX evidence separately. | Reconcile owned-site exports on common windows. Explain hidden queries and incomplete days, and keep page conversions at page level. |
 | W8B with W3 · offline pilot delivered | Connect permitted Persian discovery sources, local observations and small matched search pilots to saved terms and tracking. Start with Keywordchi feasibility and SerpApi comparisons. Defer Bright Data until its shared credit risk is controlled. | Prove effective locale and organic depth. Measure relevance, duplicate suppression, direction of rank changes and actual cost. Complete one real decline → query → saved keyword → campaign → dated result workflow. This is the first recommended manual milestone. |
 | W4 with W8C · local workflow delivered | Expand competitive reporting from the sampled position workflow. Evaluate small metric imports and link enrichment only where coverage and terms allow them. | Compare against held-out domains, label vendor and market, and keep unknown metrics missing. |
-| W5, W6 and W7 | Reuse validated source records for links, content and specialized panels. | Apply each wave’s existing acceptance checks below and prove lineage to the source records. |
+| W5 local workflow delivered · W6 next, then W7 | Reuse validated source records for links, content and specialized panels. | Apply each wave’s existing acceptance checks below and prove lineage to the source records. |
 | W8D | Model demand, difficulty, traffic and authority only when the historical samples support validation. | Publish holdout errors and coverage by market. Keep weaker models off. |
 
 The provider work crosses the original stages below. W8A covers 8.1 and the reporting foundations of 8.12. W8B covers 8.2–8.3. W8C covers 8.4, 8.8 and the observation layer of 8.10. W8D owns 8.5–8.7, 8.9, model validation for 8.10 and final 8.11–8.12.
@@ -116,6 +116,8 @@ See [W4](W4.md) for verified behavior and remaining coverage work.
 Prioritize All, Best, Referring Domains and Gap before graphs. Reuse canonical URL pairs, suffix grouping, outbound crawl and decisions. Add stable source coverage by target, comparable change cohorts, compound filters, anchor distributions, linked summaries and evidence-linked review queues. Keep domain and URL-pair decisions distinct. Then build a bounded network graph, target bulk input, prospect stages and explainable risk flags. Keep publishing, mail and disavow submission outside automatic actions.
 
 **Exit** Replay [link fixtures](PHASE_6.md) with full, partial and repeated imports. Verify the six Best constraints, one representative per domain, active versus historical edges, inbound versus outbound and independent review states. No inferred loss from a partial file. Graph nodes reconcile to the filtered edge table.
+
+See [W5](W5.md) for the verified import, comparison, graph and review workflows and open evidence gaps.
 
 ### P1 · W6 — Editorial workflows (9–14, 24–25)
 

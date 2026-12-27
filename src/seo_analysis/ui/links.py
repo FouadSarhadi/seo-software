@@ -1,5 +1,6 @@
 """Studio off-page reports, scoped imports and manual decisions."""
-from collections import defaultdict
+from collections import Counter, defaultdict
+from hashlib import sha256
 import json
 
 from fastapi import HTTPException, Request
@@ -7,6 +8,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from seo_analysis.core import tools
+from seo_analysis.research.links import (ATTRIBUTES, CHANGES, pair, pair_status, review_flags, transition, upstream)
 from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
@@ -17,7 +19,12 @@ REPORTS = {"backlinks":"Backlinks",
 TABS = ("Overview","All","Best","Anchors","Indexed pages","Outbound","Bulk","Network")
 STAGES = {"audit":("Unreviewed","Keep","Investigate","Dismiss"),
           "prospect":("New","Shortlisted","Contacted","Replied","Acquired","Declined")}
-FIELDS = ("project","source","target","rivals","panel","ref","q","anchor","dest","stage","direction","blank","destination")
+FIELDS = ("project","source","target","rivals","panel","ref","q","anchor","dest","stage","direction","blank","destination",
+          "baseline","change","status","flag","overlap","pair_key",*ATTRIBUTES)
+
+
+def identity(row):
+    return sha256(json.dumps(pair(row)).encode()).hexdigest()
 
 
 def register_links(app,history,detail,artifact,form,verify,link):
@@ -78,14 +85,20 @@ def register_links(app,history,detail,artifact,form,verify,link):
         except ValueError as exc:
             raise HTTPException(400,"Invalid target.") from exc
         rule = "links."+kind+"."+target
-        prior = history.task(project,rule,ref)
+        key = f.get("pair_key","")
+        if key:
+            if kind!="audit" or not any(r["dest"]==target and r["ref"]==ref and identity(r)==key for r in rows):
+                raise HTTPException(404,"Unknown link pair.")
+            rule = "links.pair."+target
+        prior = history.task(project,rule,key or ref)
         if not (kind=="prospect" and prior) and not any(r["ref"]==ref and r["dest"] in sites for r in rows):
             raise HTTPException(404,"No supporting observation.")
         note = f.get("note","").strip()[:500]
-        history.save_task(project,rule,ref,action=decision,title=ref,note=note,
+        history.save_task(project,rule,key or ref,action=decision,title=ref,note=note,
                               progress=decision,baseline_run=rid,link_event=f"{decision} | {note} | {rid}")
         dest = "backlink-audit" if kind=="audit" else "link-building"
-        return RedirectResponse(link(dest,**{k:f.get(k) for k in FIELDS}),303)
+        values = {k:f.get(k) for k in FIELDS if k!="pair_key"}
+        return RedirectResponse(link("backlinks" if key else dest,**values),303)
 
     def view(request,ctx,render):
         project, report = ctx["project"],ctx["report"]
@@ -102,7 +115,10 @@ def register_links(app,history,detail,artifact,form,verify,link):
         try:
             target = site(raw) if raw else ""
             rivals = list(dict.fromkeys(site(s) for s in args.get("rivals","").splitlines() if s.strip()))
-            if target in rivals or len(rivals)>4:
+            bulk = report=="backlinks" and args.get("panel")=="Bulk"
+            if bulk and len(rivals)>49:
+                raise ValueError("Choose at most 50 domains in Bulk.")
+            if target in rivals or (not bulk and len(rivals)>4):
                 raise ValueError("Choose up to four other domains.")
         except ValueError as exc:
             return show(error=str(exc))
@@ -116,30 +132,96 @@ def register_links(app,history,detail,artifact,form,verify,link):
             raise HTTPException(400)
         state = {k:args.get(k,"") for k in FIELDS}
         state.update(project=project,source=rid,target=target,rivals="\n".join(rivals),panel=panel)
+        state.pop("pair_key")
+        if report=="backlink-audit":
+            state["audit_tab"]=args.get("audit_tab","Audit")
+            if state["audit_tab"] not in ("Audit","Overview","About"):
+                raise HTTPException(400,"Unknown audit tab.")
         def go(dest_report=report,**changes):
+            if len(sites)>5 and (dest_report!=report or changes.get("panel",panel)!="Bulk"):
+                changes.setdefault("rivals","")
+            if dest_report!=report or "panel" in changes:
+                changes.setdefault("overlap","")
+            if changes.get("panel")=="Network":
+                changes["direction"]=""
+            if "source" in changes:
+                changes.setdefault("baseline","")
+                changes.setdefault("change","")
             if "ref" in changes and not changes["ref"]:
                 changes.setdefault("blank","")
                 changes.setdefault("destination","")
             return link(dest_report,**(state|changes))
         outbound = panel=="Outbound" or (report in ("sources-overview","backlinks") and state["direction"]=="out")
         needle = state["q"].casefold()
-        scoped = [r for r in rows if (r["ref"] if outbound else r["dest"])==target
+        meta = sources[rid]
+        earlier = {k:s for k,s in sources.items() if s["day"]<meta["day"]
+                   and s["provider"]==meta["provider"] and s["imported"]==meta["imported"]
+                   and s["status"]==meta["status"]=="succeeded"}
+        base = state["baseline"]
+        if base and base not in earlier:
+            raise HTTPException(400,"Select an earlier successful sample from the same provider and source type.")
+        if not base:
+            state["change"]=""
+        if state["change"] and state["change"] not in CHANGES:
+            raise HTTPException(400,"Choose a compatible comparison source and change.")
+        before = read(sources,base)[0] if base else []
+        previous = pair_status(before)
+        statuses = pair_status(rows)
+        changes = {k:transition(previous.get(k),v) if base else "" for k,v in statuses.items()}
+        pair_ids = {key:sha256(json.dumps(key).encode()).hexdigest() for key in statuses}
+        flags = defaultdict(set)
+        for r in rows:
+            flags[pair_ids[pair(r)]].update(review_flags(r,statuses[pair(r)]))
+        def attribute(r,k):
+            return r["kind" if k=="link_type" else k] or "unknown"
+        options = {k:sorted({attribute(r,k) for r in rows}) for k in ATTRIBUTES}
+        options.update(status=["Active","Inactive","Unknown","Conflict"],
+                       flag=sorted({flag for values in flags.values() for flag in values}))
+        filtered = [r for r in rows if (not state["status"] or state["status"]==statuses[pair(r)])
+                    and (not state["change"] or changes[pair(r)]==state["change"])
+                    and (not state["flag"] or state["flag"] in flags[identity(r)])
+                    and all(not state[k] or attribute(r,k)==state[k] for k in ATTRIBUTES)]
+        side = "ref" if outbound else "dest"
+        missing = len({pair(r) for r in before if r[side]==target} - statuses.keys())
+        scoped = [r for r in filtered if (panel=="Network" or r[side]==target)
                   and (not state["ref"] or r["ref"]==state["ref"])
                   and (not state["dest"] or r["dest"]==state["dest"])
                   and (not state["destination"] or r["dst"]==state["destination"])
                   and (not state["blank"] or not r["anchor"])
                   and (not state["anchor"] or r["anchor"]==state["anchor"])
                   and needle in " ".join((r["src"],r["dst"],r["anchor"])).casefold()]
+        nodes, truncated = {}, False
+        if panel=="Network":
+            scoped,nodes,truncated = upstream(scoped,target)
+        if panel=="Best":
+            scoped = [r for r in scoped if statuses[pair(r)]=="Active"]
         selected = edges(scoped,"best" if panel=="Best" else "all")
         groups, anchors, pages, network = (defaultdict(set) for _ in range(4))
         for r in selected:
-            pair = r["src"],r["dst"]
-            groups[r["ref"]].add(pair)
-            pages[r["dst"]].add(pair)
-            network[r["ref"],r["dest"]].add(pair)
+            key = pair(r)
+            groups[r["ref"]].add(key)
+            pages[r["dst"]].add(key)
+            network[r["ref"],r["dest"]].add(key)
             for e in r["evidence"]:
-                anchors[e["anchor"]].add(pair)
-        domains, matrix = compare(rows,sites)
+                anchors[e["anchor"]].add(key)
+        domains, matrix = compare([r for r in filtered if statuses[pair(r)]!="Conflict"],sites)
+        coverage = Counter(r["dest"] for r in rows)
+        evidence_counts = Counter()
+        active_counts = Counter()
+        for (src,dst),status in statuses.items():
+            domain = site(dst)
+            evidence_counts[domain] += 1
+            if status=="Active":
+                active_counts[domain] += 1
+        prior_counts = Counter(site(dst) for src,dst in previous)
+        prior_active = Counter(site(dst) for (src,dst),status in previous.items() if status=="Active")
+        pair_counts = Counter(changes[pair(r)] for r in selected)
+        if state["overlap"] and report in ("backlink-gap","link-building"):
+            matrix = [m for m in matrix if m[2]==state["overlap"]]
+        pair_tasks = {r["page_key"]:r for r in history.tasks(project) if r["rule"]=="links.pair."+target}
+        reasons = defaultdict(set)
+        for r in selected:
+            reasons[r["ref"]].update(flags[identity(r)])
         kind = "audit" if report=="backlink-audit" else "prospect"
         rule = "links."+kind+"."+target
         tasks = {r["page_key"]:r for r in history.tasks(project) if r["rule"]==rule}
@@ -148,13 +230,12 @@ def register_links(app,history,detail,artifact,form,verify,link):
                       and needle in m[0].casefold()]
         else:
             matrix = [(d,[True],"Inbound") for d in sorted(groups)]
-        if report=="link-building":
+        if report=="link-building" and not any(state[k] for k in (*ATTRIBUTES,"flag","status","change","overlap")):
             current = {d for d,_,_ in matrix}
             matrix.extend((d,[False]*len(sites),"Previously reviewed")
                           for d in sorted(tasks.keys()-current) if needle in d.casefold())
         if state["stage"] and report in ("link-building","backlink-audit"):
             matrix = [m for m in matrix if tasks.get(m[0],{}).get("progress",STAGES[kind][0])==state["stage"]]
-        meta = sources[rid]
         if args.get("download"):
             if report=="backlink-audit":
                 sites = [target]
@@ -163,9 +244,10 @@ def register_links(app,history,detail,artifact,form,verify,link):
                     ([rid,meta["day"],d,*cells,label,tasks.get(d,{}).get("progress"),tasks.get(d,{}).get("note")]
                      for d,cells,label in matrix))
             return table_export(report,["Source","Observed","Provider","Row","From","To","Domain","Anchor","Rel",
-                                        "Follow","Type","Placement","Mobile","Status"],
+                                        "Follow","Type","Placement","Mobile","Status","Pair status","Baseline","Change","Review flags","Pair decision"],
                 ([rid,meta["day"],meta["provider"],r["row"],r["src"],r["dst"],r["ref"],r["anchor"],r["rel"],
-                  r["follow"],r["kind"],r["placement"],r["mobile"],r["status"]]
+                  r["follow"],r["kind"],r["placement"],r["mobile"],r["status"],statuses[pair(r)],base,changes[pair(r)],", ".join(sorted(flags[identity(r)])),
+                  pair_tasks.get(identity(r),{}).get("progress")]
                  for item in selected for r in item["evidence"]))
         try:
             page = max(1,int(args.get("page","1")))
@@ -178,16 +260,31 @@ def register_links(app,history,detail,artifact,form,verify,link):
             for run,s in sources.items():
                 sample = rows if run==rid else read(sources,run)[0]
                 for r in sample:
-                    pair = (r["src"],r["dst"])
-                    if pair in pairs and r["status"] not in ("lost","removed","inactive"):
-                        dates.setdefault(pair,set()).add(s["day"])
+                    key = pair(r)
+                    if key in pairs and r["status"] not in ("lost","removed","inactive"):
+                        dates.setdefault(key,set()).add(s["day"])
         summary = {"Anchors":anchors,"Indexed pages":pages,"Network":network}.get(panel,groups)
         summaries = sorted(summary.items(),key=lambda x:(-len(x[1]),x[0]))
+        if args.get("sort")=="name":
+            state["sort"]="name"
+            summaries.sort(key=lambda item:item[0])
         subset = matrix[(page-1)*50:page*50]
         events = {d:history.task_events(tasks[d]["id"]) for d,_,_ in subset if d in tasks}
-        return show(summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
+        pair_events = {identity(r):history.task_events(pair_tasks[identity(r)]["id"])
+                       for r in visible if identity(r) in pair_tasks}
+        return show(pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
                     meta=meta,state=state,go=go,tabs=TABS,sites=sites,groups=groups,anchors=anchors,pages=pages,
                     network=network,domains=domains,entries=subset,entries_count=len(matrix),tasks=tasks,events=events,
                     stages=STAGES[kind],kind=kind,skipped=skipped,edge_count=len(selected),page=page,
-                    selected=visible,outbound=outbound,dates=dates)
+                    selected=visible,outbound=outbound,dates=dates,earlier=earlier,options=options,
+                    evidence_counts=evidence_counts,active_counts=active_counts,
+                    prior_counts=prior_counts,prior_active=prior_active,pair_counts=pair_counts,
+                    labels=dict(ATTRIBUTES,status="Pair status",flag="Review flag"),coverage=coverage,
+                    change_labels=CHANGES,changes=changes,statuses=statuses,missing=missing,identity=identity,
+                    pair_tasks=pair_tasks,reasons=reasons,flags=flags,nodes=nodes,truncated=truncated,
+                    graph_height=max((y for x,y in nodes.values()),default=0)+32,
+                    flag_counts=Counter(f for values in reasons.values() for f in values),
+                    decisions=Counter(tasks.get(d,{}).get("progress",STAGES[kind][0]) for d in groups),
+                    counts=Counter(statuses[pair(r)] for r in selected),
+                    anchor_refs={a:len({site(src) for src,dst in pairs}) for a,pairs in anchors.items()})
     return view

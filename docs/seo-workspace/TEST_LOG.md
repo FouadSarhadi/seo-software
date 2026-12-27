@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–15 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–16 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -92,6 +92,20 @@ Use the [worked example](W2.md) and a fresh Review traffic project. These are ma
 - [ ] **38 — Drill down.** Open /cars. Check 19 visible query clicks against 25 page clicks. Export filtered CSV. Expect −24 for خرید خودرو and a blank change for قیمت خودرو. Save the first query to Recovery, market IR.
 - [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
 - [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
+
+## W5
+
+Use [the three files](W5.md) in a new example.test project and page 15 of the testing workbook. Manual checks stay open until reviewed.
+
+- [ ] **51** Compare the partial January 3 file with January 1. Two pairs are absent and none are reported lost.
+- [ ] **52** Compare January 4 with January 1. Export Reported lost and First in sample separately and check beta.test and new.test.
+- [ ] **53** Keep the beta.test pair and mark the referring domain Investigate. Confirm each history separately.
+- [ ] **54** On January 4 use Active in Network. Check five domains and four directed edges. Open third.test → second.test.
+- [ ] **55** Check rival.test and unseen.test in Gap. Verify unknown coverage and open the gamma.test prospect.
+
+Developer checks on 27 December 2026 included 306 passing tests, two skips (optional Hazm and standalone Chromium) and the Starlette deprecation warning. The focused link tests also passed after adding the comparison chart, review history and 50-target case. The archive run verified 43 hashes and six Best constraints. Edge exercised the comparison, pair review and third-level evidence link at 1440 and 390 pixels. All 120 route loads passed without external requests. Word rendered the guides at 4 and 16 pages.
+
+For a later real-source check, use two permitted exports from the same provider and collection scope. Compare status vocabulary, date, missing fields, external pair counts and referring-domain totals with the raw rows. A provider name alone cannot prove equal coverage. Keep campaign files private.
 
 ## W4 and W8C
 

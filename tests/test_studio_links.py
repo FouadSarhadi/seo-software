@@ -95,3 +95,48 @@ def test_studio_links(tmp_path):
         missing=doc(c.get("/seo/link-building",params=dict(params,source=short)))
         assert "Previously reviewed" in missing.text and "gamma.test" in missing.text
         assert "Contacted" in missing.select_one('select[name=decision] option[selected]').text
+
+        changed=upload("2026-01-04",Path("docs/seo-workspace/w5-links.csv").read_bytes())
+        def filtered(**args):
+            response=c.get("/seo/backlinks",params=dict(project="Site",target="example.test",
+                source=changed,baseline=rid,download=1)|args)
+            assert response.status_code==200
+            return list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
+        assert not filtered(source=short,change="Reported lost")
+        assert [r["Domain"] for r in filtered(change="Reported lost")]==["beta.test"]
+        assert [r["Domain"] for r in filtered(change="First in sample")]==["new.test"]
+        assert [r["Domain"] for r in filtered(status="Active",follow="yes",placement="content",
+            change="Still active",mobile="yes",link_type="text")]==["alpha.co.ir"]
+        assert c.get(root+"&source="+rid+"&baseline="+changed).status_code==400
+        chart=doc(c.get(root+"&source="+changed+"&panel=Network&status=Active"))
+        assert len(chart.select("svg g"))==5
+        assert len(chart.select("svg path[marker-end]"))==len(filtered(panel="Network",status="Active"))==4
+        assert "Third" in doc(c.get(next(a["href"] for a in chart.select("a") if "third.test" in a.text))).text
+        form=doc(c.get(root+"&source="+changed+"&ref=beta.test")).select_one("form[action*=review]")
+        fields={e["name"]:e.get("value","") for e in form.select("input[name]")}
+        fields["decision"]="Keep"
+        doc(c.post("/seo/links/review",data=fields))
+        assert filtered(change="Reported lost")[0]["Pair decision"]=="Keep"
+        assert "Keep |" in doc(c.get(root+"&source="+changed+"&ref=beta.test")).text
+        overview=doc(c.get(root+"&source="+changed+"&panel=Overview&baseline="+rid))
+        assert "Reported lost 1" in overview.text and "Still active 1" in overview.text
+        assert "Confirmed active pairs" in overview.text
+        assert len(doc(c.get(root+"&source="+changed+"&panel=Bulk",params={
+            "project":"Site","panel":"Bulk","source":changed,"rivals":"\n".join(
+                "site"+str(i)+".test" for i in range(49))})).select(".tiles article"))==50
+        assert history.task("Site","links.audit.example.test","beta.test")["progress"]=="Investigate"
+        assert c.post("/seo/links/review",data=fields|{"domain":"gamma.test"}).status_code==404
+        assert "No source coverage" in doc(c.get("/seo/backlink-gap",params=dict(params,
+            rivals="unseen.test"))).text
+
+
+def test_w5_cycles_conflicts_and_limits():
+    from seo_analysis.research.links import upstream, pair_status, transition
+    rows=[dict(ref=a,dest=b,src=a,dst=b,status="active") for a,b in
+          [("a","root"),("b","a"),("root","b"),("extra","root")]]
+    selected,nodes,cut=upstream(rows,"root")
+    assert len(selected)==4 and len(nodes)==4 and not cut
+    assert upstream(rows,"root",limit=2)[2]
+    assert pair_status(rows+[dict(rows[0],status="lost")])["a","root"]=="Conflict"
+    assert transition("Active","Conflict")=="Uncertain"
+    assert transition("Inactive","Active")=="Reactivated"
