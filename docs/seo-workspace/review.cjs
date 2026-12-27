@@ -111,6 +111,24 @@ module.exports=async function review(browser,p,root){
   assert.equal(await p.getByText('Open the official SEOquake guide',{exact:false}).getAttribute('href'),
     'https://www.seoquake.com/guide/configuration/fast.html');
   console.log('W7 aliases, uncited evidence, turnover, domain drill and SEOquake destination OK');
+  const bulkQuery='?project=Other&tab=bulk&terms='+encodeURIComponent('خرید خودرو\nred car\nmissing');
+  editorial[20]=root+'keyword-magic-tool-2-0'+bulkQuery;
+  editorial[21]=root+'keyword-magic-tool-2-0?project=Other';
+  editorial[23]=root+'keyword-overview'+bulkQuery;
+  editorial[26]=root+'saved-keywords?project=Links';
+  await p.goto(root+'data-providers?project=Writing');
+  await p.locator('#validation [name=validation_file]').setInputFiles(path.join(__dirname,'w8d-check.csv'));
+  await p.getByRole('button',{name:'Check predictions'}).click();
+  await p.getByText('Insufficient evidence',{exact:true}).waitFor();
+  assert.deepEqual(await p.locator('#validation table').first().locator('tr').last().locator('td').allTextContents(),
+    ['test','2 / 3','2','4.0','20.0','-2.0','1 / 2']);
+  await p.reload();
+  await p.getByText('Insufficient evidence',{exact:true}).waitFor();
+  for(const width of [390,1440]){
+    await p.setViewportSize({width,height:900});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Validation overflow '+width);
+  }
+  console.log('W8D offline validation report and sample arithmetic OK');
   const routes={...editorial,1:'backlink-gap',27:'backlink-audit',28:'backlink-audit',29:'backlink-audit',30:'backlinks',31:'backlinks',32:'backlinks',33:'backlinks',34:'backlinks',35:'backlinks',36:'backlinks',37:'backlinks',38:'referring-domains',2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
   const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   if(archive>0){
@@ -130,6 +148,9 @@ module.exports=async function review(browser,p,root){
     const panel=({30:'Anchors',33:'Best',34:'Bulk',35:'Network',36:'Outbound',37:'Overview'})[id]||'All';
     const project=links?(id=='31'?'Other':'Links&target=example.test&rivals=rival.test&panel='+panel+'&audit_tab='+({28:'Overview',29:'About'}[id]||'Audit')):'Demo';
     await p.goto(editorial[id]||root+slug+'?project='+project+scope+(mode?'&seed=car&mode='+mode:''));
+    if(id==='20'||id==='23')await p.getByText('Bulk reconciliation',{exact:true}).waitFor();
+    if(id==='26')await p.getByText('Create a keyword list',{exact:true}).waitFor();
+    if(id==='21')assert((await p.locator('[data-basket] tbody tr').count())>0);
     if(mode){
       assert.equal(await p.locator('.match-strip [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);

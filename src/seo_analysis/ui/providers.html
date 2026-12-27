@@ -35,6 +35,33 @@
 {% if imports %}<h2>Saved imports</h2>
 <div class="table"><table><tr><th>Target</th><th>Searches</th><th>Imported</th></tr>
 {% for r in imports %}<tr><td><a href="{{ seo_url('data-providers',project=project,dataset=r.id) }}">{{ r.parameters.target }}</a></td><td>{{ r.counts.captures }}</td><td>{{ r.finished }}</td></tr>{% endfor %}</table></div>{% endif %}
+<section id="validation"><h2>Check prediction accuracy</h2>
+<p>Compare a model with later observations before trusting its estimates. This offline check never switches on a model. Use anonymous IDs and approved data only. The file stays in this project.</p>
+<details><summary>How to prepare a file</summary>
+<p>Use one dated model version. Give each site or independent unit an entity ID. Keep each entity in one split. Use item for the query, page or prompt. Use the same metric, country, segment and outcome source across all three splits.</p>
+<p>Use train for earlier outcomes, validation for model selection and test for a later independent check. Leave training predictions blank. Issue each forecast before its observation window, after the previous split has ended. Use YYYY-MM-DD dates. Leave a missing prediction blank. Optional low and high values must bracket the prediction.</p>
+<p>Counts use search_volume, gsc_clicks, ga4_sessions or referring_domains. Never substitute impressions for searches. For top10, link_retained, ai_mention and ai_citation, use a probability from 0 to 1 and a recorded outcome of 0 or 1.</p>
+<a href="{{ seo_url(report,project=project,export='template') }}">Download CSV headings</a></details>
+<form action="/seo/data-providers/validate" class="controls" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><label>UTF-8 CSV · 5 MB maximum<input type="file" name="validation_file" accept=".csv" required></label><button>Check predictions</button></form>
+{% if reviews %}<details><summary>Saved checks · {{ reviews|length }}</summary>{% for r in reviews %}<p><a href="{{ seo_url(report,project=project,validation=r.id) }}#validation">{{ r.started }} · {{ r.id[:8] }}</a></p>{% endfor %}</details>{% endif %}
+{% if review %}<div class="page-head"><h3>{{ review.model }} · {{ review.version }}</h3><a class="button" href="{{ seo_url(report,project=project,validation=validation,export='report') }}">Export accuracy CSV</a></div>
+<p>Lower error is better. Count error is the average absolute miss. Probability error is the Brier score. Bias above zero means overprediction. Coverage counts actual outcomes inside supplied bounds.</p>
+{% for g in review.groups %}<h3>{{ g.metric }} · {{ g.market }} · {{ g.segment }}</h3>
+<p>{{ g.source }} · {{ g.train }} training rows · {{ g.loss }} · baseline prediction {{ g.baseline if g.baseline is not none else '—' }}</p>
+<div class="table"><table><tr><th>Split</th><th>Predicted / total</th><th>Entities</th><th>Error</th><th>Baseline error</th><th>Bias</th><th>Coverage</th></tr>
+{% for p in g.periods %}<tr><td>{{ p.split }}</td><td>{{ p.scored }} / {{ p.total }}</td><td>{{ p.entities }}</td>{% for n in [p.error,p.naive,p.bias] %}<td>{{ n|round(4) if n is not none else '—' }}</td>{% endfor %}<td>{{ (p.covered ~ ' / ' ~ p.bounded) if p.bounded else '—' }}</td></tr>{% endfor %}</table></div>
+{% for p in g.periods %}
+{% if p.bands %}<details><summary>{{ p.split|capitalize }} probability bands</summary>
+<p>Each band includes its lower edge. The final band includes 100%.</p>
+<div class="table"><table><tr><th>Band</th><th>Count</th><th>Mean prediction</th><th>Observed rate</th></tr>
+{% for b in p.bands %}<tr><td>{{ b.start }}–{{ b.end }}%</td><td>{{ b.n }}</td><td>{{ (100*b.predicted)|round(1) }}%</td><td>{{ (100*b.observed)|round(1) }}%</td></tr>{% endfor %}</table></div></details>{% endif %}
+{% if p.examples %}<details><summary>{{ p.split|capitalize }} · largest misses</summary>
+<div class="table"><table><tr><th>Entity / item</th><th>Window</th><th>Predicted</th><th>Observed</th><th>Difference</th></tr>
+{% for r in p.examples %}<tr><td>{{ r.entity }} / {{ r.item }}</td><td>{{ r.start }} – {{ r.end }}</td><td>{{ r.predicted }}</td><td>{{ r.actual }}</td><td>{{ r.residual|round(4) }}</td></tr>{% endfor %}</table></div></details>{% endif %}
+{% endfor %}
+{% if g.reasons %}<strong>Insufficient evidence</strong><ul>{% for reason in g.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% else %}<strong>Manual review required</strong><p>Check source quality, representativeness and uncertainty before reuse.</p>{% endif %}
+{% endfor %}{% endif %}</section>
 <h2>Other sources</h2>
 <div class="table"><table><tr><th>Source</th><th>Project access</th><th>Open</th></tr>
 {% for key,label in [('gsc','Google Search Console'),('ga4','Google Analytics 4')] %}

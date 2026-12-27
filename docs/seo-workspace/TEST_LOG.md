@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–18 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–19 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -92,6 +92,20 @@ Use the [worked example](W2.md) and a fresh Review traffic project. These are ma
 - [ ] **38 — Drill down.** Open /cars. Check 19 visible query clicks against 25 page clicks. Export filtered CSV. Expect −24 for خرید خودرو and a blank change for قیمت خودرو. Save the first query to Recovery, market IR.
 - [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
 - [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
+
+## W8D · Offline checks
+
+Use [the worked example](W8D.md) and page 18 of the testing guide. These manual checks stay open for later.
+
+- [ ] **66** In Data providers → Check prediction accuracy, upload w8d-check.csv. Confirm demo-v1, training baseline 20 and insufficient evidence.
+- [ ] **67** Check test scores against the raw file. Two predictions, three outcomes, average absolute miss 4, baseline error 20, bias −2 and interval coverage 1/2.
+- [ ] **68** Open the largest misses. Check the site-e record and export the two summary rows.
+- [ ] **69** Repeat the upload, reopen its saved result and check another project for isolation.
+- [ ] **70** Change site-c to site-a in a separate copy. Verify rejection and confirm the original is unchanged.
+
+Developer checks on 27 December 2026 included 322 passing tests, two skips (optional Hazm and standalone Chromium) and one Starlette warning. The final focused set passed 22 tests. Edge verified the example arithmetic, reopening and narrow layout, then completed 120 route loads with no external requests. All 43 original hashes and six Best constraints verified. The browser runner now captures all 43 pairs at 1440 and 390 pixels. Both Word guides rendered at four and nineteen pages.
+
+Later, compare permitted forecasts made before their observation dates with independent outcomes. Check time zones, consent, entity IDs, consistent windows, the actual issue date and the independence of test data. A CSV cannot establish these facts by itself.
 
 ## W7
 

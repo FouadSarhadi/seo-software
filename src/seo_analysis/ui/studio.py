@@ -60,7 +60,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)
 
-    register_providers(app, history, render, verify_token)
+    register_providers(app, history, render, verify_token, detail, artifact_path)
     register_discovery(app, history, render, detail, artifact_path, verify_token, form)
     register_reports(app, history, render, verify_token, detail, artifact_path, gsc_summary,
                      ga4_summary, finding_labels, form,

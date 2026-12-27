@@ -8,7 +8,7 @@ The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the que
 
 ## Current review
 
-The [initial review](W0_W1.md) raised the estimate from 45.94 to 46.34. The [provider and position review](PROVIDER_PLAN.md#reassessment) reached 46.71. The [W2 review](W2.md) reached 47.41. The [W3 and W8B review](W3.md) reached 49.06. The [W4 and W8C review](W4.md) reached 51.61. The [W5 review](W5.md) reached 53.68. The [W6 review](W6.md) reached 56.28. The [W7 review](W7.md) brings the estimate to **58.48/100**. Earlier sections labelled baseline describe the original assessment. The current scorecard and matrix use the same 25 families. W2 is implemented and verified on local evidence. Real Google account reconciliation remains open. The local W3 workflow and the offline W8B comparison pilot are available. The local W4 competitive workflow and W8C observation checks are available. The W5 local link workflow is implemented. W6 local editorial plans, draft restoration and source checks are available. W7 local panel comparisons and AI evidence are available. Next comes W8D. Build the offline validation and reporting tools first. Check dataset sufficiency explicitly and retain missing estimates when calibration is unsupported. Continue actionable interface and evidence gaps independently. Keep the W4 real-source validation and quantitative coverage checks open alongside it. The W8A spending controls remain a prerequisite for live third-party search.
+The [initial review](W0_W1.md) raised the estimate from 45.94 to 46.34. The [provider and position review](PROVIDER_PLAN.md#reassessment) reached 46.71. The [W2 review](W2.md) reached 47.41. The [W3 and W8B review](W3.md) reached 49.06. The [W4 and W8C review](W4.md) reached 51.61. The [W5 review](W5.md) reached 53.68. The [W6 review](W6.md) reached 56.28. The [W7 review](W7.md) brings the estimate to **58.48/100**. Earlier sections labelled baseline describe the original assessment. The current scorecard and matrix use the same 25 families. W2 is implemented and verified on local evidence. Real Google account reconciliation remains open. The local W3 workflow and the offline W8B comparison pilot are available. The local W4 competitive workflow and W8C observation checks are available. The W5 local link workflow is implemented. W6 local editorial plans, draft restoration and source checks are available. W7 local panel comparisons and AI evidence are available. [W8D offline checks](W8D.md) now evaluate supplied predictions against earlier baselines. The assessment remains **58.48/100**. No live estimates are enabled. Check dataset sufficiency explicitly and retain missing estimates when calibration is unsupported. Continue actionable interface and evidence gaps independently. Keep the W4 real-source validation and quantitative coverage checks open alongside it. The W8A spending controls remain a prerequisite for live third-party search.
 
 ## Baseline decision
 
@@ -133,7 +133,7 @@ Keep Sensor, Domain Rank and AI mentions as transparent local measures. Add stab
 
 **Exit** Recompute turnover and tie positions by hand. Change panel membership and verify comparison warnings. Compare brand mentions against a separate citation count with uncited answers retained. Never relabel a sample as a proprietary score.
 
-See [W7](W7.md) for the local measures, independent checks and remaining acquisition work. Complete the remaining paired fixtures for 20, 21, 23 and 26 alongside W8D reliability reporting. A paired screenshot alone does not change the score.
+See [W7](W7.md) for the local measures, independent checks and remaining acquisition work. The W8D rehearsal added 20, 21, 23 and 26. All 43 states now have paired browser fixtures. A paired screenshot alone does not change the score.
 
 ### W8 - Data acquisition and model validation
 
@@ -155,6 +155,13 @@ Prepare source IDs, permitted scope, observation times, freshness, costs and imm
 | 8.12 | Reliability reporting | Publish version, sample size, bias by segment, error against baseline, interval coverage and abstention rules |
 
 **Exit** Every estimate is labelled, versioned and reproducible from preserved inputs. Compare against a simple baseline on unseen samples. Suppress unsupported estimates. Keep observed values accessible when a model is disabled.
+
+### Next actionable work after the W8D offline check
+
+1. Close the entry and setup gaps in the existing matrix. Start with Backlinks entry and Backlink Audit setup (31 and 29), including URL versus domain scope, source readiness, explicit empty coverage and a path to an existing project sample. Then handle Topic Research intake and Saved Keywords onboarding (13 and 26).
+2. Continue the shared report controls and table improvements on competitive and link screens. Reuse saved scope and evidence. Verify filtered row counts, detail return, download and mobile behavior. Complete the keyword grouping and bulk gaps for 20, 21 and 23. The two Magic 2.0 archives have incomplete styling.
+3. Continue the local parts of W8D alongside these changes. Prepare matched-window datasets from permitted exports, independent range checks for search demand, and model-specific holdouts with versioned feature definitions. Keep demand, top-ten probability, click and session forecasts, link retention and AI outcomes separate. Do not enable estimates based on fixture results. See [W8D](W8D.md).
+4. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline
 

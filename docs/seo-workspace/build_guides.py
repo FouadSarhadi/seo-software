@@ -64,20 +64,21 @@ def guide(testing):
     field.set(qn("w:instr"),"PAGE")
     foot._p.append(field)
     doc.add_heading(title,0)
-    doc.add_paragraph("Try the sample first. You can see a working traffic report without connecting Google or scanning a real website.")
+    doc.add_paragraph("Start with sample data. No Google account or live website is needed.")
     doc.add_heading("Open Studio",2)
-    step(doc,"1. Start the app.","In the software folder, double-click Start SEO Studio.bat. Keep the window open. On the first run, let setup finish.")
+    step(doc,"1. Start the app.","Double-click Start SEO Studio.bat. Let setup finish and keep the window open.")
     step(doc,"2. Open your browser.","Go to http://127.0.0.1:8766/ on this computer. If the page will not open, check the address in the startup window.")
     step(doc,"3. Create a practice project.","Open Projects, name it QA and leave Website blank. Choose Create project. Dashboard opens for QA.")
     doc.add_heading("Make your first report",2)
-    step(doc,"4. Find the samples.","Open docs, then seo-workspace in the software folder. The example files contain fictional data.")
+    step(doc,"4. Find the samples.","Open docs, then seo-workspace. All examples are fictional.")
     step(doc,"5. Import two files.","In Dashboard, open Import Google Search Console data. Enter sc-domain:example.test and select January 1–28, 2026. Hold Ctrl to select example-chart.csv and example-pages.csv together. Choose Import snapshot.")
-    step(doc,"6. Check your results.","Look for 207 clicks over 27 measured days. In the daily chart, January 8 has a gap because the file contains no reading for that day. Open a row under Pages to see its source.")
+    step(doc,"6. Check your results.","Expect 207 clicks over 27 days. January 8 has no reading. Open a Pages row to check its source.")
     step(doc,"7. Try rankings.","Open Data providers in the top bar. Import example-serpapi.json for example.test with IR, fa and mobile. Confirm the sample settings. Open Position Changes to see a keyword move from 2 to 1.")
     step(doc,"8. Find a decline.","In Dashboard, import the three w2- files for January 1–4, 2026. Open /cars, select a query and save it to a new list.")
     step(doc,"9. Track a phrase.","Create a campaign in Position Tracking. In Saved Keywords, choose a phrase and click Track selected.")
+    step(doc,"10. Check an estimate.","In Data providers, try w8d-check.csv under Check prediction accuracy.")
     doc.add_heading("Find your way around",2)
-    doc.add_paragraph("Projects lists your websites. Dashboard shows one project. Use the selector at the top and choose Switch. Hover over a ? beside any tool, tap it or reach it with Tab. Press Escape to close the tip.")
+    doc.add_paragraph("Projects lists your sites. Dashboard shows one project. Use Switch to change projects. Hover, tap or tab to a ? for help. Press Escape to close it.")
     doc.add_paragraph("A dash means no reading. Zero is a measured value. To stop Studio, return to its startup window and press Ctrl+C. Your saved reports stay on this computer.")
     if testing:
         doc.paragraphs[-1].add_run(" Practice checks start on page 5.")
@@ -130,7 +131,7 @@ def checks(doc):
         p=doc.add_paragraph(steps)
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
-    assert ids=={f"{n:02}" for n in range(1,66)}
+    assert ids=={f"{n:02}" for n in range(1,71)}
 
 
 if __name__=="__main__":

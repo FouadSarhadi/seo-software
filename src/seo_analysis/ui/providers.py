@@ -13,6 +13,8 @@ from seo_analysis.research.providers import read_serpapi
 from seo_analysis.ui.discovery import FILE, TOOL
 from seo_analysis.ui.seo_reports import publish, report_url, save_bundle
 from seo_analysis.ui.uploads import export_form
+from seo_analysis.research import reliability
+from seo_analysis.ui.keyword_routes import table_export
 
 
 def save_import(history, project, raw, market, language, device, target):
@@ -33,15 +35,56 @@ def save_import(history, project, raw, market, language, device, target):
         raise HTTPException(409, "Check the saved searches for conflicting IDs or a changed target.") from None
 
 
-def register_providers(app, history, render, verify):
+def register_providers(app, history, render, verify, detail, artifact):
+    @app.post("/seo/data-providers/validate")
+    async def validate(request: Request):
+        async with export_form(request) as fields:
+            verify(fields.get("token"))
+            project,upload = fields.get("project"),fields.get("validation_file")
+            if not project or project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            if not isinstance(upload,UploadFile):
+                raise HTTPException(400,"Choose a CSV file.")
+            raw = await upload.read(5_000_001)
+            if len(raw)>5_000_000:
+                raise HTTPException(413)
+            try:
+                report = await run_in_threadpool(reliability.evaluate,raw)
+            except (UnicodeError,csv.Error):
+                raise HTTPException(400,"Use a UTF-8 CSV file.") from None
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from None
+            identity = sha256(json.dumps([project,reliability.TOOL,report],sort_keys=True).encode()).hexdigest()
+            rid = await run_in_threadpool(publish,history,project,identity,reliability.TOOL,
+                reliability.FILE,report,{"model":report["model"]},{"rows":len(report["rows"])})
+            return RedirectResponse(report_url("data-providers",project=project,validation=rid)+"#validation",303)
+
     @app.get("/seo/data-providers")
-    def sources(project: str = "", dataset: str = ""):
+    def sources(project: str = "", dataset: str = "", validation: str = "", export: str = ""):
         projects = history.projects()
         if not project and projects:
             project = projects[0]["name"]
         selected = next((p for p in projects if p["name"] == project), None)
         if project and not selected:
             raise HTTPException(404, "Unknown project.")
+        reviews = [r for r in history.list_runs(project,archived=False)
+                   if r["tool"]==reliability.TOOL and r["status"]=="succeeded"] if project else []
+        if export=="template":
+            return table_export("validation-template",reliability.FIELDS,[])
+        report = None
+        if validation:
+            if not any(r["id"]==validation for r in reviews):
+                raise HTTPException(404,"Unknown validation report.")
+            report = json.loads(artifact(detail(validation),reliability.FILE).read_text("utf8"))
+            if export=="report":
+                return table_export("validation",["Version","Model","Metric","Market","Segment","Source",
+                    "Training rows","Training baseline","Loss","Split","Total","Predictions","Entities",
+                    "Error","Baseline error","Bias","With bounds","Covered","Review"],
+                    ([report["version"],report["model"],g["metric"],g["market"],g["segment"],g["source"],
+                      g["train"],g["baseline"],g["loss"],p["split"],p["total"],p["scored"],p["entities"],
+                      p["error"],p["naive"],p["bias"],p["bounded"],p["covered"],
+                      " / ".join(g["reasons"]) or "Manual review required"]
+                     for g in report["groups"] for p in g["periods"]))
         connections = {key: bool(project and history.google_connection(project, key)) for key in ("gsc", "ga4")}
         runs = history.provider_runs(project, BUNDLE_TOOL, TOOL) if project else []
         imports = [r for r in runs if r["tool"] == BUNDLE_TOOL and
@@ -51,6 +94,7 @@ def register_providers(app, history, render, verify):
         imported = next((r for r in imports if r["id"] == dataset), None)
         related = [r for r in runs if r["tool"] == TOOL and dataset and r["parameters"].get("dataset") == dataset]
         return render("seo_report", report="data-providers", title="Data providers", selected=selected,
+                      validation=validation,review=report,reviews=reviews,
                       project=project, imported=imported, connections=connections, imports=imports, dataset=dataset,
                       related=sorted(related, key=lambda r: r["parameters"]["observed"], reverse=True))
 

@@ -1,0 +1,7 @@
+model,metric,market,segment,source,entity,item,split,issued,start,end,actual,prediction,low,high
+demo-v1,gsc_clicks,IR,mobile,fixture,site-a,guide,train,2026-01-01,2026-01-02,2026-01-08,10,,,
+demo-v1,gsc_clicks,IR,mobile,fixture,site-b,guide,train,2026-01-01,2026-01-02,2026-01-08,30,,,
+demo-v1,gsc_clicks,IR,mobile,fixture,site-c,guide,validation,2026-01-09,2026-01-10,2026-01-16,40,37,34,41
+demo-v1,gsc_clicks,IR,mobile,fixture,site-d,guide,test,2026-01-17,2026-01-18,2026-01-24,30,32,28,36
+demo-v1,gsc_clicks,IR,mobile,fixture,site-e,guide,test,2026-01-17,2026-01-18,2026-01-24,50,44,42,46
+demo-v1,gsc_clicks,IR,mobile,fixture,site-f,guide,test,2026-01-17,2026-01-18,2026-01-24,0,,,
