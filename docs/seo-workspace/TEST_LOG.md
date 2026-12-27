@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–19 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–20 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Link setup, 27 December 2026
+
+- [ ] Workbook page 19, cases 71 to 73. Check exact page, outbound direction, prefix and exported evidence counts. The three rows for /a represent two distinct pairs.
+- [ ] Cases 74 and 75. Check About, switch to the earlier file and confirm a project without samples stays empty. Check the source table and scope picker on a touch screen.
+
+Developer checks covered 43 archive hashes, 120 Edge route loads with no external requests, exact page lookup and About at 390 and 1440 pixels. The suite passed 322 tests with optional Hazm and standalone Chromium skipped. The focused link tests passed again after adding prefix matching. Word rendered the guides to 4 and 20 pages. No live backlink index was tested. Readiness counts represent all observed pairs before filtering, including reported inactive links. The newest sample with inbound observations may predate the most recent import.
 
 ## Record each run
 

@@ -310,6 +310,16 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:900});
     await p.goto(root+'backlinks?project=Links&target=example.test');
+    await p.getByText('Find backlink evidence in this project',{exact:true}).click();
+    const lookup=p.locator('form:has(input[name=lookup])');
+    await lookup.locator('input[name=target]').fill('https://example.test/b');
+    await lookup.locator('select[name=link_scope]').selectOption('url');
+    await lookup.getByRole('button',{name:'Analyze'}).click();
+    await p.getByText('Inbound pairs',{exact:true}).waitFor();
+    await p.getByText('https://blog.alpha.co.ir/b',{exact:true}).first().waitFor();
+    await p.goto(root+'backlink-audit?project=Links&target=example.test&audit_tab=About');
+    await p.getByText('Outbound pairs',{exact:true}).waitFor();
+    await p.goto(root+'backlinks?project=Links&target=example.test');
     const form=p.locator('form[aria-label="Link evidence filters"]');
     await form.locator('[name=baseline]').selectOption({index:1});
     await form.locator('[name=change]').selectOption({label:'Reported lost'});

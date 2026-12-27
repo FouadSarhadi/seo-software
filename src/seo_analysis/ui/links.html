@@ -1,19 +1,30 @@
 {% macro field(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
 {% macro pager(n) %}{% if n>50 %}<nav class="tabs">{% if page>1 %}<a href="{{ go(page=page-1) }}">Previous</a>{% endif %} Page {{ page }} of {{ (n+49)//50 }} {% if n>page*50 %}<a href="{{ go(page=page+1) }}">Next</a>{% endif %}</nav>{% endif %}{% endmacro %}
+{% macro scope_picker() %}<label>Analyze as<select name="link_scope"><option value="domain">Domain and subdomains</option><option value="url" {% if link_scope=='url' %}selected{% endif %}>Exact URL</option><option value="prefix" {% if link_scope=='prefix' %}selected{% endif %}>URL prefix</option></select></label>{% endmacro %}
 <p class="crumbs">SEO / Off-page optimization / {{ project }}</p>
 <div class="page-head"><h1>{{ title }}</h1>{% if state %}<a class="button" href="{{ go(download=1) }}">Export filtered CSV</a>{% endif %}</div>
 {% if not project %}<a href="/seo/projects">Create a project to begin</a>{% else %}
+{% if not sources or not state or report in ['backlinks','backlink-audit'] %}
+<details {% if not sources or not state or readiness %}open{% endif %}><summary>Find backlink evidence in this project</summary>
+<h2>{{ 'Set up a backlink audit' if report=='backlink-audit' else 'Check backlinks for a domain or page' }}</h2>
+<form class="controls">{{ field('project',project) }}{{ field('lookup','1') }}{% if report=='backlink-audit' %}{{ field('audit_tab','About') }}{% endif %}
+<label>Domain or URL<input name="target" placeholder="https://example.test/a" value="{{ raw }}" required></label>{{ scope_picker() }}<button>Analyze</button></form>
+<p>Analyze checks saved project samples and opens the newest one with inbound evidence. Use a full HTTP or HTTPS address for Exact URL or URL prefix. A prefix matches everything starting with that address. End it with / to limit it to a folder. Other domains use domain scope.</p>
+{% if readiness %}<div class="table"><table><tr><th>Source</th><th>Observed</th><th>Inbound pairs</th><th>Outbound pairs</th><th>Status</th></tr>
+{% for r in readiness %}<tr><td><a href="{{ go(source=r.id,lookup=1) }}">{{ r.meta.provider }} · {{ r.id[:8] }}</a></td><td>{{ r.meta.day }}</td><td>{{ r.inbound or 'Not seen' }}</td><td>{{ r.outbound or 'Not seen' }}</td><td>{{ r.meta.status }} · {{ r.invalid }} invalid</td></tr>{% endfor %}</table></div>{% endif %}
+{% if lookup %}<p role="status">No saved samples for {{ raw }}. Import an export below to begin.</p>{% endif %}
+{% if error and not sources %}<p role="alert">{{ error }}</p>{% endif %}</details>{% endif %}
 <details {% if not sources %}open{% endif %}><summary>Import backlink evidence</summary>
 <p>Choose a CSV, TSV or Excel file with Source URL and Target URL. Optional fields include Anchor, Rel, Follow, Link Type, Placement, Mobile Friendly and Link Status.</p>
 <form class="controls" action="/seo/links/import" enctype="multipart/form-data" method="post">{{ csrf() }}{{ field('project',project) }}{{ field('report',report) }}
 <label>Export<input type="file" name="file" required></label><label>Provider<input name="provider" required></label>
-<label>Observed<input type="date" name="observed" required></label><label>Target domain<input name="target" value="{{ raw }}" required></label><button>Import</button></form></details>
+<label>Observed<input type="date" name="observed" required></label><label>Domain or URL<input name="target" value="{{ raw }}" required></label>{{ scope_picker() }}<button>Import</button></form></details>
 {% if not sources %}<p>No link observations yet. Import external links or <a href="{{ seo_url('site-audit',project=project) }}">run a Site Audit</a> to inspect outbound links.</p>
 {% else %}
 <form class="controls">{{ field('project',project) }}
 <label>Source<select name="source">{% for k,s in sources.items() %}<option value="{{ k }}" {% if k==rid %}selected{% endif %}>{{ s.day }} · {{ s.provider }} · {{ k[:8] }} · {{ s.status }}</option>{% endfor %}</select></label>
-<label>Target domain<input name="target" value="{{ raw }}" required></label>
-<label>Other domains · {{ 'up to 49' if state and state.panel=='Bulk' else 'up to four' }}<textarea style="display:block;max-width:100%" name="rivals" rows="2">{{ state.rivals if state }}</textarea></label>
+<label>Domain or URL<input name="target" value="{{ raw }}" required></label>
+{{ scope_picker() }}<label>Other domains · {{ 'up to 49' if state and state.panel=='Bulk' else 'up to four' }}<textarea style="display:block;max-width:100%" name="rivals" rows="2">{{ state.rivals if state }}</textarea></label>
 {% if state %}{{ field('panel',state.panel) }}{% if state.audit_tab %}{{ field('audit_tab',state.audit_tab) }}{% endif %}{{ field('direction',state.direction) }}<label>Filter<input name="q" value="{{ state.q }}" placeholder="{{ 'Referring domain' if report in ['backlink-gap','link-building'] else 'URL or anchor' }}"></label>
 {% if report in ['link-building','backlink-audit'] %}<label>Decision<select name="stage"><option value="">All</option>{% for s in stages %}<option {% if state.stage==s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>{% endif %}{% endif %}
 <button>Apply</button></form>
@@ -21,7 +32,7 @@
 <nav class="tabs">{% for slug,name in link_reports.items() %}<a href="{{ go(slug,panel='Overview' if slug=='sources-overview' else 'All',direction='',ref='',dest='',anchor='',q='',stage='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 <p>{{ meta.provider }} · Observed {{ meta.day }} · {{ 'Imported' if meta.imported else 'Crawled' }} {{ meta.retrieved }} · {{ meta.status }} · {{ skipped }} invalid links skipped.</p>
 {% for warning in meta.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
-<p>External links grouped by registrable domain. A missing link in this sample does not establish loss. Outbound links are separate from the target’s inbound profile.</p>
+<p>{% if target_url %}{{ 'Exact URL' if link_scope=='url' else 'URL prefix' }} · <bdi>{{ target_url }}</bdi>. Domain reviews apply to the entire referring domain. Use Review pair for individual links.{% else %}External links grouped by registrable domain.{% endif %} A missing link in this sample does not establish loss. Outbound links are separate from the target’s inbound profile.</p>
 {% if report in ['backlinks','sources-overview'] %}
 <nav class="tabs">{% for name in tabs %}<a href="{{ go(panel=name,ref='',dest='',anchor='',direction='') }}" {% if name==state.panel %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 {% endif %}
@@ -33,7 +44,7 @@
 {% if report=='backlink-gap' %}<label>Overlap<select name="overlap"><option value="">All</option>{% for label in ['Shared','Unique','Prospect'] %}<option {% if state.overlap==label %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
 <button>Filter evidence</button><a href="{{ go(status='',flag='',change='',baseline='',overlap='',follow='',link_type='',placement='',mobile='',q='',ref='',dest='',anchor='') }}">Reset filters</a></form>
 {% if state.baseline %}<p>Compared with {{ earlier[state.baseline].day }} · {{ missing }} earlier {{ 'outbound' if outbound else 'inbound' }} pairs for {{ sites[0] }} absent from this file before filters. Their status is unknown. First in sample means newly observed. Reported lost requires an active pair followed by an explicit inactive report.</p>{% endif %}
-{% if not coverage[sites[0]] and not outbound %}<p role="status">No inbound evidence for this target in the full source. Coverage is unknown.</p>{% endif %}
+{% if not coverage[sites[0]] and not outbound %}<p role="status">No inbound evidence for this target in the selected source. Coverage is unknown.</p>{% endif %}
 {% if state.ref or state.dest or state.anchor or state.blank or state.destination %}<p>Filtered by {{ state.ref }} {{ state.dest }} {{ state.destination }} {{ state.anchor }} · <a href="{{ go(ref='',dest='',anchor='') }}">Clear drill-down</a></p>{% endif %}
 {% if report=='backlink-audit' %}
 <nav class="tabs">{% for tab in ['Overview','Audit','About'] %}<a href="{{ go(audit_tab=tab,stage='') }}" {% if state.audit_tab==tab %}aria-current="page"{% endif %}>{{ tab }}</a>{% endfor %}</nav>
@@ -46,7 +57,9 @@
 <a href="{{ go('backlinks',panel='Indexed pages',direction='out' if outbound else '') }}">Destination URLs<strong>{{ pages|length }}</strong></a></div>
 {% endif %}
 {% if report=='backlink-audit' and state.audit_tab=='About' %}
-<h2>About this audit</h2><p>Source {{ rid }} · {{ meta.provider }} · {{ meta.day }}. Import a dated backlink export for inbound coverage. A site crawl shows links from pages it visited.</p>
+<h2>About this audit</h2>
+<p>{{ 'Inbound evidence available' if coverage[sites[0]] else 'Awaiting inbound evidence' }} · {{ 'Imported link file' if meta.imported else 'Project crawl' }} · {{ meta.status }}.</p>
+{% if not coverage[sites[0]] %}<p>Choose a source with inbound pairs above or import a dated link file for the selected target.</p>{% endif %}<p>Source {{ rid }} · {{ meta.provider }} · {{ meta.day }}. Import a dated backlink export for inbound coverage. A site crawl shows links from pages it visited.</p>
 <p>Review the referring domain under Audit or inspect a URL pair in Backlinks. Each has its own decision. Flags describe the source rows. They cannot establish a penalty. Nothing is submitted automatically.</p>
 <a href="{{ go(audit_tab='Audit') }}">Start review</a>
 {% elif report=='backlink-audit' and state.audit_tab=='Overview' %}

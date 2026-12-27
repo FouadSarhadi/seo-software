@@ -102,6 +102,24 @@ def test_studio_links(tmp_path):
                 source=changed,baseline=rid,download=1)|args)
             assert response.status_code==200
             return list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
+        page = dict(link_scope="url",target="https://example.test/b")
+        match = doc(c.get("/seo/backlinks",params=dict(page,project="Site",lookup=1)))
+        assert match.select_one("select[name=source] option[selected]")["value"]==newer
+        assert "Inbound pairs" in match.text
+        assert [r["Anchor"] for r in filtered(**page,source=newer)]==["More"]
+        assert not filtered(**page,source=newer,panel="Outbound")
+        assert not filtered(**page)
+        assert len(filtered(link_scope="prefix",target="https://example.test/",source=newer))==4
+        assert len(filtered(link_scope="prefix",target="https://example.test/a",source=newer))==3
+        assert not filtered(link_scope="prefix",target="https://example.test/a/",source=newer)
+        assert not filtered(link_scope="prefix",target="http://example.test/",source=newer)
+        assert not filtered(link_scope="url",target="https://example.test/a?tag=x",source=newer)
+        assert all(r["Analyzed target"]==page["target"] and r["Target scope"]=="url"
+                   for r in filtered(**page,source=newer))
+        assert c.post("/seo/links/review",data=audit|page).status_code==404
+        assert "No saved samples" in doc(c.get("/seo/backlinks",params=dict(page,project="Other",lookup=1))).text
+        for invalid in ("example.test/a","https://example.test/a#frag"):
+            assert "full HTTP" in doc(c.get(root+"&link_scope=url",params=dict(project="Site",target=invalid,link_scope="url"))).text
         assert not filtered(source=short,change="Reported lost")
         assert [r["Domain"] for r in filtered(change="Reported lost")]==["beta.test"]
         assert [r["Domain"] for r in filtered(change="First in sample")]==["new.test"]

@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from seo_analysis.core import tools
 from seo_analysis.research.links import (ATTRIBUTES, CHANGES, pair, pair_status, review_flags, transition, upstream)
-from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site
+from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site, endpoint
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.uploads import export_form, export_input, import_upload
 
@@ -19,8 +19,28 @@ REPORTS = {"backlinks":"Backlinks",
 TABS = ("Overview","All","Best","Anchors","Indexed pages","Outbound","Bulk","Network")
 STAGES = {"audit":("Unreviewed","Keep","Investigate","Dismiss"),
           "prospect":("New","Shortlisted","Contacted","Replied","Acquired","Declined")}
-FIELDS = ("project","source","target","rivals","panel","ref","q","anchor","dest","stage","direction","blank","destination",
+FIELDS = ("link_scope","project","source","target","rivals","panel","ref","q","anchor","dest","stage","direction","blank","destination",
           "baseline","change","status","flag","overlap","pair_key",*ATTRIBUTES)
+
+
+def link_target(raw, scope):
+    if scope=="domain":
+        return site(raw), ""
+    if scope not in ("url","prefix"):
+        raise ValueError("Choose a domain, exact URL or URL prefix.")
+    if "#" in raw or not raw.lower().startswith(("https://","http://")):
+        raise ValueError("Enter a full HTTP or HTTPS URL without a fragment.")
+    url, name = endpoint(raw)
+    return name, url
+
+
+def narrow(rows, domain, url, scope):
+    if not url:
+        return rows
+    def matches(value):
+        return value.startswith(url) if scope=="prefix" else value==url
+    return [r for r in rows if (r["dest"]!=domain or matches(r["dst"]))
+            and (r["ref"]!=domain or matches(r["src"]))]
 
 
 def identity(row):
@@ -63,13 +83,14 @@ def register_links(app,history,detail,artifact,form,verify,link):
             if project not in {p["name"] for p in history.projects()} or report not in REPORTS:
                 raise HTTPException(404)
             try:
+                link_target(f.get("target","").strip(),f.get("link_scope","domain"))
                 result = await run_in_threadpool(import_upload,history.workspace,f.get("file"),
                                                  export_input(f,"backlinks"),project=project)
                 if "dataset.json" not in result.artifacts:
                     raise ValueError(next(iter(result.warnings),"Import failed."))
             except ValueError as exc:
                 raise HTTPException(400,str(exc)) from exc
-        return RedirectResponse(link(report,project=project,source=result.run_id,target=f.get("target")),303)
+        return RedirectResponse(link(report,project=project,source=result.run_id,target=f.get("target"),link_scope=f.get("link_scope")),303)
 
     @app.post("/seo/links/review")
     async def decide(request: Request):
@@ -80,7 +101,9 @@ def register_links(app,history,detail,artifact,form,verify,link):
             raise HTTPException(400,"Invalid decision.")
         rows,_ = await run_in_threadpool(read,catalog(project),rid)
         try:
-            target = site(f.get("target",""))
+            scope = f.get("link_scope","domain")
+            target,target_url = link_target(f.get("target","").strip(),scope)
+            rows = narrow(rows,target,target_url,scope)
             sites = {target} if kind=="audit" else {target,*[site(s) for s in f.get("rivals","").splitlines() if s.strip()]}
         except ValueError as exc:
             raise HTTPException(400,"Invalid target.") from exc
@@ -107,13 +130,16 @@ def register_links(app,history,detail,artifact,form,verify,link):
         rid = args.get("source") or next(iter(sources),"")
         targets = history.targets(project) if project else []
         raw = args.get("target") or (targets[0]["url"] if targets else "")
+        raw = raw.strip()
+        scope = args.get("link_scope","domain")
         def show(**extra):
-            return render("seo_report",**(ctx | dict(link_reports=REPORTS,sources=sources,rid=rid,raw=raw) | extra))
-        if not rid:
+            return render("seo_report",**(ctx | dict(link_reports=REPORTS,sources=sources,rid=rid,raw=raw,link_scope=scope) | extra))
+        if rid and rid not in sources:
+            raise HTTPException(404,"Unknown project link source.")
+        if not rid and not args.get("lookup"):
             return show()
-        rows, skipped = read(sources,rid)
         try:
-            target = site(raw) if raw else ""
+            target,target_url = link_target(raw,scope) if raw else ("","")
             rivals = list(dict.fromkeys(site(s) for s in args.get("rivals","").splitlines() if s.strip()))
             bulk = report=="backlinks" and args.get("panel")=="Bulk"
             if bulk and len(rivals)>49:
@@ -124,6 +150,22 @@ def register_links(app,history,detail,artifact,form,verify,link):
             return show(error=str(exc))
         if not target:
             return show(error="Enter the target domain.")
+        if not rid:
+            return show(lookup=True)
+        readiness = []
+        if args.get("lookup") or (report=="backlink-audit" and args.get("audit_tab")=="About"):
+            for key,info in sources.items():
+                sample,invalid = read(sources,key)
+                subset = narrow(sample,target,target_url,scope)
+                inbound = {pair(r) for r in subset if r["dest"]==target}
+                outbound_pairs = {pair(r) for r in subset if r["ref"]==target}
+                readiness.append(dict(id=key,meta=info,inbound=len(inbound),outbound=len(outbound_pairs),
+                                      invalid=invalid))
+            readiness.sort(key=lambda r:(r["meta"]["day"],r["meta"]["retrieved"]),reverse=True)
+            if args.get("lookup") and not args.get("source"):
+                rid = next((s["id"] for s in readiness if s["inbound"]),readiness[0]["id"])
+        rows, skipped = read(sources,rid)
+        rows = narrow(rows,target,target_url,scope)
         sites = [target,*rivals]
         panel = args.get("panel","All")
         if report not in ("sources-overview","backlinks"):
@@ -131,13 +173,18 @@ def register_links(app,history,detail,artifact,form,verify,link):
         if panel not in TABS:
             raise HTTPException(400)
         state = {k:args.get(k,"") for k in FIELDS}
-        state.update(project=project,source=rid,target=target,rivals="\n".join(rivals),panel=panel)
+        state.update(project=project,source=rid,target=target_url or target,link_scope=scope,rivals="\n".join(rivals),panel=panel)
         state.pop("pair_key")
         if report=="backlink-audit":
             state["audit_tab"]=args.get("audit_tab","Audit")
             if state["audit_tab"] not in ("Audit","Overview","About"):
                 raise HTTPException(400,"Unknown audit tab.")
         def go(dest_report=report,**changes):
+            if "target" in changes and target_url:
+                if changes["target"]==target:
+                    changes["target"]=target_url
+                else:
+                    changes["link_scope"]="domain"
             if len(sites)>5 and (dest_report!=report or changes.get("panel",panel)!="Bulk"):
                 changes.setdefault("rivals","")
             if dest_report!=report or "panel" in changes:
@@ -164,7 +211,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
             state["change"]=""
         if state["change"] and state["change"] not in CHANGES:
             raise HTTPException(400,"Choose a compatible comparison source and change.")
-        before = read(sources,base)[0] if base else []
+        before = narrow(read(sources,base)[0],target,target_url,scope) if base else []
         previous = pair_status(before)
         statuses = pair_status(rows)
         changes = {k:transition(previous.get(k),v) if base else "" for k,v in statuses.items()}
@@ -240,14 +287,14 @@ def register_links(app,history,detail,artifact,form,verify,link):
             if report=="backlink-audit":
                 sites = [target]
             if report in ("backlink-gap","link-building","backlink-audit") or panel=="Bulk":
-                return table_export(report,["Source","Observed","Referring domain",*sites,"Overlap","Decision","Note"],
-                    ([rid,meta["day"],d,*cells,label,tasks.get(d,{}).get("progress"),tasks.get(d,{}).get("note")]
+                return table_export(report,["Source","Observed","Referring domain",*sites,"Overlap","Decision","Note","Target scope","Analyzed target"],
+                    ([rid,meta["day"],d,*cells,label,tasks.get(d,{}).get("progress"),tasks.get(d,{}).get("note"),scope,target_url or target]
                      for d,cells,label in matrix))
             return table_export(report,["Source","Observed","Provider","Row","From","To","Domain","Anchor","Rel",
-                                        "Follow","Type","Placement","Mobile","Status","Pair status","Baseline","Change","Review flags","Pair decision"],
+                                        "Follow","Type","Placement","Mobile","Status","Pair status","Baseline","Change","Review flags","Pair decision","Target scope","Analyzed target"],
                 ([rid,meta["day"],meta["provider"],r["row"],r["src"],r["dst"],r["ref"],r["anchor"],r["rel"],
                   r["follow"],r["kind"],r["placement"],r["mobile"],r["status"],statuses[pair(r)],base,changes[pair(r)],", ".join(sorted(flags[identity(r)])),
-                  pair_tasks.get(identity(r),{}).get("progress")]
+                  pair_tasks.get(identity(r),{}).get("progress"),scope,target_url or target]
                  for item in selected for r in item["evidence"]))
         try:
             page = max(1,int(args.get("page","1")))
@@ -272,7 +319,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
         events = {d:history.task_events(tasks[d]["id"]) for d,_,_ in subset if d in tasks}
         pair_events = {identity(r):history.task_events(pair_tasks[identity(r)]["id"])
                        for r in visible if identity(r) in pair_tasks}
-        return show(pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
+        return show(readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
                     meta=meta,state=state,go=go,tabs=TABS,sites=sites,groups=groups,anchors=anchors,pages=pages,
                     network=network,domains=domains,entries=subset,entries_count=len(matrix),tasks=tasks,events=events,
                     stages=STAGES[kind],kind=kind,skipped=skipped,edge_count=len(selected),page=page,
