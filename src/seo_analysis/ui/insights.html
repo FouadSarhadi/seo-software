@@ -21,7 +21,7 @@
 {% if sync.state=='running' %}<meta http-equiv="refresh" content="4">
 <form method="post" action="/seo/insights/sync">{{ context() }}<input type="hidden" name="service" value="{{ sync.service }}"><button name="stop" value="1">Stop after this request</button></form>
 {% elif sync.state=='failed' %}<p role="alert">{{ sync.message }}</p>
-{% else %}<a href="{{ link(source=sync.result,start='',end='',landing_page='',q='') if sync.service=='gsc' else link(ga4_source=sync.result) }}">Open completed snapshot</a>{% endif %}</section>{% endif %}
+{% else %}<a href="{{ link(source=sync.result,start='',end='',landing_page='',q='',signal='',back_signal='') if sync.service=='gsc' else link(ga4_source=sync.result) }}">Open completed snapshot</a>{% endif %}</section>{% endif %}
 <details {% if not sources and not ga_sources %}open{% endif %}><summary>Connections &amp; daily sync</summary>
 <p>Use a Google Desktop OAuth client JSON on this computer. Each connection uses read-only access. Choose the same site for both services.</p>
 {% for key,label in [('gsc','Google Search Console'),('ga4','Google Analytics 4')] %}
@@ -52,26 +52,33 @@
 <section aria-label="Daily Search Console clicks">
 <h3>Daily clicks</h3>
 <div style="display:flex;align-items:end;gap:3px;overflow-x:auto;height:112px">
-{% for point in trend %}<a href="{{ link(start=point.date,end=point.date,view='pages',sort='decline',q='',landing_page='') }}"
+{% for point in trend %}<a href="{{ link(start=point.date,end=point.date,view='pages',sort='decline',q='',landing_page='',signal='',back_signal='') }}"
  title="{{ point.date }} &middot; {{ point.clicks }} clicks" aria-label="{{ point.date }}, {{ point.clicks }} clicks, open page declines"
  style="flex:1;min-width:9px;max-width:48px;border-radius:3px;background:#2675df;height:{{ 3 + point.clicks * 94 / peak }}%"></a>{% endfor %}
 </div><small>{{ trend[0].date }} to {{ trend[-1].date }} &middot; Select a day to inspect page declines. Only reported days are shown.</small></section>
 {% endif %}
 {% if meta %}<p>{{ mapping }} · Visible {{ 'query' if mode else 'page' }} clicks <b>{{ num(visible_clicks) }}</b> · Property clicks <b>{{ num(current.clicks) }}</b>. Rows may be filtered, anonymized or aggregated differently. Change requires a reading every day in both periods.</p>
-{% if state.landing_page and not rows %}<p role="status">No visible queries for this page and window. Sync Google or include a dated Page and Query file in the Dashboard import.</p>{% endif %}
-<nav class="tabs"><a href="{{ link(view='pages',landing_page='',q='') }}">Pages</a><a href="{{ link(view='queries',landing_page='',q='') }}">Queries</a><a href="{{ link(export=1) }}">Export filtered CSV</a></nav>
-{% if state.landing_page %}<p><bdi>{{ state.landing_page }}</bdi> · <a href="{{ link(view='pages',landing_page='',q=state.back_q,p=state.back_p) }}" id="return-page">Back to filtered pages</a></p>{% endif %}
-<form class="controls">{% for k in ['project','source','ga4_source','view','landing_page','back_q','back_p'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}
+{% if state.landing_page and not rows and not state.signal %}<p role="status">No visible queries for this page and window. Sync Google or include a dated Page and Query file in the Dashboard import.</p>{% endif %}
+<nav class="tabs"><a href="{{ link(view='pages',landing_page='',q='',signal='',back_signal='') }}">Pages</a><a href="{{ link(view='queries',landing_page='',q='',signal='',back_signal='') }}">Queries</a><a href="{{ link(export=1) }}">Export filtered CSV</a></nav>
+{% if state.landing_page %}<p><bdi>{{ state.landing_page }}</bdi> · <a href="{{ link(view='pages',landing_page='',q=state.back_q,p=state.back_p,signal=state.back_signal,back_signal='') }}" id="return-page">Back to filtered pages</a></p>{% endif %}
+<form class="controls">{% for k in ['project','source','ga4_source','view','landing_page','back_q','back_p','signal','back_signal'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}
 {% for k,v in state.items() if k.startswith('board_') %}{% for val in (v if k=='board_col' else [v]) %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}{% endfor %}
 <label>Start<input type="date" name="start" value="{{ start }}"></label><label>End<input type="date" name="end" value="{{ end }}"></label>
-<label>Contains<input name="q" value="{{ state.q }}"></label><label>Order<select name="sort"><option>Clicks</option><option value="decline" {% if state.sort=='decline' %}selected{% endif %}>Largest decline</option></select></label><button>Apply</button></form>
+<label>Contains<input name="q" value="{{ state.q }}"></label><label>Order<select name="sort">{% if state.signal=='ctr' %}<option value="gap" {% if not state.sort or state.sort=='gap' %}selected{% endif %}>Largest gap at prior CTR</option>{% endif %}<option {% if state.sort=='Clicks' %}selected{% endif %}>Clicks</option><option value="decline" {% if state.sort=='decline' %}selected{% endif %}>Largest decline</option></select></label><button>Apply</button></form>
+<nav class="match-strip" aria-label="Search diagnostics">
+{% for key,label,count in diagnostics %}<a href="{{ link(signal=key,sort='decline' if key in ['loss','decay'] else '') }}" {% if state.signal==key %}aria-current="page"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}</nav>
+<small>Click and CTR comparisons require complete daily counts in both periods. Repeated declines require three consecutive {{ diagnostic_days }}-day periods. Rows absent from the current period are excluded.</small>
+{% if state.signal=='ctr' %}<p>Lower CTR compares each row with its own previous rate. Check impressions, position and query mix before acting. Small samples can fluctuate.</p>{% endif %}
+{% if state.signal=='overlap' %}<p>At least two URLs recorded impressions for the same query on the same day. This can be normal. Review the search intent before changing either page.</p>{% endif %}
+{% if state.signal and not rows %}<p role="status">No rows meet this condition. Check coverage or choose All rows.</p>{% endif %}
 <p>{{ rows|length }} results · {{ start }} – {{ end }}{% if previous %} · Click change vs equal period from {{ previous }}{% endif %}. Missing observations are unknown.</p>
 {% if investigation %}{% include 'investigation.html' %}{% endif %}
 <form method="post" action="/seo/insights/save">{{ context() }}
 {% for k in ['start','end','landing_page','q'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}<input type="hidden" name="source" value="{{ state.source }}">
 <div class="table"><table><thead><tr><th>{{ 'Query' if mode else 'Page' }}</th><th>Clicks</th><th>Change</th><th>Impressions</th><th>CTR %</th><th>Position</th>{% if not mode %}<th>Sessions</th><th>Key events</th>{% endif %}</tr></thead>
 <tbody>{% for r in rows[(n-1)*25:n*25] %}<tr><td>{% if mode %}<label><input type="checkbox" name="terms" value="{{ r.name }}"> <bdi>{{ r.name }}</bdi></label> <a href="{{ seo_url('search-discovery',project=project,seed=r.name) }}">Explore</a>{% if state.landing_page %} &middot; <a href="{{ link(investigate=r.name,p=n) }}#investigation">{{ 'Review action' if r.tracked_action else 'Investigate' }}</a>{% endif %}
-{% else %}<a href="{{ link(landing_page=r.name,view='queries',q='',back_q=state.q,back_p=n) }}"><bdi>{{ r.name }}</bdi></a>{% endif %}
+{% else %}<a href="{{ link(landing_page=r.name,view='queries',q='',back_q=state.q,back_p=n,signal='',back_signal=state.signal) }}"><bdi>{{ r.name }}</bdi></a>{% endif %}
+{% if r.change is not none or r.overlaps %}{% include 'search_signals.html' %}{% endif %}
 <details><summary>Daily trend and evidence</summary>{% for e in r.evidence %}<p>{{ e.date or 'Period' }} &middot; {{ num(e.clicks) }} clicks / {{ num(e.impressions) }} impressions · {{ e.run or state.source }} · Row {{ e.row }}</p>{% endfor %}</details></td>
 {% for k in ['clicks','change','impressions','ctr','position'] %}<td>{{ num(r[k]) }}</td>{% endfor %}
 {% if not mode %}<td>{{ num(r.sessions) }}</td><td>{{ num(r.events) }}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>

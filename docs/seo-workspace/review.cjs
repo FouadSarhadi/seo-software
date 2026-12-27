@@ -336,6 +336,12 @@ module.exports=async function review(browser,p,root){
   await p.locator('tbody').getByText('خرید خودرو',{exact:true}).waitFor();
   assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'-24');
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const diagnostics=p.locator('[aria-label="Search diagnostics"]');
+  await diagnostics.getByRole('link',{name:/Lower CTR/}).click();
+  assert.equal(await p.locator('tbody tr').count(),1);
+  await p.locator('details.search-signals summary').first().click();
+  assert.match(await p.locator('details.search-signals').first().innerText(),/percentage points/);
+  await diagnostics.getByRole('link',{name:/All rows/}).click();
   await p.getByRole('link',{name:'Investigate',exact:true}).first().click();
   const casePanel=p.locator('#investigation');
   await casePanel.locator('textarea').fill('Review the landing page title');

@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R2 search diagnostics, 27 December 2026
+
+- [ ] Workbook 191. Confirm the cars page drops from 60 to 25 clicks as impressions fall from 500 to 390. Compare the filtered download with the table.
+- [ ] Workbook 192 and 193. Use dated rows spanning three windows and a query shared by two URLs. Check missing days, other URL evidence and return to Pages. Reconcile with an authorized GSC property later.
+
+Local checks passed for 12 focused tests, both guides, Ruff, mypy and 120 Edge route and viewport combinations including an additional CTR drill in the mobile workflow. The final chart reset has a separate passing route regression. Historical parity remains 62.91/100 because Organic Traffic Insights is outside the 43 reference states.
+
 ## R2 saved actions and follow-up, 27 December 2026
 
 Workbook cases 188 to 190 cover reopening an action from a different snapshot, comparing the later period and checking the original and subsequent crawls. Verify your actual property, date coverage and exact URL when authorized data is ready. Do not infer the effect of an action from click changes alone.

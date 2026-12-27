@@ -11,6 +11,7 @@ from fastapi.responses import RedirectResponse
 from seo_analysis.core import tools
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.performance import metrics
+from seo_analysis.research.search_diagnostics import annotate, EXPORT_FIELDS, SIGNALS
 from seo_analysis.research.owned import aligned, contains, delta, mapping
 from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.dashboard import FILE, catalog
@@ -161,7 +162,7 @@ def register_insights(app, history, render, detail, artifact_path, form):
                 context["audit"] = matches[0]["run"]
         history.save_task(project,case["rule"],page,action=action,title=query,note=note,review_context=context,
                           baseline_run=source,criterion="Check the page again and compare a later search period independently.")
-        params = {key:f.get(key) for key in ("ga4_source","view","q","p","sort","back_q","back_p")}
+        params = {key:f.get(key) for key in ("ga4_source","view","q","p","sort","back_q","back_p","signal","back_signal")}
         for key in ("start","end","metric","ranking_scope","order_by","direction","q","page"):
             params["board_"+key] = f.get("board_"+key)
         return RedirectResponse(report_url(REPORT,project=project,source=source,landing_page=page,
@@ -254,10 +255,24 @@ def register_insights(app, history, render, detail, artifact_path, form):
             analytics = dict(analytics, allow_join=False)
         view = report(search, analytics, args.get("start"),args.get("end"),page,term,mode)
         view["mapping"] = status
+        signal = args.get("signal","")
+        if signal not in SIGNALS or (signal=="overlap" and not page):
+            raise HTTPException(400,"Choose an available search diagnostic.")
+        if view["meta"] and view["start"] and view["end"]:
+            annotate(view,search,page,mode)
+            options = {k:v for k,v in SIGNALS.items() if k!="overlap" or page}
+            view["diagnostics"] = [(k,v,sum(not k or k in r["signals"] for r in view["rows"]))
+                                   for k,v in options.items()]
+            if signal:
+                view["rows"] = [r for r in view["rows"] if signal in r["signals"]]
+                view["visible_clicks"] = totals(view["rows"],"clicks")
+                if signal=="ctr" and args.get("sort","gap")=="gap":
+                    view["rows"].sort(key=lambda row:-row["prior_rate_gap"])
         if args.get("sort")=="decline":
             view["rows"].sort(key=lambda r:(r["change"] is None,r["change"] or 0))
         state = dict(project=project,source=source or "off",ga4_source=ga_id or "off",start=view["start"],end=view["end"],
                      view="queries" if mode else "pages",landing_page=page,q=term,sort=args.get("sort"),
+                     signal=signal,back_signal=args.get("back_signal",""),
                      back_q=args.get("back_q",""),back_p=args.get("back_p","1"))
         board = {}
         if source and args.get("board_start") and args.get("board_end"):
@@ -274,6 +289,8 @@ def register_insights(app, history, render, detail, artifact_path, form):
             fields = ["name","clicks","impressions","ctr","position","change"]
             if not mode:
                 fields += ["sessions","events"]
+            if "diagnostics" in view:
+                fields.extend(EXPORT_FIELDS)
             return table_export("organic-insights",[*fields,"start","end","GSC","GA4","landing_page","previous_start","previous_end","GSC property","GA4 property","GA4 timezone","GA4 channel","unavailable_fields"],
                                 ([r[k] for k in fields]+[view["start"],view["end"],source,ga_id,page,
                                  view["previous"],view["previous_end"],view["meta"].get("property"),

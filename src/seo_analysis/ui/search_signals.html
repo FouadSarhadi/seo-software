@@ -1,0 +1,11 @@
+<details class="search-signals"><summary>Compare periods{% if r.overlaps %} / {{ r.overlap_urls }} other URLs{% endif %}</summary>
+{% if r.change is not none %}
+<p>Clicks over equal periods / {% if r.older_clicks is not none %}{{ r.older_clicks }} from {{ older_start }} &rarr; {% endif %}{{ r.prior_clicks }} from {{ previous }} &rarr; {{ r.clicks }} from {{ start }}</p>
+{% if r.ctr_delta_pp is not none %}
+<p>Impressions {{ r.prior_impressions }} &rarr; {{ r.impressions }} / CTR {{ num(r.prior_ctr) }}% &rarr; {{ num(r.ctr) }}% ({{ '%+.2f'|format(r.ctr_delta_pp) }} percentage points)</p>
+<p>Click change from impression volume {{ '%+.2f'|format(r.impression_effect) }} / from CTR {{ '%+.2f'|format(r.ctr_effect) }}. The calculation splits the combined effect equally. Figures may round.</p>
+{% if r.prior_rate_gap>0 %}<p>At the previous CTR, these impressions would yield {{ num(r.prior_rate_gap) }} more clicks. This is a comparison, not a forecast.</p>{% endif %}
+{% else %}<p>CTR comparison needs measured impressions above zero in both periods.</p>{% endif %}
+{% endif %}
+{% for url,days in r.overlaps %}<p><a href="{{ link(landing_page=url,q='',signal='',investigate=r.name) }}#investigation"><bdi>{{ url }}</bdi></a> / {{ days }} shared days with impressions</p>{% endfor %}
+</details>

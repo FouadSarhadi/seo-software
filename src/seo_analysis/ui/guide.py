@@ -29,6 +29,6 @@ TOOL_HELP = {
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",
     "search-discovery": "Find related searches. Import saved pages or a CSV, enter a starting query and choose which branches to explore.",
     "on-page-seo-checker": "Start a page campaign. Paste phrases, choose a saved crawl and review suggested pages. Check High first.",
-    "organic-traffic-insights": "Choose Investigate beside a page query. Save a next action. Reopen Saved actions to compare later clicks and crawl findings.",
+    "organic-traffic-insights": "Use Lower CTR or Repeated declines to find pages. Open a page for Shared queries. Choose Investigate to save an action.",
     "link-building": "Keep track of possible link opportunities. Review a prospect, save a note and update its status after you contact it.",
 }
