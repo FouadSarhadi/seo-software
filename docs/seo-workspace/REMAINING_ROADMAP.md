@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** R3 Persian traversal and brief/list/tracking handoff now pass locally. The labelled Persian insurance graph still expands two off-topic branches in auto mode. Add a visible relevance control for multi-word seeds and measure useful results lost as well as drift, with regression cases for synonyms and questions. Preserve the current broad option, analyst decisions and saved explorations. Continue intent and clustering follow-through. Live Google checks remain separate.
+**Next batch.** R3 broad and focused replay now have separate labelled results. Follow selected phrases through intent and clustering. Inspect the saved Keyword Strategy Builder and Keyword Magic examples before changing those screens. Keep provider intent, question patterns and observed SERP overlap distinct. Verify how alternatives and unmeasured terms reach a brief and tracking. Live relevance validation remains separate.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

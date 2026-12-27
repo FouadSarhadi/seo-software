@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R3 discovery relevance, 27 December 2026
+
+- [ ] Workbook 196. Import [the labelled graph](sample-labels.csv). Check Broad and Focused results and override one suggestion with Keep. Verify the selected relevance after reopening a saved exploration.
+- [ ] On new labelled topics, include relevant synonyms missing a seed word. Count missed useful ideas as well as irrelevant branches. Do not rely on the demonstration set for a general accuracy estimate.
+
+At three levels the Persian sample retained all three useful ideas and went from two off-topic expansions to zero in Focused. English retained three of four useful terms in both modes. The synonym vehicle cover still needs manual review. Seven focused tests, guide validation, lint and type checks passed. Historical parity remains 62.91/100 because Search Discovery is outside the atlas denominator.
+
 ## R3 Persian discovery and tracking, 27 December 2026
 
 - [ ] Workbook 194 and 195. Import [the book search sample](r3-persian.csv), inspect original spellings and verify the three unique ideas. Confirm the selected phrase in the brief, list and campaign. Reopen the bookmark after saving.

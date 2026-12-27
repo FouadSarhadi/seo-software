@@ -33,6 +33,7 @@ R2.09,Organic Traffic Insights,Diagnostics,Local,Reconcile impression and CTR co
 R2.10,Organic Traffic Insights,Diagnostics,Local,Drill into same-day overlap and export filtered evidence then reset on a day drill,test_search_diagnostics.py
 R3.01,Search Discovery,Traversal,Local,Combine variant parent blocks without losing original spellings or counting loops,test_discovery.py
 R3.02,Search Discovery,Handoff,Local,Follow a Persian term into a brief and same-market list then match a mobile rank while excluding desktop ranks,test_discovery.py
+R3.03,Search Discovery,Relevance,Local,Compare broad and focused replay against labelled ideas and preserve explicit decisions and question punctuation,test_discovery.py and benchmark_discovery.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

@@ -49,6 +49,44 @@ def test_graph_replay():
         parse("parent,child,state\na,b,empty")
 
 
+def test_persian_relevance_on_labelled_sample():
+    from pathlib import Path
+
+    sample = (Path(__file__).parents[1]/"docs/seo-workspace/sample-labels.csv").read_text("utf-8-sig")
+    labels = list(csv.DictReader(StringIO(sample)))
+    seed = labels[-1]["seed"]
+    useful = {r["child"] for r in labels if r["seed"]==seed and r["useful"]=="1"}
+    rows = parse(sample)
+    assert replay(rows,seed,mode="auto")["accepted"]==5
+    result = replay(rows,seed,mode="auto",relevance="focused")
+    assert {i["term"] for i in result["ideas"] if i["counted"]}==useful
+    assert {parent for parent,_ in result["trail"][1:]}<=useful
+
+
+def test_focused_relevance_preserves_review_and_limits():
+    rows = parse("""parent,child
+car insurance,car price
+car insurance,car cover
+car insurance,how much is insurance for a car?
+car insurance,car insurance costs
+car price,car insurance comparison
+car cover,car insurance guide
+""")
+    def focus(**options):
+        return replay(rows,"car insurance",relevance="focused",mode="auto",**options)
+    result=focus(goal=2)
+    assert [i["term"] for i in result["ideas"] if i["counted"]]==[
+        "how much is insurance for a car?","car insurance costs"]
+    assert result["ideas"][0]["why"]=="Missing seed words: insurance"
+    assert focus(keep={"3"})["accepted"]==4
+    assert focus(keep={"3"},exclude="cover")["accepted"]==2
+    assert focus(keep={"3"},prune={"3"})["accepted"]==2
+    assert focus(keep={"3"},existing=["car cover"])["accepted"]==2
+    assert focus(include="costs")["accepted"]==1
+    with pytest.raises(ValueError):
+        replay(rows,"car insurance",relevance="unknown")
+
+
 def test_discovery_ui(tmp_path):
     ws = studio_workspace(tmp_path)
     history = History(ws)
@@ -123,9 +161,10 @@ def test_persian_branch_to_campaign(tmp_path):
         base=dict(project="Books",token=page.select_one("[name=token]")["value"])
         fields=dict(base,observed="2026-01-01",engine="Google",language="fa",device="mobile",market="IR")
         imported=c.post("/seo/discovery/import",data=fields,files={"file":("a.csv",sample)})
-        args=dict(base,source=imported.url.params["source"],seed=seed,mode="auto",goal=3,budget=3,pick="5")
+        args=dict(base,source=imported.url.params["source"],seed=seed,mode="auto",goal=3,budget=3,pick="5",relevance="focused")
         pinned=c.post(path,data=dict(args,op="bookmark"))
         assert "Recorded as" in pinned.text
+        assert BeautifulSoup(pinned.content,"html.parser").select_one('[name=relevance] option[selected]')["value"]=="focused"
         assert c.post(path,data=dict(args,op="brief")).is_success
         assert history.brief_items("Books")[0]["query"]==second
         saved=c.post(path,data=dict(args,op="save",list="Reading"))

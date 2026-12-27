@@ -183,7 +183,8 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
             if args.get("reset"):
                 choices = {key: set() for key in choices}
             try:
-                scope = dict(surface=args.get("surface","related"),mode=args.get("mode","guided"),
+                scope = dict(relevance=args.get("relevance",frozen.get("relevance","broad") if revision else "broad"),
+                             surface=args.get("surface","related"),mode=args.get("mode","guided"),
                              include=args.get("include",""),exclude=args.get("exclude",""),
                              depth=int(args.get("depth",3)), goal=int(args.get("goal",30)), budget=int(args.get("budget",16)))
                 existing = [m["term"] for l in lists for m in store.members(project,l["name"])]

@@ -35,11 +35,23 @@ def parse(text):
 
 
 def replay(rows, seed, *, depth=3, goal=30, budget=16, surface="related", mode="guided",
-           include="", exclude="", keep=(), prune=(), expand=(), existing=(), fold_parents=True):
+           include="", exclude="", keep=(), prune=(), expand=(), existing=(), fold_parents=True, relevance="broad"):
     if not key(seed) or len(seed) > 256 or surface not in (*SURFACES, "all") or mode not in ("guided","auto"):
         raise ValueError("Choose a seed, surface and exploration mode.")
     if not (1 <= depth <= 6 and 1 <= goal <= 500 and 1 <= budget <= 200):
         raise ValueError("Use depth 1-6, goal 1-500 and budget 1-200.")
+    if relevance not in ("broad","focused"):
+        raise ValueError("Choose broad or focused relevance.")
+
+    def words_for(value):
+        parts = key(value).split()
+        if relevance == "focused":
+            return {word for part in parts if (word := part.strip(".,?!:;()[]\u061f\u060c\u061b"))}
+        return set(parts)
+
+    seed_words = words_for(seed)
+    if not seed_words:
+        raise ValueError("Enter a seed with at least one word.")
     # Original saved explorations indexed parent blocks by exact spelling.
     def block_id(term):
         return key(term) if fold_parents else term
@@ -54,8 +66,8 @@ def replay(rows, seed, *, depth=3, goal=30, budget=16, surface="related", mode="
     seen = {root, *map(key, existing)}
     queue = deque([(seed, 0)])
     visited, ideas, trail = set(), {}, []
-    required = set(key(include).split())
-    excluded = set(key(exclude).split())
+    required = words_for(include)
+    excluded = words_for(exclude)
     accepted = 0
     # Round-robin siblings from different parents before descending another level.
     scheduled = {root}
@@ -80,15 +92,17 @@ def replay(rows, seed, *, depth=3, goal=30, budget=16, surface="related", mode="
                 continue
             term, n = row["child"], str(row["row"])
             k = key(term)
-            words = set(k.split())
-            shared = words & set(root.split())
-            local = words & set(key(parent).split())
+            words = words_for(term)
+            shared = words & seed_words
+            local = words & words_for(parent)
             if k in seen:
                 status, why = "Existing", "Seed or previously saved term"
             elif n in prune or words & excluded:
                 status, why = "Excluded", "Branch removed or excluded word"
             elif n in keep:
                 status, why = "Included", "Analyst approved"
+            elif relevance == "focused" and seed_words - words:
+                status, why = "Review", "Missing seed words: " + ", ".join(sorted(seed_words - words))
             elif shared and local and required <= words:
                 status, why = "Included", "Shared words: " + ", ".join(sorted(shared | local))
             else:

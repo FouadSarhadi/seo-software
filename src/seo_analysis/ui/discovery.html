@@ -22,10 +22,15 @@
 {% for k,v in [('project',project),('source',rid),('seed',seed)] %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
 <div class="controls">
 {% for name,options in [('mode',['guided','auto']),('surface',['all']+surfaces|list)] %}<label>{{ name|capitalize }}<select name="{{ name }}">{% for value in options %}<option {% if scope[name]==value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>{% endfor %}
+<label>Relevance<select name="relevance" aria-describedby="relevance-help">
+<option value="broad" {% if scope.relevance=='broad' %}selected{% endif %}>Broad / shared words</option>
+<option value="focused" {% if scope.relevance=='focused' %}selected{% endif %}>Focused / all seed words</option>
+</select></label>
 {% for name,label,limit in [('goal','Unique goal',500),('depth','Levels',6),('budget','Lookup cap',200)] %}<label>{{ label }}<input type="number" min="1" max="{{ limit }}" name="{{ name }}" value="{{ scope[name] }}" required></label>{% endfor %}
 <label>Required words<input name="include" value="{{ scope.include }}"></label><label>Exclude words<input name="exclude" value="{{ scope.exclude }}"></label>
 {% if choices_gsc %}<label>Search Console<select name="gsc"><option value="">Off</option>{% for id,s in choices_gsc.items() %}<option value="{{ id }}" {% if id==gsc %}selected{% endif %}>{{ s.label }}</option>{% endfor %}</select></label>{% endif %}
 <button>Apply &amp; expand</button>{% if project %}<button name="op" value="bookmark">Save exploration</button>{% endif %}<button name="reset" value="1">Clear decisions</button></div>
+<p id="relevance-help">Focused sends phrases missing a seed word to Review. Check synonyms there. Choose Keep to include one and Expand to follow it in guided mode. Exclusions still apply.</p>
 <div class="tiles"><article>New ideas<strong>{{ accepted }} / {{ scope.goal }}</strong>{{ reason }}</article>
 <article>Offline lookups<strong>{{ trail|length }} / {{ scope.budget }}</strong>No live requests</article>
 <article>Needs review<strong>{{ ideas|selectattr('status','equalto','Review')|list|length }}</strong>Confirm intent before expanding</article></div>
