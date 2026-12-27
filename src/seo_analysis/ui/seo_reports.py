@@ -203,6 +203,17 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             if request.query_params.get("export_groups") and catalog.get("group_summary"):
                 return table_export("keyword-groups",["Topic","Distinct terms","Measured","Reported volume","Catalog"],
                     ([g["name"],g["count"],g["measured"],g["volume"],catalog["catalog"]] for g in catalog["group_summary"]))
+            if request.query_params.get("volume_csv"):
+                if not catalog.get("volume_series"):
+                    raise HTTPException(400,"Choose a successful, dated keyword source with a provider and locale.")
+                meta = catalog["catalog_source"]
+                return table_export("keyword-volume-history",
+                    ["Requested","Provider","Locale","Observed","State","Reported volume","Change","Catalog",
+                     "Source row","Recorded keyword","Raw volume"],
+                    ([term,meta["provider"],meta["locale"],point["day"],point["status"],point["volume"],
+                      point["delta"],rid,row.get("row"),row.get("term"),row.get("volume")]
+                     for term,series in catalog["volume_series"].items() for point in series
+                     for rid,found in point["files"] for row in found or [{}]))
             if request.query_params.get("export_compare") and catalog.get("comparison"):
                 sources = [(catalog["catalog"],catalog["catalog_source"]),
                            (catalog["criteria"]["compare"],catalog["other_source"])]

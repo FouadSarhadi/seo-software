@@ -88,6 +88,47 @@ def group_overview(rows, order):
     return sorted(summaries,key=lambda g:(-g["count"],g["name"]))
 
 
+def volume_history(source, catalogs, terms):
+    """Compare adjacent dated snapshots only when both supply one measured row."""
+    locale = (source.get("locale") or "").replace("_","-").casefold()
+    provider = source.get("provider")
+    end = source.get("observed")
+    if not (locale and provider and end):
+        return {}
+    dates = defaultdict(list)
+    for rid,data in catalogs:
+        meta = data.get("source") or {}
+        day = meta.get("observed")
+        if (not day or day>end or meta.get("provider")!=provider
+                or (meta.get("locale") or "").replace("_","-").casefold()!=locale):
+            continue
+        hits = defaultdict(list)
+        for row in catalog_rows(data,"","all","","",bulk=terms):
+            hits[keyword_key(row["term"])].append(row)
+        dates[day].append((rid,hits))
+    result = {}
+    for term in dict.fromkeys(terms):
+        previous = None
+        points = []
+        for day in sorted(dates):
+            files = [(rid,hits.get(keyword_key(term),[])) for rid,hits in dates[day]]
+            rows = [r for _,found in files for r in found]
+            volume = rows[0]["volume"] if len(rows)==1 and len(files)==1 else None
+            if len(files)>1:
+                status = "Multiple catalogs"
+            elif not rows:
+                status = "Missing term"
+            elif len(rows)>1:
+                status = "Multiple rows"
+            else:
+                status = "Unknown volume" if volume is None else "Measured"
+            delta = volume-previous if previous is not None and volume is not None else None
+            points.append(dict(day=day,status=status,volume=volume,delta=delta,files=files))
+            previous = volume
+        result[term] = points
+    return result
+
+
 def comparison_rows(primary, secondary, terms):
     buckets = []
     for data in (primary,secondary):
@@ -166,6 +207,16 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
         elif criteria["terms"].strip():
             terms = batch_terms(criteria["terms"],250)
         context.update(batches=batches,requested_count=len(terms))
+        if terms and (args.get("volume_history") or args.get("volume_csv")):
+            criteria["volume_history"]="1"
+            complete = {run["id"] for run in runs if run["status"]=="succeeded"}
+            series = {}
+            if chosen in complete:
+                series = volume_history(source,(
+                    (item["id"],data if item["id"]==chosen else
+                     json.loads(artifact_path(detail(item["id"]),"dataset.json").read_text("utf8")))
+                    for item in catalogs if item["id"] in complete and item["label"]==source.get("provider")),terms)
+            context.update(volume_series=series)
         if compare:
             if compare==chosen or not any(c["id"]==compare for c in catalogs):
                 raise HTTPException(400,"Choose a different project catalog to compare.")

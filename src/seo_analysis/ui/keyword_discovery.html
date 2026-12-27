@@ -63,6 +63,18 @@
 <p>{% for status,count in outcomes.items() %}{{ status }} · {{ count }} &nbsp; {% endfor %} · {{ repeated }} repeated lines removed</p>
 <p>Matched spellings stay separate. Missing means absent from this catalog. Filtered means a source row exists outside the selection.</p>
 {% if review_pages>1 %}<nav class="tabs">{% if review_page>1 %}<a href="{{ catalog_href(review_page=review_page-1) }}">Previous terms</a>{% endif %}Requested terms {{ review_page }} / {{ review_pages }}{% if review_page<review_pages %}<a href="{{ catalog_href(review_page=review_page+1) }}">Next terms</a>{% endif %}</nav>{% endif %}
+{% if volume_series is not defined %}<a href="{{ catalog_href(volume_history=1) }}#volume-history">View volume history</a>
+{% else %}<section id="volume-history"><h3>Reported volume history</h3>
+{% if volume_series %}<p>Successful catalogs from {{ catalog_source.provider }} in {{ catalog_source.locale }} through {{ catalog_source.observed }}, before row filters. Each change compares adjacent catalog dates with one measured row each. Missing values and conflicting samples break the comparison. A provider label cannot verify how volume was measured.</p>
+<a href="{{ catalog_href(volume_csv=1) }}">Export all volume history CSV</a>
+{% for term,status,found in review %}{% set points=volume_series[term] %}
+<details {% if loop.first %}open{% endif %}><summary><bdi>{{ term }}</bdi> / {{ points|length }} dates</summary>
+<div class="table"><table aria-label="Volume history for {{ term }}"><thead><tr><th>Observed</th><th>Volume</th><th>Change</th><th>State</th><th>Evidence</th></tr></thead><tbody>
+{% set peak=points|selectattr('volume','ne',none)|map(attribute='volume')|max|default(0) %}
+{% for p in points %}<tr><td>{{ p.day }}</td><td>{% if p.volume is not none %}{% if peak %}<meter value="{{ p.volume }}" max="{{ peak }}"></meter>{% endif %} {{ p.volume }}{% else %}Unknown{% endif %}</td><td>{{ p.delta if p.delta is not none else 'Unavailable' }}</td><td>{{ p.status }}</td><td>
+{% for rid,hits in p.files %}<a href="{{ catalog_href(catalog=rid,compare='',volume_history='',page=1) }}">{{ rid[:8] }}</a>{% for r in hits %} #{{ r.row }} <bdi>{{ r.term }}</bdi> ({{ r.volume if r.volume is not none else 'Unknown' }}){% endfor %}{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div></details>{% endfor %}
+{% else %}<p>Choose a successful catalog with a provider, observed date and locale.</p>{% endif %}</section>{% endif %}
 {% if comparison %}<h3>Compare source rows</h3>
 <p>Both catalogs before filters. Matching values do not establish identical measurement methods. Never add the two volumes together.</p>
 <p>{% for status,n in comparison_counts.items() %}{{ status }} ({{ n }}) {% endfor %}</p>

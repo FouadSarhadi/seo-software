@@ -100,6 +100,20 @@ def test_reconcile_compare_and_refresh(tmp_path):
         assert client.get("/seo/keyword-overview",params=dict(fields,tab="bulk",batch="unknown")).status_code==404
         assert client.get("/seo/keyword-overview",params=dict(fields,tab="bulk",compare=source.run_id)).status_code==400
 
+        earlier=ToolRunner(ws).run(tools.IMPORT,ExportInput(str((DOC/"example-history.csv").resolve()),
+            "keywords","Example","2026-01-01",locale="fa-IR"),project="Research",log=lambda _:None)
+        timeline=doc(compared.select_one("a[href*='volume_history=1']")["href"])
+        assert "term 996" not in timeline.text
+        section=timeline.select_one("#volume-history")
+        assert "2 dates" in section.text
+        series=records(section.select_one("a[href*='volume_csv=1']")["href"])
+        assert len(series)==1998 and series[-1]["Requested"]=="term 996"
+        assert [float(r["Reported volume"]) for r in series[:2]]==[0,10]
+        assert series[0]["Change"]=="" and float(series[1]["Change"])==10
+        assert {r["Catalog"] for r in series}=={earlier.run_id,source.run_id}
+        assert all(r["State"]=="Missing term" and r["Change"]=="" for r in series[2:4])
+        assert "Reported volume history" not in doc(section.select_one("td a")["href"]).text
+
         def post(op, **kwargs):
             result = client.post("/seo/keywords/"+op,data=dict(project="Research",token=token,**kwargs),
                                  follow_redirects=False)
@@ -193,3 +207,17 @@ def test_keyword_ideas_match_discovery(tmp_path):
         records=list(csv.DictReader(StringIO(csv_file.content.decode("utf-8-sig"))))
         assert [r["Surface"] for r in records]==["related","autocomplete","paa"]
         assert records[1]["Recorded wording"]=="Red Car Price"
+
+
+def test_volume_history_gaps():
+    from seo_analysis.ui.keyword_routes import volume_history
+    def catalog(day,values,locale="fa-IR",provider="QA"):
+        return dict(source=dict(provider=provider,locale=locale,observed=f"2026-01-{day:02d}"),
+                    rows=[dict(query="red",volume=v,row=i) for i,v in enumerate(values)])
+    files=[catalog(1,[0]),catalog(2,[1,2]),catalog(3,[8]),catalog(4,[4]),catalog(4,[3]),
+           catalog(5,[None]),catalog(6,[3]),catalog(7,[1]),catalog(8,[5]),catalog(7,[8],"en-US"),
+           catalog(7,[4],provider="Other")]
+    result=volume_history(files[7]["source"],enumerate(files),["red"])["red"]
+    assert [r["status"] for r in result]==["Measured","Multiple rows","Measured","Multiple catalogs",
+                                          "Unknown volume","Measured","Measured"]
+    assert [r["delta"] for r in result]==[None]*6+[-2]

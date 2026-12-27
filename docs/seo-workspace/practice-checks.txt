@@ -168,6 +168,12 @@ Explore keyword ideas|Import w3-search.json into a fresh project through Keyword
 143|Export idea evidence CSV|Expect three evidence rows for two ideas. Check the original spelling, feature and source row. The deeper phrase red car price today should be absent.
 144|Explore deeper in Search Discovery|Check the starting search and selected source. Expand red car price to reach red car price today. The loop back to red car should not add another suggestion.
 145|Keyword Overview|Open the January 1 capture of red car. Select Keyword ideas. The January 2 file should not appear for the earlier date.
+Compare keyword volume over time|Import example-history.csv dated January 1, 2026 and w3-catalog.csv dated January 3. Use Example as the provider and fa-IR as the locale for both. Start in a fresh project.
+146|Keyword Overview → Bulk lookup|Choose the January 3 catalog. Enter red car, blue bike and missing on separate lines. Choose Apply and open View volume history.
+147|Reported volume history|Look for red car. January 1 should show zero. January 3 should show 10 and a change of 10. The first date has no comparison.
+148|Blue bike|Expand blue bike. Expect 15 on January 1. The second catalog has no row for it. Its change should be unavailable.
+149|Export all volume history CSV|Expect six data rows. Check both dates for missing. Neither has a numeric volume. Choose a catalog ID in the report to inspect its evidence.
+150|Bulk lookup → Minimum volume|Set 20. Open volume history again. The red car comparison should still include the reported zero and 10 because history checks requested phrases before row filters.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

@@ -190,7 +190,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Keyword ideas](W3.md#keyword-ideas) now connects screen 22 to scoped discovery suggestions. This expands the existing task rating. Parity stays **61.57/100** pending further coverage.
 
-1. Extend bulk history on screen 23 with dated comparable provider rows. Keep missing and ambiguous periods distinct from measured zeros.
+[Bulk volume history](W3.md#bulk-volume-history) on screen 23 compares successful catalogs with matching provider and locale. Estimated parity remains **61.57/100**. Measurement methods still need independent validation.
+
+1. Continue with Keyword Gap on screen 4. Support per-site matching modes with clear denominators, then evidence-backed demand and intent filters. Revisit Organic Rankings feature history and brand filters next.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline
