@@ -39,12 +39,12 @@
 <button>Analyze</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
 {% import "report_controls.html" as controls %}
-{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',aliases='',branding='',metrics='',intent='',min_demand='',channel='',interval='',from_day='',to_day='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
+{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',grouping='',peer_order='',host_contains='',min_shared='',min_overlap='',granularity='',aliases='',branding='',metrics='',intent='',min_demand='',channel='',interval='',from_day='',to_day='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
 <a href="{{ seo_url('backlink-gap',project=project,target=primary_host) }}">Explore backlink coverage</a>
 <nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All',band='',cohort='',movement='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
 <p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Ranking tables count organic slots only. Absence applies to this sample.</p>
-{% if report in ['organic-rankings','top-pages'] and (report=='top-pages' or state.section in ['overview','positions']) and not inspect %}
+{% if report in ['domain-overview','organic-rankings','top-pages'] and (report in ['domain-overview','top-pages'] or state.section in ['overview','positions']) and not inspect %}
 <nav class="match-strip" aria-label="History period">{% for label in periods %}<a href="{{ go(period=label) }}" {% if period==label %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 <p>History ends on {{ state.day }} UTC. The comparison date is set separately.</p>{% endif %}
 {% if report=='compare-domains' and not inspect %}{% include 'peer_channels.html' %}{% endif %}
@@ -95,8 +95,15 @@
 {% for k,n,mentions,cited,start,end in ai_stats %}<p><a href="{{ seo_url('sources-overview',project=project,dataset=state.answers,brands=state.brand,platform=k[0],model=k[1],language=k[2]) }}">{{ k|join(' · ') }}</a> · {{ start[:10] }} to {{ end[:10] }} · {{ n }} answer{{ "s" if n!=1 }} · {{ mentions if state.brand else '—' }} mentioning {{ state.brand or 'a brand' }} · {{ cited }} citing the target domain</p>{% endfor %}
 </details>{% endif %}
 {% if report=='domain-overview' %}
+<nav class="match-strip" aria-label="History grouping"><a href="{{ go(granularity='') }}" {% if not state.granularity %}aria-current="page"{% endif %}>Days</a><a href="{{ go(granularity='months') }}" {% if state.granularity=='months' %}aria-current="page"{% endif %}>Months</a></nav>
+{% if state.granularity %}<p>Each month shows the last observed date within the selected period. Months without observations are omitted.</p>{% endif %}
 <h2>Distribution by market</h2><p>Same date, device, depth, engine and language. Query sets may differ.</p>
 <div class="tiles">{% for code,market,n,k in markets %}<a href="{{ go(scope=code,baseline='') }}">{{ market }} · {{ n }} sampled<strong>{{ k if n else '—' }} ranked</strong></a>{% endfor %}</div>
+<details><summary>Compare common searches by market</summary>
+<p>Each row counts exact searches observed in both markets. No common searches means a comparison is unavailable.</p>
+<a href="{{ go(regional_csv=1) }}">Export market coverage CSV</a>
+<div class="table"><table aria-label="Market comparison"><tr><th>Market</th><th>Common searches</th><th>Ranked in {{ scope[1] }}</th><th>Ranked in row market</th></tr>
+{% for market,n,here,there in regional %}<tr><td>{{ market }}</td><td>{{ n }}</td><td>{{ here if n else 'Unknown' }}</td><td>{{ there if n else 'Unknown' }}</td></tr>{% endfor %}</table></div></details>
 {% endif %}
 <h2>Observed keywords over time</h2>
 {% if trends and matrix[0].keywords %}
@@ -117,6 +124,17 @@
 {% for c in comparisons %}<tr><td><a href="{{ go('keyword-gap',rivals=c.host) }}">{{ c.host }}</a></td><td>{{ c.observed_queries }}</td><td>{{ c.shared_with_owned }}</td><td>{{ c.only_in_owned_sample|length }}</td><td>{{ c.only_in_competitor_sample|length }}</td></tr>{% endfor %}</table></div>{% endif %}
 {% endif %}
 {% if report=='domain-overview' or (report=='organic-rankings' and state.section in ['overview','competitors']) or (report in ['compare-domains','keyword-gap'] and not state.rivals) %}
+{% if report=='organic-rankings' and state.section=='competitors' %}
+<form class="controls" aria-label="Competitor filters">
+{% for k,v in state.items() if k not in ['grouping','host_contains','min_shared','min_overlap','peer_order'] %}{{ field(k,v) }}{% endfor %}
+<label>Group competitors by<select name="grouping"><option value="host">Exact host</option><option value="domain" {% if state.grouping=='domain' %}selected{% endif %}>Registered domain</option></select></label>
+<label>Name contains<input name="host_contains" value="{{ state.host_contains }}"></label>
+<label>Minimum shared<input type="number" name="min_shared" min="0" max="1000000" value="{{ state.min_shared }}"></label>
+<label>Minimum overlap (%)<input type="number" name="min_overlap" min="0" max="100" value="{{ state.min_overlap }}"></label>
+<label>Sort competitors<select name="peer_order">{% for k,name in [('shared','Most shared'),('overlap','Highest overlap'),('reach','Most ranking searches')] %}<option value="{{ k }}" {% if state.peer_order==k %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<button>Filter competitors</button><a href="{{ go(grouping='',host_contains='',min_shared='',min_overlap='',peer_order='') }}">Clear competitor filters</a></form>
+<p>{{ competitors|length }} competitors. Registered domains combine subdomains and count each search once. The target keeps its selected scope.</p>
+{% endif %}
 {% if plot %}
 <section><h2>Competitive positioning</h2>
 <p>Horizontal axis · ranking keywords (0–{{ samples|length }}). Vertical axis · shared keywords (0–{{ positions|length }}). Up to 30 distinct points, grouped by equal counts. See exact values below.</p>
@@ -126,12 +144,12 @@
 {% for n,shared,hosts in plot %}<circle cx="{{ 20+560*n/(samples|length) }}" cy="{{ 172-160*shared/((positions|length) or 1) }}" r="{{ 6 if hosts|length==1 else 9 }}" fill="#2871cf" opacity=".85">
 <title>{{ hosts[:6]|join(', ') }} · {{ hosts|length }} hosts · {{ n }} ranked · {{ shared }} shared</title></circle>{% endfor %}</svg></section>
 {% endif %}
-<h2>Competing hosts</h2><p>Overlap is shared keywords divided by all distinct keywords ranking for either side. Open the shared count to compare this target with that exact host.</p>
-<div class="table"><table data-layout="competitors"><tr><th>Host</th><th>Keywords</th><th>Shared with current target</th><th>Overlap</th><th>Compare</th></tr>
+<h2>{{ 'Competing domains' if state.grouping=='domain' else 'Competing hosts' }}</h2><p>Overlap is shared keywords divided by all distinct keywords ranking for either side. Open the shared count to compare this target with the competitor in the selected scope.</p>
+<div class="table"><table data-layout="competitors"><tr><th>{{ 'Domain' if state.grouping=='domain' else 'Host' }}</th><th>Keywords</th><th>Shared with current target</th><th>Overlap</th><th>Compare</th></tr>
 {% for host,n,shared in competitors %}{% set union=positions|length+n-shared %}
-<tr><td>{{ host }}</td><td>{{ n }}</td><td>{% if host!=targets[0] %}<a href="{{ go('keyword-gap',peer='host',rivals=host,segment='Shared',section='overview') }}">{{ shared }} shared</a>{% else %}{{ shared }}{% endif %}</td>
+<tr><td>{{ host }}</td><td>{{ n }}</td><td>{% if host!=targets[0] or state.mode!=(state.grouping or 'host') %}<a href="{{ go('keyword-gap',match1=state.grouping or 'host',rivals=host,segment='Shared',section='overview') }}">{{ shared }} shared</a>{% else %}{{ shared }}{% endif %}</td>
 <td><meter value="{{ shared }}" max="{{ union }}"></meter> {{ shared }}/{{ union }} · {{ (100*shared/union)|round(1) }}%</td>
-<td>{% if host!=targets[0] %}<a href="{{ go('keyword-gap',peer='host',rivals=host,segment='All',section='overview') }}">Keyword Gap</a>{% endif %}</td></tr>{% endfor %}</table></div>
+<td>{% if host!=targets[0] or state.mode!=(state.grouping or 'host') %}<a href="{{ go('keyword-gap',match1=state.grouping or 'host',rivals=host,segment='All',section='overview') }}">Keyword Gap</a>{% endif %}</td></tr>{% endfor %}</table></div>
 {% endif %}
 {% if report=='organic-rankings-2-0' %}
 <h2>Topic coverage</h2><p>Local grouping by first normalized word. These are observed organic queries. AI visibility is unmeasured.</p>
@@ -147,6 +165,7 @@
 <td>{{ p.total }}</td><td>{{ p.best or '—' }}</td><td>{% if p.delta is not none %}{{ p.before }} → {{ p.after }}{% else %}—{% endif %}</td><td>{{ p.change }}</td>
 <td>{% for q in p.gained %}<div>+ {{ q }}</div>{% endfor %}{% for q in p.lost %}<div>− {{ q }}</div>{% endfor %}</td></tr>{% else %}<tr><td colspan="6">No matching pages.</td></tr>{% endfor %}</table></div>
 {% elif report=='keyword-gap' and state.rivals %}
+{% if state.aliases %}<p>Brand filter from Organic Rankings / {{ state.branding }} / {{ state.aliases }} <a href="{{ go(aliases='',branding='') }}">Clear brand rules</a></p>{% endif %}
 {% include 'keyword_metrics.html' %}
 <h2>Keyword overlap</h2>
 {% for c in comparisons %}{% set a=c.only_in_owned_sample|length %}{% set b=c.only_in_competitor_sample|length %}{% set shared=c.shared_with_owned %}

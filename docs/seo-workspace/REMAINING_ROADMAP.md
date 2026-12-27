@@ -196,7 +196,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Organic Rankings evidence](W4.md#organic-rankings-evidence) adds separate feature results, same-date intent and volume filters and analyst-supplied brand phrases on screens 5 and 7. Both data ratings rise from 1 to 2. Estimated parity is **61.99/100**. No traffic estimates are credited.
 
-1. Address scope filters for the competitor plot on screen 6 and regional and period controls on Domain Overview. Keep location coverage explicit and check counts against filtered samples.
+[Competitor and regional coverage](W4.md#competitor-and-regional-coverage) adds registered-domain evidence to screen 6 and comparable market and period controls to screen 3. Screen 6 data rises from 1 to 2. Estimated parity is **62.07/100**. Sample counts cannot establish national demand or visits.
+
+1. Continue with the SEO Content Template on screen 9, including available page structure, readability comparisons and editable brief export. Then address direct import and passage editing in Writing Assistant on screens 11 and 10.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

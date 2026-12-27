@@ -186,6 +186,12 @@ Inspect organic and feature results|Use example-competition.json and example-gap
 158|Clear brand rules|Select Gap sample and filter for Informational. Expect blue bike with volume zero. Export ranking evidence and check the provider and source row.
 159|SERP Features|Import example-features.json and choose example.test, IR, fa, mobile and January 2. Open SERP Features. Buying guide has feature slot 1. The best organic result is at position 2.
 160|Feature history|Open the history link. January 1 has no recorded feature. Return and open Buying guide. Verify the source note Synthetic feature record.
+Compare markets and rivals|Use example-competition.json from check 04. Choose Google, IR, fa, mobile, top 10 for January 2, 2026. Leave the keyword filter empty.
+161|Domain Overview|Enter a.test. Choose 1M and Months. Expect the latest observed date in January. Choose Days to see January 1 and 2 separately.
+162|Compare common searches by market|Open the comparison under Distribution by market. Export market coverage. The IR row has five common searches and three ranked. The sample has no second market at the same scope.
+163|Organic Rankings → Competitors|Set b.test as the target and choose Registered domain. Filter competitors. Look for a.test. It should include shop.a.test and have three distinct ranking searches.
+164|Minimum overlap (%)|Enter 50 and choose Filter competitors. Expect two shared searches out of four for a.test. Open the shared count. Keyword Gap should list red car and blue bike.
+165|Competitors → Export ranking evidence|Return and export. Check the grouping and overlap percentage. Increase the minimum to 51. The a.test row should disappear from the chart, table and CSV.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

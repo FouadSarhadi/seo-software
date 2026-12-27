@@ -110,6 +110,27 @@ def test_competitive_evidence(tmp_path):
         assert "different market" in client.get(market["href"]).text
         assert "different market" not in overview.text
         assert "GB · 0 sampled" in get("domain-overview",mode="host",q="red").text
+        regional=export("domain-overview",regional_csv=1)
+        gb=next(r for r in regional if r["Compared market"]=="GB")
+        assert gb["Common queries"]=="0" and gb["Ranked there"]==""
+        ir=next(r for r in regional if r["Compared market"]=="IR")
+        assert ir["Common queries"]=="5" and ir["Ranked there"]=="3"
+        monthly=BeautifulSoup(get("domain-overview",granularity="months").text,"html.parser")
+        assert {a.text for a in monthly.select("table[data-layout=series] a")}=={"2026-01-02"}
+        filters=dict(section="competitors",target="b.test",rivals="",grouping="domain",min_overlap=50,min_shared=2)
+        peer,=export("organic-rankings",**filters)
+        assert [peer[k] for k in ("Host","Queries","Shared","Union")]==["a.test","3","2","4"]
+        assert not export("organic-rankings",**(filters|dict(min_overlap=51)))
+        assert not export("organic-rankings",**filters,host_contains="other")
+        chart=BeautifulSoup(get("organic-rankings",**filters).text,"html.parser")
+        assert len(chart.select("svg circle"))==1
+        shared=chart.select_one("table[data-layout=competitors] a")["href"]
+        assert "Shared" in client.get(shared).text and "match1=domain" in shared
+        branded_chart=BeautifulSoup(get("organic-rankings",section="competitors",**branded).text,"html.parser")
+        assert "Shared" in client.get(branded_chart.select_one("table[data-layout=competitors] a")["href"]).text
+        assert "1 keywords" in client.get(branded_chart.select_one("table[data-layout=competitors] a")["href"]).text
+        for invalid in [dict(min_overlap=101),dict(min_shared=-1),dict(grouping="url")]:
+            assert client.get("/seo/organic-rankings",params=state|filters|invalid).status_code==400
         pages=export("top-pages",cohort="New")
         assert len(pages)==1 and pages[0]["Current keywords"]=="2" and pages[0]["Delta"]=="1"
         assert not export("organic-rankings",section="positions",band="4")

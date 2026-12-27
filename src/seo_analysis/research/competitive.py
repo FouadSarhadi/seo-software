@@ -140,7 +140,7 @@ def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_hos
     if target_modes:
         for comparison in comparisons:
             comparison["match_mode"] = modes[names.index(comparison["host"])]
-    return dict(samples=results, gap_rows=rows, counts=sets, competitors=competitors,
+    return dict(samples=results, gap_rows=rows, counts=sets, competitors=competitors, host_queries=domains,
                 comparisons=comparisons, timeline=history,
                 pages=sorted(pages.items(),key=lambda i:(-len(i[1]),i[0])),
                 topics=sorted(topics.items(),key=lambda i:(-len(i[1]),i[0])))

@@ -445,6 +445,12 @@ module.exports=async function review(browser,p,root){
     assert.equal(await p.locator('select[name=match2]').inputValue(),'url');
     await p.goto(root+'organic-rankings'+args);
     await p.getByRole('link',{name:'Competitors',exact:true}).click();
+    const competitors=p.locator('form[aria-label="Competitor filters"]');
+    await competitors.locator('[name=grouping]').selectOption('domain');
+    await competitors.locator('[name=min_overlap]').fill('50');
+    await competitors.getByRole('button',{name:'Filter competitors'}).click();
+    assert.equal(await p.locator('table[data-layout=competitors] tr').count(),2);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Domain grouping overflow');
     await p.getByRole('link',{name:'2 shared',exact:true}).first().click();
     await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();
     await checkLayout('gap',width);

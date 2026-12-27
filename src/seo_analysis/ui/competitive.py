@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException
 
 from seo_analysis.core.tools import AUDIT, IMPORT
-from seo_analysis.research.links import normalize, edges, site
+from seo_analysis.research.links import normalize, edges, site, domain
 from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, matches, target
@@ -90,6 +90,43 @@ def supplements(params, runs, detail, artifact, targets):
 def brand_match(query, aliases):
     tokens = " "+" ".join(tokenize(query))+" "
     return next((alias for alias,pattern in aliases if pattern in tokens),"")
+
+
+def competitor_rows(model, target_name, mode, params, state):
+    grouping = params.get("grouping","host")
+    order = params.get("peer_order","shared")
+    needle = params.get("host_contains","").strip().casefold()
+    if grouping not in ("domain","host") or order not in ("shared","overlap","reach"):
+        raise HTTPException(400,"Unknown competitor grouping or sort.")
+    thresholds = []
+    for key,limit in (("min_shared",1000000),("min_overlap",100)):
+        raw = params.get(key) or "0"
+        if len(raw)>7 or not raw.isdecimal() or int(raw)>limit:
+            raise HTTPException(400,"Enter whole numbers for shared queries and overlap (0 to 100%).")
+        thresholds.append(int(raw))
+    minimum,percent = thresholds
+    state.update(grouping=grouping,peer_order=order,host_contains=needle,min_shared=minimum,min_overlap=percent)
+    own = model["counts"][target_name]
+    grouped = defaultdict(set)
+    for host,queries in model["host_queries"].items():
+        name = domain(host) if grouping=="domain" else host
+        if name==target_name and grouping==mode:
+            continue
+        if mode=="domain" and (name==target_name or name.endswith("."+target_name)):
+            continue
+        if needle in name.casefold():
+            grouped[name].update(queries)
+    result = []
+    for name,queries in grouped.items():
+        shared = len(queries & own)
+        union = len(queries)+len(own)-shared
+        if shared>=minimum and 100*shared>=percent*union:
+            result.append((name,len(queries),shared))
+    def sort_key(row):
+        name,total,shared = row
+        key = {"shared":shared,"reach":total,"overlap":shared/(len(own)+total-shared)}[order]
+        return (-key,-shared,-total,name)
+    return sorted(result,key=sort_key)
 
 
 def keyword_metrics(params, runs, detail, artifact, day, scope, state):
@@ -193,8 +230,13 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     else:
         target_modes.extend([mode]*len(peers))
     def href(dest=report, **changes):
-        if report=="organic-rankings" and dest!=report:
+        if report in ("organic-rankings","keyword-gap") and dest not in ("organic-rankings","keyword-gap"):
             changes.update(aliases="",branding="",metrics="",intent="",min_demand="")
+        if dest!=report or changes.get("section",section)!="competitors":
+            for k in ("grouping","peer_order","host_contains","min_shared","min_overlap"):
+                changes[k]=""
+        if report=="domain-overview" and dest!=report:
+            changes["granularity"]=""
         if report in ("organic-rankings","keyword-gap") and ("day" in changes or "scope" in changes):
             changes.update(metrics="",intent="",min_demand="")
         if report=="keyword-gap" and dest!=report:
@@ -219,7 +261,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             ctx.update(evidence)
         aliases = []
         branding = "all"
-        if report=="organic-rankings":
+        if report in ("organic-rankings","keyword-gap"):
             raw_aliases = params.get("aliases","").strip()
             branding = params.get("branding","all")
             if branding not in ("all","matched","unmatched"):
@@ -255,7 +297,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                                  and found[0]["volume"]>=int(state["min_demand"])))
                 days = {**days,day:{q:c for q,c in days[day].items() if eligible(q)}}
         model = analyze(days,day,targets,mode,term,segment,topic,target_modes=target_modes)
-        if report=="organic-rankings":
+        if report in ("organic-rankings","keyword-gap"):
             feature_hits = []
             for sample in model["samples"]:
                 sample["alias"]=brand_match(sample["query"],aliases) if aliases else ""
@@ -381,15 +423,31 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     current = {s["query"]: s for s in model["samples"]}
     ctx.update(matrix=panel(current.values(),targets,bands), bands=bands)
     if report in ("domain-overview", "compare-domains", "organic-rankings") and section in ("overview","positions"):
+        if report=="domain-overview":
+            granularity = params.get("granularity","days")
+            if granularity not in ("days","months"):
+                raise HTTPException(400,"Choose daily or monthly history.")
+            if granularity=="months":
+                state["granularity"]=granularity
+                last_days = {d[:7]:d for d in sorted(window)}
+                window = {d:window[d] for d in last_days.values()}
         ctx["trends"] = list(trend(window,current,targets,mode,bands))
     if report == "domain-overview":
         markets = []
+        regional = []
         for code, other in scopes.items():
             if other[:1]+other[2:] != scope[:1]+scope[2:] or day not in corpora[other]:
                 continue
             data = analyze({day:corpora[other][day]},day,targets,mode,term,topic=topic)
             markets.append((code, other[1], len(data["samples"]),len(data["counts"][targets[0]])))
-        ctx["markets"] = markets
+            matched = current.keys() & {s["query"] for s in data["samples"]}
+            regional.append((other[1],len(matched),len(matched & model["counts"][targets[0]]) if matched else None,
+                             len(matched & data["counts"][targets[0]]) if matched else None))
+        ctx.update(markets=markets,regional=regional)
+        if params.get("regional_csv"):
+            return table_export("market-coverage",["Corpus","Date UTC","Engine","Market","Language","Device",
+                "Depth","Target","Mode","Compared market","Common queries","Ranked here","Ranked there"],
+                ([dataset,day,*scope,targets[0],mode,*r] for r in regional))
     if report=="keyword-gap":
         ctx["lists"] = [item for item in KeywordStore(history).lists(project) if item["market"]==scope[1]]
     if report=="top-pages":
@@ -429,6 +487,8 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         state["band"]=band
         own = [s for s in own if int(band)<=s["ranks"][0]<=dict(bands)[int(band)]]
     if report=="organic-rankings" and section=="competitors":
+        model["competitors"] = competitor_rows(model,targets[0],mode,params,state)
+        ctx.update(competitors=model["competitors"])
         points = {}
         for host,n,shared in model["competitors"]:
             points.setdefault((n,shared),[]).append(host)
@@ -488,8 +548,9 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             selected = model["samples"]
         if report=="organic-rankings" and section=="competitors":
             return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
-                                "Mode","Target","Host","Queries","Shared","Union"],
-                                ([dataset,day,*scope,mode,targets[0],*row,len(own)+row[1]-row[2]] for row in model["competitors"]))
+                                "Mode","Target","Host","Queries","Shared","Union","Grouping","Overlap percent"],
+                                ([dataset,day,*scope,mode,targets[0],*row,len(own)+row[1]-row[2],state["grouping"],
+                                  round(100*row[2]/(len(own)+row[1]-row[2]),2)] for row in model["competitors"]))
         extra_fields = ["Catalog","Provider","Metric status","Catalog row","Reported volume","Intent"] if state.get("metrics") else []
         brand_fields = ["Matched alias","Brand rules"] if aliases else []
         export_targets = targets[:1] if report=="organic-rankings" else targets
