@@ -61,6 +61,16 @@ def test_studio_links(tmp_path):
         def export(panel):
             response=c.get("/seo/backlinks",params=dict(params,panel=panel,download=1))
             return list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
+        overview=doc(c.get(root,params=dict(params,panel="Overview")))
+        kinds=overview.select_one('[data-chart="Backlink types and attributes"]')
+        assert kinds.select_one('[data-measure="Link type"] b').text=="3"
+        for option in kinds.select('[data-measure="Follow status"] a'):
+            response=c.get(option["href"]+"&download=1")
+            records=list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
+            assert len({(r["From"],r["To"]) for r in records})==int(option.b.text)==2
+        filtered=doc(c.get(root,params=dict(params,panel="Overview",q="Guide")))
+        assert filtered.select_one('[data-measure="Link type"] b').text=="1"
+        assert filtered.select_one('[data-measure="Observed pairs"] b').text=="3"
         all_rows=export("All")
         assert len(all_rows)==4
         assert int(card.b.text)==len({r["Domain"] for r in all_rows})

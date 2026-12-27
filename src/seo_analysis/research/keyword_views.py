@@ -67,11 +67,13 @@ def catalog_rows(source, seed, mode, include, exclude, topic="", bulk=()):
     return sorted(rows, key=lambda row: (row["volume"] is None, -(row["volume"] or 0), row["term"], row["row"]))
 
 
-def campaign_report(config, members, dated_bundles, through):
+def campaign_report(config, members, dated_bundles, through, *, span=7):
     campaign_start = date.fromisoformat(config["start"])
-    start = max(campaign_start, through - timedelta(days=6))
+    if span not in (7,14,28,90):
+        raise ValueError("Unsupported tracking window.")
+    start = max(campaign_start, through - timedelta(days=min(through.toordinal()-1,span-1)))
     # Keep one extra day as a possible comparison baseline.
-    baseline = max(campaign_start, start - timedelta(days=1))
+    baseline = start - timedelta(days=1) if start>campaign_start else campaign_start
     members_by_term = {row["term"]: row for row in members}
     candidates = defaultdict(list)
     latest = {}

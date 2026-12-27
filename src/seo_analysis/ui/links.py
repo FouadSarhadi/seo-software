@@ -374,6 +374,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
         if (state.get("audit_tab")=="Overview" or panel=="Overview") and not outbound:
             if window not in WINDOWS:
                 raise HTTPException(400,"Unknown history window.")
+            state["window"] = window
             def inbound_sample(key):
                 sample = rows if key==rid else narrow(read(sources,key)[0],target,target_url,scope)
                 return [r for r in sample if r["dest"]==target]
@@ -417,6 +418,14 @@ def register_links(app,history,detail,artifact,form,verify,link):
                   and (not state["blank"] or not r["anchor"])
                   and (not state["anchor"] or r["anchor"]==state["anchor"])
                   and needle in " ".join((r["src"],r["dst"],r["anchor"])).casefold()]
+        facets = {}
+        if panel=="Overview" and not outbound:
+            for field in ("link_type","follow"):
+                groups_by_value = defaultdict(set)
+                for row in scoped:
+                    groups_by_value[attribute(row,field)].add(pair(row))
+                facets[field] = sorted(((label,len(pairs)) for label,pairs in groups_by_value.items()),
+                                       key=lambda item:(-item[1],item[0]))
         graph = {}
         if panel=="Network":
             try:
@@ -527,7 +536,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
         view_key = [project,report,rid,scope,target_url or target,panel,state.get("audit_tab")]
         report_view = dict(key=sha256(json.dumps(view_key).encode()).hexdigest(),
                            target=target_url or target,period=meta["day"],source=rid)
-        return show(series=series,window=window,union_count=len(union),repeated=sum(n>1 for n in union.values()),
+        return show(series=series,window=window,facets=facets,union_count=len(union),repeated=sum(n>1 for n in union.values()),
                     mixed=sum(len(p)>1 for p in providers.values()),best_review=best_review,sightings=bool(args.get('history')),report_view=report_view,readiness=readiness,target_url=target_url,pair_events=pair_events,summaries=summaries[(page-1)*50:page*50],summary_count=len(summary),
                     meta=meta,state=state,go=go,tabs=TABS,sites=sites,groups=groups,anchors=anchors,pages=pages,
                     network=network,domains=domains,entries=subset,entries_count=len(matrix),tasks=tasks,events=events,

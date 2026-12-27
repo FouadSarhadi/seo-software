@@ -4,6 +4,12 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R1 tracking and backlink history, 27 December 2026
+
+The original screens 41 and 37 matched their saved hashes. Seven tests passed in the compact keyword and backlink suites after moving chart assertions from the legacy application into the Studio fixture. The full browser rehearsal passed 30 reports at four widths and both export comparisons. Ruff, mypy and guide checks passed. No live collection.
+
+Workbook checks 182 to 184 cover campaign bounds, missing dates, full-sample history and filtered pairs. Repeat with a longer authorized campaign, including a missed check, and a link export with multiple types and attributes for one pair. Check responsiveness at 90 days on your own project. Screen 37 gains task credit. Estimated historical parity is 62.91/100.
+
 ## R1 period controls and return paths, 27 December 2026
 
 - Cases 179 to 181 cover snapshot presets, adjacent periods, report header return and chart history. Check your own property's dates and market labels when live data is available.

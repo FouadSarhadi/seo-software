@@ -6,9 +6,9 @@ Assessment baseline **SR 7f54652, 13 December 2026**. [Interactive scorecard](SR
 
 The R cycle supersedes the W task order below. Keep SR, the existing analysis engines, the 43-screen baseline and the working local evidence paths. The W sections remain the technical record and source of open acceptance checks. Match the saved SEO toolkit first. Other toolkit entries remain visible without implying that those products exist. Projects and Dashboard are separate destinations.
 
-**Current milestone.** The [R0 and R1 pilot](R0_R1.md) raised estimated parity from 62.37 to **62.87/100**. See the [interaction register](W0_WITNESSES.csv) and [feature checks](R_ACCEPTANCE.csv). The two scores to track separately are historical parity and demonstrated workflow coverage. Do not conflate fixture checks with live accuracy.
+**Current milestone.** The [R0 and R1 pilot](R0_R1.md) raised estimated parity from 62.37 to 62.87. The tracking and link history batch brings it to **62.91/100**. See the [interaction register](W0_WITNESSES.csv) and [feature checks](R_ACCEPTANCE.csv). The two scores to track separately are historical parity and demonstrated workflow coverage. Do not conflate fixture checks with live accuracy.
 
-**Next batch.** Dashboard and Domain Overview now share period controls and retain context on the tested evidence paths. Extend these components to Position Tracking (41) and the historical and link-type charts on Backlink Analytics (37). Keep each date's denominator visible and test missing samples separately from measured zero. Then take the R2 investigation through to a recorded action. Advance other work when an external comparison is blocked.
+**Next batch.** Start R2 with a GSC decline investigation. Preserve the project, property, URL, query and comparison interval from Traffic Insights through available ranking and Site Audit evidence to a recorded action. Offer a useful next step when no matching crawl exists. Check the return path and subsequent crawl independently of ranking outcomes. Keep extending the shared R1 controls where these workflows require them. Continue other local work if live reconciliation is blocked.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

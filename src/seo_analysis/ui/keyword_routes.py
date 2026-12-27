@@ -325,11 +325,15 @@ def tracker_context(request, store, project, bundles):
             except ValueError:
                 raise HTTPException(400, "Enter a competitor hostname.") from None
             bundles = list(bundles)
+        span = args.get("span","7")
+        if span not in {"7","14","28","90"}:
+            raise HTTPException(400,"Choose 7, 14, 28 or 90 days.")
+        result.update(span=int(span))
         members = store.tracked(project, campaign["name"])
-        ranks = campaign_report(campaign, members, bundles, through)
+        ranks = campaign_report(campaign, members, bundles, through, span=int(span))
         result.update(through=through, rank_report=ranks, competitor=rival)
         if rival:
-            other = campaign_report(campaign | {"host": host}, members, bundles, through)
+            other = campaign_report(campaign | {"host": host}, members, bundles, through, span=int(span))
             for row, comparison in zip(ranks["rows"], other["rows"]):
                 for cell, target in zip(row["cells"], comparison["cells"]):
                     cell["rival"] = target

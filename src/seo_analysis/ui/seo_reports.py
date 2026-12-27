@@ -399,7 +399,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 raise HTTPException(404, "No measured results to export.")
             return export_results(bundle, observation, rows)
         state = dict(project=project, dataset=dataset, capture=capture, kind=kind, q=q, sort=sort,
-                     page=page, tab=tab, campaign=request.query_params.get("campaign"), through=request.query_params.get("through"))
+                     page=page, tab=tab, campaign=request.query_params.get("campaign"), through=request.query_params.get("through"),
+                     span=request.query_params.get("span"))
         for key in ("competitor","term","market","language"):
             if request.query_params.get(key):
                 state[key] = request.query_params[key]
@@ -506,7 +507,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
         destination = fields.get("destination")
         if audits_view and destination == "position-tracking":
             return RedirectResponse(report_url(destination, project=project, dataset=run_id,
-                                    campaign=fields.get("campaign"), through=fields.get("through")),303)
+                                    campaign=fields.get("campaign"), through=fields.get("through"),
+                                    span=fields.get("span"), competitor=fields.get("competitor")),303)
         if not audits_view or destination not in (*REPORTS,"sensor","semrush-rank"):
             destination = "keyword-overview"
         return RedirectResponse(report_url(destination, project=project, dataset=run_id), 303)

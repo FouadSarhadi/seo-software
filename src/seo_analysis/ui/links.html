@@ -108,6 +108,12 @@
 {% for name in sites %}<tr><td>{{ name }}</td>{% for values,totals in [(prior_active,prior_counts),(active_counts,evidence_counts)] %}<td>{% if totals[name] %}<meter value="{{ values[name] }}" max="{{ [prior_counts[name],evidence_counts[name]]|max }}"></meter> {{ values[name] }}{% else %}—{% endif %}</td>{% endfor %}</tr>{% endfor %}</table></div>
 {% if not state.change %}<nav class="match-strip" aria-label="Link changes">{% for label,n in pair_counts.items() %}<a href="{{ go(panel='All',change=label) }}">{{ label }} {{ n }}</a>{% endfor %}</nav>{% endif %}
 {% endif %}
+{% if state.panel=='Overview' and facets and facets.link_type %}
+{% set kinds=[] %}{% set rels=[] %}
+{% for value,n in facets.link_type %}{% set _=kinds.append((value|capitalize,go(panel='All',link_type=value),n,'distinct pairs')) %}{% endfor %}
+{% for value,n in facets.follow %}{% set _=rels.append(({'yes':'Follow','no':'Non-follow'}.get(value,'Unknown'),go(panel='All',follow=value),n,'distinct pairs')) %}{% endfor %}
+{{ comparison_chart.chart('Backlink types and attributes',[('Link type',kinds,none),('Follow status',rels,none)],'Filtered inbound evidence. A URL pair can have multiple types or attributes. Select a bar to inspect the matching pairs.') }}
+{% endif %}
 {% if state.panel=='Overview' %}<h2>URL pair status</h2><div class="tiles">{% for label,n in counts.items() %}<a href="{{ go(panel='All',status=label) }}">{{ label }}<strong>{{ n }}</strong></a>{% endfor %}</div><h2>Referring domains</h2>{% endif %}
 {% if state.panel=='Indexed pages' %}<p>These are linked destinations. Search engine indexing has not been verified.</p>{% endif %}
 <nav class="match-strip" aria-label="Summary order"><a href="{{ go(sort='') }}">Most pairs</a><a href="{{ go(sort='name') }}">Alphabetical</a></nav>

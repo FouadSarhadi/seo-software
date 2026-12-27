@@ -10,7 +10,7 @@
 {% else %}<p>No pending checks for this date.</p>{% endif %}
 <details><summary>Refresh from saved results</summary>
 <p>Collect the listed queries separately using {{ campaign.collector }} and the campaign settings above. Import the new dated Studio bundle, then select the observation date. Importing uses no search credits.</p>
-<form class="controls" action="/seo/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="destination" value="position-tracking"><input type="hidden" name="campaign" value="{{ campaign.name }}"><input type="hidden" name="through" value="{{ through }}"><input name="file" type="file" accept=".json" required aria-label="New observations"><button>Import checks</button></form>
+<form class="controls" action="/seo/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="destination" value="position-tracking"><input type="hidden" name="campaign" value="{{ campaign.name }}"><input type="hidden" name="through" value="{{ through }}"><input type="hidden" name="span" value="{{ span }}"><input type="hidden" name="competitor" value="{{ competitor }}"><input name="file" type="file" accept=".json" required aria-label="New observations"><button>Import checks</button></form>
 <a href="{{ seo_url('data-providers',project=project) }}">SerpApi file import</a> · <a href="{{ seo_url('search-discovery',project=project) }}">Review saved Google pages</a></details></section>
 <div class="grid">
 <section id="pages-ranked"><h3>Pages</h3>

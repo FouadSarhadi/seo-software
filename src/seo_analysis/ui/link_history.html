@@ -8,9 +8,21 @@
 <section aria-label="Campaign history">
 <h2>Campaign history</h2>
 <p>Inbound pairs for {{ state.target }} before row filters. Each run compares with the latest run on the previous available date in this window. Only successful {{ meta.provider }} samples of the same type qualify. Month windows include the selected calendar month through the sample date. Missing pairs are not confirmed losses.</p>
-<nav class="match-strip" aria-label="History window">{% for n,label in history_windows.items() %}<a href="{{ go(window=n) }}" {% if n==window %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
-{% if series %}<a href="{{ go(window=window,series_csv=1) }}">Export history CSV</a>{% endif %}</nav>
+{% set windows=[] %}
+{% for n,label in history_windows.items() %}{% set _=windows.append((label,go(window=n),n==window)) %}{% endfor %}
+{{ controls.periods('History window',windows) }}
 {% if series %}
+<a href="{{ go(window=window,series_csv=1) }}">Export history CSV</a>
+{% set active=[] %}{% set domains_by_date=[] %}{% set totals=[] %}
+{% for r in series %}
+{% set drill=seo_url('backlinks',project=project,target=state.target,link_scope=link_scope,source=r.key,panel='All',baseline=r.baseline) %}
+{% set title=r.day ~ ' / ' ~ r.key[:8] %}
+{% set note=r.pairs|string ~ ' pairs in sample' %}
+{% set _=active.append((title,drill ~ '&status=Active',r.active if r.pairs else none,note)) %}
+{% set _=domains_by_date.append((title,drill,r.domains if r.pairs else none,note)) %}
+{% set _=totals.append((title,drill,r.pairs,'Observed pairs')) %}
+{% endfor %}
+{{ comparison_chart.chart('Inbound history by run',[('Active pairs',active,none),('Referring domains',domains_by_date,none),('Observed pairs',totals,none)],'Select a run to inspect inbound evidence before row filters. A sample with no inbound rows cannot establish active or domain counts.') }}
 <div class="table"><table aria-label="Inbound history"><thead><tr><th>Observed</th><th>Pairs</th><th>Domains</th><th>Active</th><th>First in sample</th><th>Reported lost</th><th>Reactivated</th><th>Absent</th></tr></thead>
 <tbody>{% for r in series %}<tr>
 {% set drill=seo_url('backlinks',project=project,target=state.target,link_scope=link_scope,source=r.key,panel='All',baseline=r.baseline) %}

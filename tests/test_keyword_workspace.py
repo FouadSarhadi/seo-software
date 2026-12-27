@@ -13,6 +13,7 @@ from seo_analysis.research.keyword_views import matches
 from seo_analysis.research.observation_bundle import Capture, ObservationBundle, payload_digest
 from seo_analysis.storage.history import History
 from seo_analysis.ui.server import create_app
+from seo_analysis.ui.studio import create_studio
 
 ORIGIN = "http://127.0.0.1:8972"
 TERM = "نرم‌افزار اداری"
@@ -148,3 +149,14 @@ def test_keyword_discovery_lists_and_daily_tracking(tmp_path):
 
     with TestClient(create_app(ws, 8972), base_url=ORIGIN) as client:
         assert len(dom(client.get(url)).select('td[data-state]')) == 7
+
+    with TestClient(create_studio(ws, 8972), base_url=ORIGIN) as client:
+        assert client.get(url+"&span=999").status_code==400
+        longer=dom(client.get(url.replace("12-07","12-14")+"&span=14&competitor=rival.test"))
+        assert len(longer.select('td[data-state]'))==14
+        assert len(longer.select('[data-measure="Ranked terms"] .missing'))==10
+        assert longer.select_one('[data-measure="Ranked terms"] a bdi').text=="2026-12-14"
+        point=longer.select_one('[data-measure="Ranked terms"] a')["href"]
+        assert "span=14" in point and "competitor=rival.test" in point
+        download=longer.find("a",string="Export campaign checks CSV")["href"]
+        assert len(list(csv.DictReader(StringIO(client.get(download).content.decode("utf-8-sig")))))==14

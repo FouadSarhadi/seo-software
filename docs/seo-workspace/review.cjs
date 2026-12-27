@@ -364,6 +364,11 @@ module.exports=async function review(browser,p,root){
   await p.waitForURL(/position-tracking/);
   const campaign=root+'position-tracking?project=Other&campaign=Monitor&through=2026-01-0';
   await p.goto(campaign+'2&competitor=rival.test');
+  await p.getByRole('link',{name:'28 days',exact:true}).click();
+  assert.equal(new URL(p.url()).searchParams.get('competitor'),'rival.test');
+  const tracked=p.locator('[data-chart="Ranked terms / completed checks"]');
+  await tracked.getByRole('button',{name:'Completed checks'}).click();
+  assert.equal(await tracked.locator('[data-measure]:visible a').count(),2);
   assert.match(await p.locator('#alerts').innerText(),/-1 places/);
   await p.locator('#alerts a').first().click();
   await p.getByRole('link',{name:'Compare saved sources',exact:true}).click();
@@ -502,6 +507,14 @@ module.exports=async function review(browser,p,root){
     await lookup.getByRole('button',{name:'Analyze'}).click();
     await p.getByText('Inbound pairs',{exact:true}).waitFor();
     await p.getByText('https://blog.alpha.co.ir/b',{exact:true}).first().waitFor();
+    await p.goto(root+'backlinks?project=Links&target=example.test&panel=Overview');
+    const historyChart=p.locator('[data-chart="Inbound history by run"]');
+    await historyChart.getByRole('button',{name:'Referring domains'}).click();
+    assert(await historyChart.locator('[data-measure]:visible a').count()>=2);
+    const attrs=p.locator('[data-chart="Backlink types and attributes"]');
+    await attrs.getByRole('button',{name:'Follow status'}).click();
+    await attrs.locator('[data-measure]:visible a').first().click();
+    assert(new URL(p.url()).searchParams.has('follow'));
     await p.goto(root+'backlink-audit?project=Links&target=example.test&audit_tab=About');
     await p.getByText('Outbound pairs',{exact:true}).waitFor();
     await p.getByText('Campaign settings',{exact:true}).click();

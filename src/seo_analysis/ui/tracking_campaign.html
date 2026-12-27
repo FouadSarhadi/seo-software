@@ -17,8 +17,18 @@
 <input type="hidden" name="project" value="{{ project }}">
 <label>Campaign <select name="campaign" class="seo-picker">{% for item in all_campaigns %}<option value="{{ item.name }}"{% if item.name==campaign.name %} selected{% endif %}>{{ item.name }}</option>{% endfor %}</select></label>
 {% if studio_script %}<label>Compare host<input name="competitor" value="{{ competitor }}" placeholder="example.org"></label>{% endif %}
+<input type="hidden" name="span" value="{{ span }}">
 <label>Through date (UTC) <input name="through" type="date" value="{{ through }}"></label><button class="secondary">Show history</button></form>
 <p><bdi>{{ campaign.host }}</bdi> · {{ campaign.engine }} · {{ campaign.market }} · {{ campaign.language }} · {{ campaign.device }} · {{ campaign.collector }}</p>
+{% if studio_script %}
+{% import "report_controls.html" as controls %}
+{% set ranges=[] %}
+{% for length in [7,14,28,90] %}
+{% set _=ranges.append((length|string ~ ' days',seo_url(report,project=project,campaign=campaign.name,through=through,competitor=competitor,span=length),length==span)) %}
+{% endfor %}
+{{ controls.periods('Tracking period',ranges) }}
+<small>Through {{ through }} UTC. The first day cannot precede campaign setup. A missed check does not count as a loss.</small>
+{% endif %}
 {% if rank_report.days %}
 <div class="grid seo-kpis">
 <article>Expected checks on {{ through }}<strong>{{ rank_report.expected }}</strong></article>
@@ -29,17 +39,21 @@
 <h3>Organic rank distribution on {{ through }}</h3><p class="links">{% for label,count in rank_report.buckets %}<span>{{ label }} · {{ count }}</span>{% endfor %}</p>
 {% endif %}
 {% if studio_script and rank_report.rows %}
-<h3>Ranked terms / completed checks</h3><div class="seo-chart">
-{% for day,checked,ranked in trend %}<a href="{{ seo_url(report,project=project,campaign=campaign.name,through=day,competitor=competitor) }}">{{ day }}</a>
-{% if checked %}<meter value="{{ ranked }}" max="{{ checked }}"></meter><span>{{ ranked }}/{{ checked }}</span>{% else %}<span>Unmeasured</span><span>&mdash;</span>{% endif %}{% endfor %}</div>
+{% set ranked_points=[] %}{% set checked_points=[] %}
+{% for day,checked,ranked in trend|reverse %}
+{% set drill=seo_url(report,project=project,campaign=campaign.name,through=day,competitor=competitor,span=span) %}
+{% set _=ranked_points.append((day,drill,ranked if checked else none,(ranked|string ~ '/' ~ checked|string) if checked else 'Unmeasured')) %}
+{% set _=checked_points.append((day,drill,checked,'Complete observations')) %}
+{% endfor %}
+{{ comparison_chart.chart('Ranked terms / completed checks',[('Ranked terms',ranked_points,none),('Completed checks',checked_points,none)],'Select a date to end the reporting window there. Ratios count ranked terms among completed checks for this campaign.') }}
 {% endif %}
 {% if studio_script and rank_report.rows %}{% include 'landscape.html' %}{% endif %}
 {% if rank_report.rows %}
-<h3 id="history">Positions</h3><p><a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, campaign_export=1) }}">Export campaign checks CSV</a></p>
+<h3 id="history">Positions</h3><p><a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, span=span, campaign_export=1) }}">Export campaign checks CSV</a></p>
 <div class="table"><table aria-label="Daily organic rankings"><thead><tr><th>Keyword</th>{% for day in rank_report.days %}<th>{{ day }}</th>{% endfor %}</tr></thead><tbody>
 {% for row in rank_report.rows %}<tr><td><bdi>{{ row.term }}</bdi></td>
 {% for point in row.cells %}<td data-state="{{ point.status }}">
-{% if point.dataset %}<a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, competitor=competitor, dataset=point.dataset, capture=point.capture) }}#observations">
+{% if point.dataset %}<a href="{{ seo_url(report, project=project, campaign=campaign.name, through=through, span=span, competitor=competitor, dataset=point.dataset, capture=point.capture) }}#observations">
 {% endif %}{% if point.rank is not none %}{{ point.rank }}{% if point.status != 'Ranked' %} · {{ point.status }}{% endif %}{% else %}{{ point.status }}{% endif %}{% if point.dataset %}</a>{% endif %}
 {% if point.status=='Outside depth' %}<small> · {{ point.depth }}</small>{% endif %}
 {% if competitor %}<small>{{ competitor }} &middot; {{ point.rival.rank if point.rival.rank is not none else point.rival.status }}</small>{% endif %}
