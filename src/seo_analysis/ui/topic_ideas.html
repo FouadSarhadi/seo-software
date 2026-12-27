@@ -1,0 +1,39 @@
+{% macro favorite(r) %}
+<form method="post" action="/seo/content/action">{{ action('favorite') }}
+{% for k,v in topic_state.items() if k!='project' %}{{ field(k,v) }}{% endfor %}
+{{ field('item',r.row) }}
+{% if r.row|string in favorites %}<button name="keep" value="0">Remove favorite</button>{% else %}<button class="quiet" name="keep" value="1">Save favorite</button>{% endif %}
+</form>{% endmacro %}
+{% macro label(name) %}{% if name in seeds and name!=seed %}<a href="{{ idea_href(seed=name,ideas_page=1,surface='',phrase='',layout='Cards') }}"><bdi>{{ name }}</bdi></a>{% else %}<bdi>{{ name }}</bdi>{% endif %}{% endmacro %}
+{% macro draw(nodes) %}<ul>{% for name,children in nodes.items() %}<li>{{ label(name) }}{% if children %}{{ draw(children) }}{% endif %}</li>{% endfor %}</ul>{% endmacro %}
+<div class="page-head"><h2>Ideas for <bdi>{{ seed }}</bdi></h2>
+<div class="report-actions"><a href="{{ idea_href(download=1) }}">Export ideas CSV</a><a class="button" href="{{ idea_href(download=1,format='xlsx') }}">Export topic to XLSX</a></div></div>
+<nav class="tabs" aria-label="Topic views">{% for layout in layouts %}<a href="{{ idea_href(layout=layout,ideas_page=1) }}" {% if layout==topic_state.layout %}aria-current="page"{% endif %}>{{ layout }}</a>{% endfor %}</nav>
+<form class="controls" aria-label="Filter ideas">{% for k,v in topic_state.items() if k not in ['phrase','surface','ideas_page'] %}{{ field(k,v) }}{% endfor %}
+<label>Idea contains<input name="phrase" value="{{ topic_state.phrase }}" dir="auto" maxlength="512"></label>
+<label>Search feature<select name="surface"><option value="">All features</option>{% for item in surfaces %}<option {% if topic_state.surface==item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
+<button>Filter ideas</button><a href="{{ idea_href(phrase='',surface='',ideas_page=1) }}">Clear idea filters</a></form>
+<p>{{ topic_meta.engine or topic_meta.provider }} / {{ location or 'Market unknown' }} / {{ topic_meta.observed or 'Undated' }} / {{ source[:8] }}</p>
+<p role="status">{{ idea_total }} distinct idea{{ 's' if idea_total!=1 }} / {{ repeated }} repeats or returns to the seed skipped. Up to six steps from the starting topic. Filters apply to ideas and both exports.</p>
+{% if headlines %}<details><summary>Search headlines for {{ seed }} ({{ headlines|length }})</summary>
+<p>Organic results from the linked capture on {{ topic_meta.observed }}. Titles are preserved as observed.</p>
+{% for capture,r in headlines %}<p><a href="{{ seo_url('keyword-overview',project=project,dataset=headline_dataset,capture=capture) }}">#{{ r.rank }} <bdi>{{ r.title }}</bdi></a><br><bdi>{{ r.url }}</bdi></p>{% endfor %}</details>{% endif %}
+{% if not cards %}<p>No ideas match this view. Try Cards or clear the filters.</p>
+{% elif topic_state.layout=='Overview' %}
+<div class="tiles">{% for feature,n in surface_counts.items() %}<a href="{{ idea_href(surface=feature,layout='Explorer',ideas_page=1) }}">{{ feature }}<strong>{{ n }}</strong></a>{% endfor %}</div>
+<h3>Distance from the topic</h3>
+{% for depth,n in level_counts %}<p>Step {{ depth }} <meter max="{{ idea_total }}" value="{{ n }}"></meter> {{ n }} ideas</p>{% endfor %}
+{% elif topic_state.layout=='Mind Map' %}
+<p>Each branch follows a saved connection. Select a linked phrase to explore it as a new topic. Parent phrases provide context even when filtered out.</p>
+<div class="topic-map" aria-label="Idea paths">{{ draw(branches) }}</div>
+{% elif topic_state.layout=='Explorer' %}
+<div class="table"><table><thead><tr><th>Idea</th><th>From</th><th>Step</th><th>Feature</th><th>Source row</th><th>Favorite</th></tr></thead><tbody>
+{% for r in cards %}<tr><td>{{ label(r.child) }}</td><td><bdi>{{ r.parent }}</bdi></td><td>{{ r.depth }}</td><td>{{ r.surface }}</td><td>{{ r.row }}</td><td>{{ favorite(r) }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="tiles">{% for r in cards %}<article style="overflow-wrap:anywhere"><small>{{ r.surface }} / Step {{ r.depth }} / Row {{ r.row }}</small><h3 dir="auto">{{ r.child }}</h3>
+<p>From <bdi>{{ r.parent }}</bdi></p>
+{% if r.child in seeds %}<a href="{{ idea_href(seed=r.child,phrase='',surface='',layout='Cards',ideas_page=1) }}">Explore related searches</a>{% endif %}
+{{ favorite(r) }}</article>{% endfor %}</div>{% endif %}
+{% if idea_pages>1 and topic_state.layout!='Overview' %}<nav class="tabs">
+{% if topic_state.ideas_page>1 %}<a href="{{ idea_href(ideas_page=topic_state.ideas_page-1) }}">Previous ideas</a>{% endif %}
+Page {{ topic_state.ideas_page }} of {{ idea_pages }}
+{% if topic_state.ideas_page<idea_pages %}<a href="{{ idea_href(ideas_page=topic_state.ideas_page+1) }}">More ideas</a>{% endif %}</nav>{% endif %}

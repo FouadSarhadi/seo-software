@@ -18,7 +18,7 @@ TOOL_HELP = {
     "keyword-strategy-builder": "Save a plan. In Page map, give each page a URL and choose its parent. Restore an earlier version to undo a merge.",
     "saved-keywords": "Name your list, choose a market and paste one phrase per line. Add tags after commas or import a file later.",
     "seo-writing-assistant": "Type or append a text file. Wait for Saved, then preview or download. Restore an earlier draft from Compare.",
-    "topic-research": "Enter a topic and market to find saved ideas. Add your domain to check page titles in a saved crawl.",
+    "topic-research": "Find a topic in your market. Follow branches in Mind Map or filter Explorer. Save favorites and add them to a brief.",
     "seo-content-template": "Enter the target URL and phrases. Preview the brief, inspect dated references and create a local draft.",
     "sources-overview": "Enter one brand per line. Separate alternate names with |. Compare repeated prompts and open answers without citations.",
     "backlinks": "Bulk compares up to 200 domains or pages. Best explains exclusions. In Network, select a domain to see who links to it.",

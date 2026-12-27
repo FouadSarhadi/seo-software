@@ -124,6 +124,20 @@ def test_editorial(site,tmp_path):
         assert data["body"] in dom(reopened.get(created.url)).textarea.text
 
 
+def test_topic_dedup_and_capture_isolation():
+    from seo_analysis.research.questions import topic_ideas
+    rows=[dict(row=i,seed=tag,parent=parent,child=child,surface=feature)
+          for i,(tag,parent,child,feature) in enumerate([
+              ("A","A","First","related"),("A","First","A","related"),
+              ("A","First","third","paa"),("A","A","third","related"),
+              ("B","A","other","related")],1)]
+    ideas,skipped=topic_ideas(rows,"A")
+    assert [r["child"] for r in ideas]==["First","third"] and skipped==2
+    filtered,_=topic_ideas(rows,"A",surface="paa")
+    assert filtered[0]["path"]==("A","First","third")
+    assert len(topic_ideas(rows,"A",saved={"3"},favorites_only=True)[0])==1
+
+
 def test_persian():
     result=checks("خرید کتاب","خريد كتاب؟ "+"واژه "*31,["خرید کتاب","کتابخانه"])
     assert result["covered"]==["خرید کتاب"] and result["long"]==1
@@ -170,9 +184,29 @@ def test_saved_plan_and_restore(tmp_path):
             files={"file":("discovery.csv",(DOCS/"example-discovery.csv").read_bytes())})
         source=response.url.params["source"]
         topic=dom(client.get("/seo/topic-research",params=dict(project="Editorial",source=source,seed="car")))
+        import csv
+        from io import BytesIO,StringIO
+        from openpyxl import load_workbook
+        assert "6 distinct ideas / 3 repeats" in topic.text
+        path="/seo/topic-research"
+        query=dict(project="Editorial",source=source,seed="car",phrase="price",layout="Explorer")
+        explorer=dom(client.get(path,params=query))
+        assert len(explorer.select("tbody tr"))==2
+        exported=client.get(explorer.find("a",string="Export ideas CSV")["href"])
+        result=list(csv.DictReader(StringIO(exported.content.decode("utf-8-sig"))))
+        assert [r["Idea"] for r in result]==["car price","car price today"]
+        assert result[1]["Observed path"]=="car > car red > car price > car price today"
+        workbook=client.get(explorer.find("a",string="Export topic to XLSX")["href"])
+        sheet=load_workbook(BytesIO(workbook.content)).active
+        assert sheet.max_row==3 and sheet["H3"].value=="car price today"
+        tree=dom(client.get(path,params=query|dict(layout="Mind Map")))
+        assert "car red" in tree.select_one(".topic-map").text and "jaguar" not in tree.select_one(".topic-map").text
+        assert "1 distinct idea" in dom(client.get(path,params=query|dict(phrase="",surface="paa"))).text
         row=topic.select_one("[name=item]")["value"]
         saved=dom(action("favorite",source=source,item=row,seed="car",keep="1"))
         assert "Remove favorite" in saved.text
+        only=dom(client.get(path,params=query|dict(layout="Favorite Ideas",phrase="")))
+        assert "1 distinct idea" in only.text and "Remove favorite" in only.text
         dom(action("collect",source=source,pick=row))
         brief=dom(action("plan",name="Brief"))
         template=dom(client.get(brief.find("a",string="Build template")["href"]))

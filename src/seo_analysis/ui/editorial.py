@@ -1,4 +1,5 @@
 """Studio planning, evidence, editing and observed page checks."""
+from collections import Counter
 from difflib import unified_diff
 from html import escape
 from uuid import uuid4
@@ -19,13 +20,15 @@ from seo_analysis.research.competitive import index
 from seo_analysis.research.content_plan import sampled_page_comparisons
 from seo_analysis.research.editorial import checks, clusters, compare_checks, references
 from seo_analysis.research.observation_bundle import BUNDLE_TOOL
-from seo_analysis.research.questions import build_question_tree, question_seeds
+from seo_analysis.research.questions import build_question_tree, question_seeds, topic_ideas
 from seo_analysis.storage.editorial import documents, revision, save, versions
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
 
 STRATEGY = "keyword-strategy-builder"
 TOPICS = "topic-research"
+TOPIC_VIEWS = ("Cards","Explorer","Overview","Mind Map","Favorite Ideas")
+TOPIC_FIELDS = ("source","seed","domain","crawl","layout","surface","phrase","ideas_page")
 TEMPLATE = "seo-content-template"
 WRITER = "seo-writing-assistant"
 CHECKER = "on-page-seo-checker"
@@ -164,7 +167,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             if not row:
                 raise HTTPException(404)
             favorite(history,project,rid,item,row["child"],f.get("keep")=="1")
-            return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed"),domain=f.get("domain"),crawl=f.get("crawl")),303)
+            return RedirectResponse(link(TOPICS,project=project,**{k:f.get(k) for k in TOPIC_FIELDS}),303)
         if op=="plan":
             rid = f.get("dataset","")
             scope = f.get("scope","")
@@ -233,7 +236,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     raise HTTPException(400,"Select up to 200 observed phrases.")
                 for r in selected:
                     history.collect_brief_item(project,r["child"],source_run=rid,row_ref=str(r["row"]))
-                return RedirectResponse(link(TOPICS,project=project,source=rid,seed=f.get("seed"),domain=f.get("domain"),crawl=f.get("crawl")),303)
+                return RedirectResponse(link(TOPICS,project=project,**{k:f.get(k) for k in TOPIC_FIELDS}),303)
             if op=="task":
                 current = revision(history,project,doc)
                 rid = f.get("crawl")
@@ -272,7 +275,9 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             def params(r):
                 return r["data"]["manifest"]["parameters"]
             def topics(rows):
-                return sorted({r["parent"] for r in rows}|set(question_seeds(rows)))
+                if any(r.get("seed") for r in rows):
+                    return question_seeds(rows)
+                return sorted({r["parent"] for r in rows})
             def match(seeds):
                 # Never merge separate branches with the same normalized spelling.
                 if requested in seeds:
@@ -316,9 +321,57 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             ctx.update(location=location,domain=domain,crawl=crawl,checked=checked,
                        title_hits=title_hits,crawl_date=items[crawl]["started"][:10] if domain and crawl else "")
             tree = build_question_tree(rows,seed) if seed in seeds else None
+            layout = args.get("layout","Cards")
+            surface = args.get("surface","")
+            surfaces = sorted({r.get("surface") or "question" for r in rows})
+            if surface and surface not in surfaces:
+                raise HTTPException(400,"Choose a search feature from this source.")
+            phrase = args.get("phrase","").strip()
+            if layout not in TOPIC_VIEWS or len(phrase)>512:
+                raise HTTPException(400,"Choose a topic view and a shorter filter.")
+            saved = favorites(history,project,rid)
+            ideas, repeated = topic_ideas(rows,seed,surface=surface,phrase=phrase,saved=saved,
+                                          favorites_only=layout=="Favorite Ideas") if tree else ([],0)
+            meta = params(items[rid]) if rid else {}
+            dataset = meta.get("dataset","")
+            headlines = []
+            if dataset in items and items[dataset]["tool"]==BUNDLE_TOOL:
+                for capture in load_bundle(project,dataset).captures:
+                    if (capture.engine.casefold()==meta.get("engine","").casefold() and capture.query==seed
+                            and capture.observed_at.date().isoformat()==meta.get("observed")
+                            and capture.effective_market==location and capture.device==meta.get("device")
+                            and capture.language.casefold()==meta.get("language","").casefold()):
+                        headlines.extend((capture.id,r) for r in capture.results if r.kind=="organic" and r.title)
+            if args.get("download") and rid:
+                return table_export("topic-ideas",
+                    ["Source","Seed","Market","Observed","Provider","Surface","Parent","Idea","Depth",
+                     "Row","Favorite","Observed path"],
+                    ([rid,seed,location,meta.get("observed"),meta.get("provider") or meta.get("engine"),
+                      r["surface"],r["parent"],r["child"],r["depth"],r["row"],str(r["row"]) in saved,
+                      " > ".join(r["path"])] for r in ideas),args.get("format","csv"))
+            last = max(1,(len(ideas)+49)//50)
+            try:
+                page = max(1,min(last,int(args.get("ideas_page","1"))))
+            except ValueError:
+                raise HTTPException(400,"Unknown topic page.") from None
+            state = dict(project=project,source=rid,seed=seed,domain=domain,crawl=crawl,
+                         layout=layout,phrase=phrase,surface=surface,ideas_page=page)
+            def idea_href(**changes):
+                return link(TOPICS,**(state|changes))
+            cards = ideas[(page-1)*50:page*50]
+            branches = {}
+            for r in cards:
+                branch = branches
+                for name in r["path"]:
+                    branch = branch.setdefault(name,{})
             return show(options=options,source=rid,seeds=seeds,seed=seed,tree=tree,
-                        cards=[r for r in rows if r["parent"]==seed and r["child"]!=seed][:50],
-                        favorites=favorites(history,project,rid))
+                        cards=cards,topic_state=state,idea_href=idea_href,idea_pages=last,
+                        layouts=TOPIC_VIEWS,idea_total=len(ideas),repeated=repeated,
+                        surfaces=surfaces,
+                        surface_counts=Counter(r["surface"] for r in ideas),
+                        level_counts=sorted(Counter(r["depth"] for r in ideas).items()),
+                        branches=branches,headlines=headlines,headline_dataset=dataset,topic_meta=meta,
+                        favorites=saved)
         if report in (STRATEGY,TEMPLATE):
             plan = load_plan(history,project,args["plan"]) if args.get("plan") else None
             rid = plan["dataset"] if plan else args.get("dataset",ctx["datasets"][0]["id"] if ctx["datasets"] and report==STRATEGY else "")

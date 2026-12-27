@@ -72,8 +72,8 @@ def build_question_tree(rows, seed, *, limit=50, max_nodes=200, max_depth=6):
     """
     capture = capture_rows(rows, seed)
     edges = question_edges(capture)
-    roots = [parent for parent in edges
-             if parent not in {child for items in edges.values() for child, _ in items}]
+    incoming = {child for items in edges.values() for child, _ in items}
+    roots = [parent for parent in edges if parent not in incoming]
     limit = max(1, int(limit))
     max_nodes = max(2, int(max_nodes))
     max_depth = max(1, int(max_depth))
@@ -130,3 +130,41 @@ def capture_changes(rows, previous_rows, seed=""):
         "removed": sorted(previous - current),
         "persisted": sorted(current & previous),
     }
+
+def topic_ideas(rows, seed, *, surface="", phrase="", saved=(), favorites_only=False):
+    """Traverse a single capture before filtering. Retain one shortest path per idea."""
+    from collections import defaultdict, deque
+    from seo_analysis.storage.keyword_store import keyword_key
+
+    children = defaultdict(list)
+    capture = capture_rows(rows, seed)
+    incoming = set()
+    for row in capture:
+        children[row["parent"]].append(row)
+        incoming.add(row["child"])
+    roots = [seed] if seed in children else [name for name in children if name not in incoming]
+    pending = deque((root, (root,)) for root in roots)
+    visited = set(roots)
+    emitted = {keyword_key(seed)}
+    needle = keyword_key(phrase)
+    results = []
+    repeated = 0
+    while pending:
+        parent, path = pending.popleft()
+        for row in children[parent]:
+            child = row["child"]
+            if child not in visited and child in children and len(path)<6:
+                visited.add(child)
+                pending.append((child,path+(child,)))
+            if surface and row.get("surface","question")!=surface:
+                continue
+            key = keyword_key(child)
+            if not key or needle not in key or (favorites_only and str(row["row"]) not in saved):
+                continue
+            if key in emitted:
+                repeated += 1
+                continue
+            emitted.add(key)
+            results.append(dict(row,depth=len(path),path=path+(child,),
+                                surface=row.get("surface") or "question",branches=len(children.get(child,()))))
+    return results,repeated

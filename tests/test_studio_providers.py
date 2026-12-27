@@ -73,6 +73,9 @@ def test_provider_journey(tmp_path):
         response = send(rows)
         assert response.status_code == 200, response.text[:300]
         receipt = doc(str(response.url))
+        topic = doc("/seo/topic-research?project=QA&lookup=1&market=IR&seed="+rows[0]["search_parameters"]["q"])
+        headline = topic.find("summary",string=lambda s:s and "Search headlines" in s)
+        assert headline and response.url.params["dataset"] in headline.parent.find("a")["href"]
         urls = {a.text.strip():a["href"] for a in receipt.select("a")}
         assert "قیمت خودرو" in doc(urls["2026-01-02"]).text
         assert "خرید خودرو" in doc(urls["Inspect search results"]).text

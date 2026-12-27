@@ -22,6 +22,14 @@
 .editorial :is(pre,blockquote,summary,p){overflow-wrap:anywhere;white-space:pre-wrap}
 .editorial .workspace{display:grid;grid-template-columns:minmax(0,2fr) minmax(230px,1fr);gap:20px}
 .editorial .draft{min-height:330px}.editorial .draft-title{width:100%;font-size:20px}
+.topic-map{max-width:100%;overflow:auto;padding:14px;background:#f6f9ff;border:1px solid var(--line);border-radius:8px}
+.topic-map ul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.topic-map li{display:flex;align-items:center;gap:22px;position:relative}
+.topic-map li>:first-child{background:white;border:1px solid #98b6db;border-radius:12px;min-width:130px;max-width:210px;overflow-wrap:anywhere;padding:9px}
+.topic-map>ul>li>:first-child{color:white;background:#174d90}
+.topic-map li ul{border-inline-start:2px solid #98b6db;padding-inline-start:20px;position:relative}
+.topic-map li ul:before{content:"";position:absolute;top:50%;inset-inline-start:-23px;width:22px;border-top:2px solid #98b6db}
+.topic-map li li:before{content:"";position:absolute;inset-inline-start:-20px;width:20px;border-top:2px solid #98b6db}
 .editorial .branch{padding-inline-start:18px;border-inline-start:2px solid #d5e5fb;margin:8px 0}
 @media(max-width:1050px){.editorial .workspace{display:block}}
 </style>
@@ -92,14 +100,11 @@
 {% if crawl %}<p>{{ checked }} successful pages in the {{ crawl_date }} crawl, including subdomains. {{ title_hits|length }} matching titles. This checks wording only, independent of search market.</p>
 {% for url,title in title_hits[:25] %}<p><bdi>{{ title }}</bdi> / <bdi>{{ url }}</bdi></p>{% endfor %}{% if title_hits|length>25 %}Showing the first 25 matches.{% endif %}
 {% else %}<a href="{{ seo_url('site-audit',project=project) }}">Run Site Audit to check page titles</a>{% endif %}</section>{% endif %}
-{% if cards %}<h2>Ideas for <bdi>{{ seed }}</bdi></h2><div class="tiles">{% for r in cards %}<article><small>{{ r.surface }} · Row {{ r.row }}</small><h3 dir="auto">{{ r.child }}</h3>
-{% if r.child in seeds %}<a href="{{ seo_url(report,project=project,source=source,seed=r.child,domain=domain,crawl=crawl) }}">Explore related searches</a>{% endif %}
-<form method="post" action="/seo/content/action">{{ action('favorite') }}{{ field('source',source) }}{{ field('seed',seed) }}{{ field('domain',domain) }}{{ field('crawl',crawl) }}{{ field('item',r.row) }}
-{% if r.row|string in favorites %}<button name="keep" value="0">Remove favorite</button>{% else %}<button name="keep" value="1">Save favorite</button>{% endif %}</form></article>{% endfor %}</div>{% endif %}
-{% if favorites %}<section><h2>Favorite ideas</h2><form method="post" action="/seo/content/action">{{ action('collect') }}{{ field('source',source) }}{{ field('seed',seed) }}{{ field('domain',domain) }}{{ field('crawl',crawl) }}
+{% if tree %}{% include "topic_ideas.html" %}{% endif %}
+{% if favorites %}<section><h2>Favorite ideas</h2><form method="post" action="/seo/content/action">{{ action('collect') }}{{ field('source',source) }}{{ field('seed',seed) }}{{ field('domain',domain) }}{{ field('crawl',crawl) }}{% for k in ['layout','surface','phrase','ideas_page'] %}{{ field(k,topic_state[k]) }}{% endfor %}
 {% for key,q in favorites.items() %}<label><input type="checkbox" name="pick" value="{{ key }}"> <bdi>{{ q }}</bdi></label> {% endfor %}<button>Add favorites to brief</button></form></section>{% endif %}
 {% macro branch(node) %}<div class="branch">{% for n in node.children %}<label><input type="checkbox" name="pick" value="{{ n.row }}" {% if n.cycle or not n.row %}disabled{% endif %}> <bdi>{{ n.question }}</bdi> · Row {{ n.row }} {% if n.cycle %}· Cycle{% endif %}</label>{{ branch(n) }}{% endfor %}{% if node.hidden or node.truncated %}<p>Additional branches omitted by display limits.</p>{% endif %}</div>{% endmacro %}
-<div class="workspace"><section><h2>{{ seed or 'Choose a topic' }}</h2>{% if tree %}<form method="post" action="/seo/content/action">{{ action('collect') }}{{ field('source',source) }}{{ field('seed',seed) }}{{ field('domain',domain) }}{{ field('crawl',crawl) }}{{ branch(tree) }}<button>Add selected to brief</button></form>{% else %}<p>No matching observations.</p>{% endif %}</section>
+<div class="workspace"><section><h2>{{ seed or 'Choose a topic' }}</h2>{% if tree %}<form method="post" action="/seo/content/action">{{ action('collect') }}{{ field('source',source) }}{{ field('seed',seed) }}{{ field('domain',domain) }}{{ field('crawl',crawl) }}{% for k in ['layout','surface','phrase','ideas_page'] %}{{ field(k,topic_state[k]) }}{% endfor %}<p>Full source outline, independent of idea filters. Repeated paths and cycles are shown for review.</p>{{ branch(tree) }}<button>Add selected to brief</button></form>{% else %}<p>No matching observations.</p>{% endif %}</section>
 <section><h2>Project brief</h2>{% for b in brief %}<p dir="auto">{{ b.query }}</p>{% endfor %}{% if brief %}<a href="{{ seo_url('seo-content-template',project=project,terms=brief[:50]|map(attribute='query')|join('\n')) }}">Build template from latest 50</a>
 <form method="post" class="controls" action="/seo/content/action">{{ action('plan') }}<label>Plan name<input required name="name" maxlength="100"></label><button>Plan latest 50 brief items</button></form>{% endif %}</section></div>
 {% elif report=='seo-content-template' %}

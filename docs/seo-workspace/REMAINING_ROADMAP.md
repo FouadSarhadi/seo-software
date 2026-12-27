@@ -172,7 +172,9 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Page history and movement filters](W4.md#page-history-and-movement-filters) now cover the local portions of screens 5, 7 and 8. Existing ratings of 3 for task and controls hold. Traffic share, historical SERP features and independent market coverage remain open. Overall SEO parity stays at **60.07/100**.
 
-1. Address the lowest-rated local workflows next. Start with Topic Research results (12), including graph exploration, filters, source evidence and export. Continue with On Page SEO Checker (14) and campaign history and setup on 28, 29 and 37. Preserve manual review boundaries and avoid inferring unavailable source metrics.
+[Topic Research results](W6.md#topic-research-results) on screen 12 now have filtered views, a branch map, evidence exports and observed organic titles from matching imported captures. Controls rise from 2 to 3 and data from 1 to 2 for the linked title evidence. Overall estimated parity is **60.30/100**. Engagement, demand and wider topic coverage remain unverified.
+
+1. Continue with On Page SEO Checker (14), prioritizing bulk setup, landing page suggestions and reviewable campaign priorities. Then handle campaign history and setup on 28, 29 and 37. Preserve manual review boundaries and avoid inferring unavailable source metrics.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline

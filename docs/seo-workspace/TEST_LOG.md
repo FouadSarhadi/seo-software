@@ -1,8 +1,16 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–27 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–28 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Topic Research results, 27 December 2026
+
+- [ ] Workbook page 27, cases 111 to 113. Check that the six suggestions are unique, a price filter returns two rows and the map still shows the connecting parent. Compare the XLSX rows with Explorer.
+- [ ] Cases 114 and 115. Save a favorite, add it to the brief and remove the favorite without deleting brief evidence. Check a Persian headline against its linked search capture. Confirm that an unrelated file does not acquire those headlines.
+- [ ] With a larger authorized file, compare page two with the full export. Check long Persian phrases and branch scrolling on a phone. Review normalized spellings for unintended merges.
+
+The suite passed 337 tests with optional Hazm and standalone Chromium skipped. The tests reopened the Excel file, checked source paths and verified that the linked search stayed in its original dataset. Edge exercised filtered views, map navigation, favorite actions and 120 report loads without external requests. All 43 reference hashes matched. Word rendered 4 and 28 pages.
 
 ## Page history and movement filters, 27 December 2026
 
