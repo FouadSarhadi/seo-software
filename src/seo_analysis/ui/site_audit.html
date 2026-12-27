@@ -3,7 +3,7 @@
 {% macro fields(name) %}{{ csrf() }}{{ hidden('project',name) }}{% endmacro %}
 {% macro issue(r) %}<a href="{{ audit_link(project,audit=rid,section='pages',rule=r.rule) }}">{{ labels.get(r.rule,r.rule) }}</a>{% endmacro %}
 <p class="crumbs">SEO / <a href="{{ audit_link(project) }}">Site Audit</a>{% if project %} / {{ project }}{% endif %}</p>
-<div class="page-head"><h1>Site Audit</h1><a href="/seo/projects">Manage projects</a></div>
+<div class="page-head"><h1>Site Audit</h1><div class="links"><a href="/seo/projects">Manage projects</a><a class="button" href="/seo/projects#create-project">Create project</a></div></div>
 <p>Local health is the percentage of observed pages without reported findings. Unvisited pages are excluded.</p>
 {% if cards is defined %}
 <form class="controls">{{ hidden('project',project) }}
@@ -19,6 +19,17 @@
 <td>{% if a and a.base %}<a href="{{ audit_link(name,audit=a.id,section='compare',base=a.base) }}">{{ a.change['New'] }} new · {{ a.change['Fixed'] }} fixed · {{ a.change['Unassessed'] }} unassessed</a>{% else %}—{% endif %}</td>
 <td>{% if current %}<a href="{{ audit_link(name,job=current[0]) }}">{{ current[1].status }}</a>{% else %}<a href="{{ audit_link(name,setup=1) }}">Set up</a>{% endif %}</td></tr>
 {% else %}<tr><td colspan="9"><a href="/seo/projects">Create your first project</a></td></tr>{% endfor %}</tbody></table></div>
+{% if cards %}
+{% set scores=[] %}{% set errors=[] %}{% set warnings=[] %}
+{% for name,a,current in cards %}
+{% set url=audit_link(name,audit=a.id) if a else audit_link(name,setup=1) %}
+{% set context=(a.started[:10] ~ (' / Limited' if a.limited else '')) if a else 'No crawl' %}
+{% set _=scores.append((name,url,a.health if a else none,context)) %}
+{% set _=errors.append((name,url,a.errors if a and a.rules is not none else none,context)) %}
+{% set _=warnings.append((name,url,a.warnings_count if a and a.rules is not none else none,context)) %}
+{% endfor %}
+{{ comparison_chart.chart('Audit comparison',[('Site health',scores,100),('Errors',errors,none),('Warnings',warnings,none)],'Select a project to inspect the crawl or start setup. Limited crawls cover only observed pages.') }}
+{% endif %}
 {% else %}
 {% if job %}<section><h2>{{ job.status|capitalize }}</h2><p>{{ job.detail }}</p>
 {% if job.status in ['queued','running'] %}<meta http-equiv="refresh" content="3">

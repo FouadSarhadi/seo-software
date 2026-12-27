@@ -11,9 +11,9 @@
 <small>{{ ga.property }} · Stream {{ ga.stream_id or 'unspecified' }} · {{ interval.start }} – {{ interval.end }} · {{ ga.landing_origin }}</small>
 {% else %}<div><a href="{{ seo_url('organic-traffic-insights',project=project,source=source) }}">Check Analytics setup and dates</a></div>{% endif %}</div></div>
 {% if interval.change is none %}<p>Incomplete daily totals or partial coverage. Property change is unavailable.</p>{% endif %}
-{% if losses %}<h3 style="margin-top:16px">Pages losing clicks</h3>
-{% for row in losses %}<div class="dash-row"><a href="{{ insights_link(landing_page=row.name,view='queries') }}"><bdi>{{ row.name }}</bdi></a>
-<b style="white-space:nowrap;color:#ae362b">{{ row.change }} clicks</b></div>{% endfor %}
+{% if losses %}{% set lost=[] %}
+{% for row in losses %}{% set _=lost.append((row.name,insights_link(landing_page=row.name,view='queries'),-row.change,'')) %}{% endfor %}
+{{ comparison_chart.chart('Pages losing clicks',[('Clicks lost',lost,none)],'Bar length shows clicks lost. Select a page to inspect its queries.','loss') }}
 {% elif comparable_pages %}<p>No click losses among comparable pages.</p>
 {% else %}<p>Compare pages with a dated Pages file covering both periods.</p>{% endif %}
 <small>{{ comparable_pages }} comparable pages · Select a losing page to inspect its queries. Visible page clicks can differ from property totals.</small>

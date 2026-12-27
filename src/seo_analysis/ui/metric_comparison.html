@@ -1,0 +1,22 @@
+{# Each point is (label, destination, value, context). Only nonnegative measures. #}
+{% macro chart(title,series,note='',tone='blue') %}
+<section class="metric-chart" data-chart="{{ title }}" aria-label="{{ title }}" data-tone="{{ tone }}">
+<div class="page-head"><h3>{{ title }}</h3>
+{% if series|length>1 %}<div role="group" aria-label="Compare by" hidden>
+{% for label,points,limit in series %}<button type="button" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>{% endfor %}
+</div>{% endif %}</div>
+{% if note %}<p>{{ note }}</p>{% endif %}
+{% for label,points,limit in series %}
+{% set values=points|map(attribute=2)|select('number')|list %}
+{% set scale=limit or (values|max if values else 0) or 1 %}
+<div data-measure="{{ label }}">
+{% if series|length>1 %}<strong>{{ label }}</strong>{% endif %}
+{% for name,url,value,context in points %}
+<a class="metric-point" href="{{ url }}">
+<span><bdi>{{ name }}</bdi>{% if context %}<small>{{ context }}</small>{% endif %}</span>
+{% if value is number %}<span class="metric-track" aria-hidden="true"><i style="width:{{ (100*value/scale)|round(3) }}%"></i></span>
+<b>{% if tone=='loss' %}-{{ value }} clicks{% else %}{{ '{:,}'.format(value) }}{% endif %}{{ '%' if limit==100 else '' }}</b>
+{% else %}<span class="metric-track missing"></span><small>Unavailable</small>{% endif %}
+</a>{% endfor %}
+</div>{% endfor %}</section>
+{% endmacro %}

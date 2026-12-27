@@ -4,7 +4,15 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R0 and R1 pilot, 27 December 2026
+
+[Feature checks](R_ACCEPTANCE.csv) record the fixed pilot set separately from follow-up and secondary work. Cases 173 to 178 in the workbook cover chart switching, navigation, scope and narrow screens. Compare personal project dates and the intended language by hand. Live property reconciliation, real regional observations, private control outcomes and large crawls remain open.
+
+The five primary references and four related keyword states matched their local hashes. Focused synthetic tests cover project creation and switching, the loss drill, saved evidence and the audit list. The full browser run checked all 30 routes at four widths with zero page failures and no external requests. Both 55-row export comparisons passed. The initial Dashboard help check caught a missing single-project explanation. Both guides were rebuilt and verified after the correction. Keyword Magic now shows at least three full results at 1440 by 900 and stacks groups above results at 390. The new R0 triage classifies 144 unknown entries without claiming their behavior.
+
 ## Developer verification
+
+For the five-report layout pilot use `python docs/seo-workspace/check.py tests/test_atlas_acceptance.py tests/test_dashboard.py --pilot`. This runs synthetic desktop and mobile checks without screenshots. Use `python docs/seo-workspace/rehearse.py --pilot --screenshots` locally when inspecting a layout change. Run `python docs/seo-workspace/acceptance.py` after updating the score matrix to refresh the case and interaction registers.
 
 From the SR repository root, use the project Python. Replace the example test files with the ones covering the change. A single pytest node ID also works.
 

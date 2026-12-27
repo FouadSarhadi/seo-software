@@ -12,6 +12,65 @@ const url=route.request().url();
 if(url.startsWith(origin))return route.continue();
 external.push(url);return route.abort();
 });
+if(process.argv.includes('--pilot')){
+  const assert=require('node:assert/strict');
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:900});
+    for(const [slug,selector] of [
+      ['projects','[data-chart="Compare projects"]'],
+      ['dashboard','.dash-metrics'],
+      ['site-audit','[data-chart="Audit comparison"]'],
+      ['domain-overview','[data-chart="Ranking history"]'],
+      ['keyword-magic-tool','.group-layout']
+    ]){
+      const suffix=slug==='domain-overview'?'&target=a.test&rivals=b.test':'';
+      const response=await p.goto(root+slug+'?project=Demo'+suffix);
+      assert(response.ok(),slug);
+      await p.locator(selector).waitFor();
+      assert.equal(await p.locator('aside [aria-current]').count(),1);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),slug+' overflow');
+      if(process.argv.includes('--screenshots')){
+        await p.screenshot({path:'.pytest_cache/'+slug+'-'+width+'.png'});
+      }
+      if(slug==='projects'){
+        const toggle=p.locator('#toggle-create');
+        await toggle.click();
+        assert(await p.locator('#create-project input[name=name]').evaluate(el=>document.activeElement===el));
+        await toggle.click();
+        await p.goto(root+'projects#create-project');
+        assert(await p.locator('#create-project').isVisible());
+      }
+      if(slug==='dashboard'){
+        const toggle=p.locator('#navigation-toggle');
+        await toggle.press('Enter');
+        await p.reload();
+        assert(await p.locator('aside').isHidden());
+        await toggle.press('Space');
+        assert(await p.locator('aside').isVisible());
+      }
+      const buttons=p.locator(selector+' button[aria-pressed]');
+      if(await buttons.count()){
+        await buttons.last().press('Enter');
+        assert.equal(await buttons.last().getAttribute('aria-pressed'),'true');
+        assert.equal(await p.locator(selector+' [data-measure]:visible').count(),1);
+      }
+      if(slug==='keyword-magic-tool'){
+        const rail=await p.locator('.group-layout>details').boundingBox();
+        const table=await p.locator('[data-basket]').boundingBox();
+        if(width>1200)assert((await p.locator('[data-basket] tbody tr').nth(2).boundingBox()).y<900);
+        assert(width>1200 ? rail.x+rail.width<=table.x : rail.y+rail.height<=table.y);
+        for (const mode of ['broad','exact']){
+          await p.goto(root+slug+'?project=Demo&seed=car&mode='+mode);
+          assert.equal(await p.locator('.match-strip[aria-label="Match type"] [aria-current]').innerText(),mode==='exact'?'Exact':'Broad');
+          assert(await p.locator('.group-layout [data-basket] tbody tr').count()>0);
+        }
+      }
+    }
+  }
+  assert.deepEqual([failures,external],[[],[]]);
+  console.log('Five pilot reports at 1440 and 390 OK');
+  return;
+}
 if(process.argv.includes('--review')) await require('./review.cjs')(browser,p,root);
 await p.goto(root+'search-discovery?project=Demo');
 await p.getByText('Collect from saved Google pages',{exact:false}).click();

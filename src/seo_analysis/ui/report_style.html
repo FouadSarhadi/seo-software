@@ -1,0 +1,68 @@
+<style>
+.metric-chart{--bar:#207bda;padding:16px 20px;min-width:0}
+.metric-chart[data-tone=loss]{--bar:#cc4d32}
+.metric-chart h3,.metric-chart p{margin:0}
+.metric-chart p,.metric-chart small{color:#52647a;font-size:12px}
+.metric-chart p{margin:6px 0 10px}
+.metric-chart button{padding:5px 10px;border:1px solid #b9c8da;background:white;color:#28567d;font-size:13px}
+.metric-chart button[aria-pressed=true]{background:#e3f1ff;color:#074899;border-color:#2786db}
+.metric-chart [data-measure]{max-height:320px;overflow:auto;padding:4px}
+.metric-chart [data-measure]>strong{font-size:12px;color:#52647a}
+.metric-point{display:grid;grid-template-columns:minmax(0,36%) minmax(28px,1fr) minmax(83px,auto);align-items:center;gap:12px;padding:8px 4px;border-bottom:1px solid #edf0f4;text-decoration:none}
+.metric-point:hover,.metric-point:focus-visible{background:#eff7ff}
+.metric-point b,.metric-point>small{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.metric-point small{display:block}
+.metric-track{background:#e8eff6;border-radius:3px;height:10px;overflow:hidden}
+.metric-track i{display:block;background:var(--bar);height:100%}
+.metric-track.missing{background:repeating-linear-gradient(-45deg,#d9dfe7 0 2px,transparent 2px 5px)}
+main[data-pilot] .tiles{gap:0;border:1px solid var(--line);background:white;border-radius:9px;overflow:hidden}
+main[data-pilot] .tiles>*{padding:14px 16px;border:0;border-radius:0;box-shadow:inset -1px 0 #e0e6ee,inset 0 -1px #e0e6ee}
+main[data-pilot] .tiles>a:focus-visible{outline-offset:-4px}
+main[data-pilot] .tiles strong{font:600 22px/1.35 var(--display);font-variant-numeric:tabular-nums;margin:4px 0}
+main[data-pilot] .tiles a strong{color:#1264ad}
+main[data-pilot] .table{padding:0}
+main[data-pilot] tbody tr:hover{background:#f3f9ff}
+main[data-pilot] td{font-variant-numeric:tabular-nums}
+.group-layout>details>details{margin:6px 0;padding:5px 8px;font-size:13px}
+.group-layout>details .links{display:grid;gap:2px}
+.group-layout>details .links a{padding:6px;border-radius:4px;text-decoration:none}
+.group-layout>details .links a:hover,.group-layout>details .links [aria-current]{background:#e5f2ff}
+@media(min-width:1180px){
+.group-layout{display:grid;grid-template-columns:238px minmax(0,1fr);gap:16px;align-items:start}
+.group-layout>details{margin:0;position:sticky;top:10px;max-height:88vh;overflow:auto;padding:12px}
+.group-layout>div{min-width:0}
+}
+@media(max-width:600px){.metric-chart{padding:12px}.metric-point{grid-template-columns:minmax(0,1fr) auto;gap:6px}.metric-track{grid-row:2;grid-column:1/-1}}
+main[data-pilot] .crumbs{margin:0 0 6px}
+main[data-pilot] h1{font-size:27px;margin:0}
+main[data-pilot]>.page-head{margin-bottom:12px}
+main[data-pilot] .metric-chart [role=group]:not([hidden]){display:flex;flex-wrap:wrap;gap:4px}
+main[data-pilot] .metric-chart:has([aria-pressed=true]) [data-measure]>strong{display:none}
+main[data-pilot] .metric-chart:has([role=group][hidden]) [data-measure]>strong{display:block}
+main[data-pilot] .metric-chart .metric-point:hover b{color:#0c509c}
+@media(min-width:1050px){
+main[data-pilot]{padding:18px clamp(18px,2vw,34px)}
+main[data-pilot] .seo-scope[data-filter]{gap:8px 12px;padding:10px;font-size:13px}
+main[data-pilot] .seo-scope[data-filter] input:not([type=checkbox]),main[data-pilot] .seo-scope[data-filter] select{padding:5px 8px;margin-top:2px}
+main[data-pilot] .seo-scope[data-filter] input:not([type=checkbox]){width:126px}
+main[data-pilot] .seo-scope[data-filter] input:is([name=region],[name=language]){width:74px}
+main[data-pilot] .seo-scope[data-filter] input[name=seed]{width:170px}
+main[data-pilot] .seo-scope[data-filter] label{min-width:0}
+main[data-pilot] .tabs,main[data-pilot] .match-strip{margin:6px 0}
+main[data-pilot] .match-strip a,main[data-pilot] .tabs a{padding:6px 10px}
+main[data-pilot] .tiles{margin:10px 0}
+main[data-pilot] .tiles>*{padding:10px 14px}
+main[data-pilot] .metric-point{padding:5px 4px}
+main[data-pilot] .metric-point small{display:inline;margin-left:8px}
+main[data-pilot] .metric-chart{padding:12px 16px}
+main[data-pilot] .metric-chart [data-measure]{max-height:210px}
+main[data-pilot] .metric-chart p{margin:4px 0}
+main[data-pilot] .metric-chart .page-head{margin:0}
+main[data-pilot] .group-layout .table{margin:8px 0}
+}
+#navigation-toggle{font-size:13px;color:white;background:transparent;border:1px solid #71849a;padding:6px 10px}
+#navigation-toggle:hover{background:#294462}
+.layout.reading{display:block}
+.layout.reading>.tools,.layout.reading>aside{display:none}
+@media(max-width:600px){header{gap:9px}header>a:first-of-type{order:-1}header form.switch{flex:1;justify-content:end;gap:6px}header .switch select{max-width:32vw}header label[for=project]{position:absolute;width:1px;height:1px;overflow:hidden}}
+</style>

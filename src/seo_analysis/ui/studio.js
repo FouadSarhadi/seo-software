@@ -1,5 +1,50 @@
 // Progressive enhancement only. The server scopes every submitted row to the pinned view.
 const byId = id => document.getElementById(id);
+for (const chart of document.querySelectorAll('[data-chart]')) {
+  const controls = chart.querySelector('[role=group]');
+  if (!controls) continue;
+  const buttons = [...controls.querySelectorAll('button')];
+  const panels = [...chart.querySelectorAll('[data-measure]')];
+  const choose = index => {
+    buttons.forEach((button,i) => button.setAttribute('aria-pressed',String(index === i)));
+    panels.forEach((panel,i) => {panel.hidden = index !== i;});
+  };
+  buttons.forEach((button,i) => button.addEventListener('click',() => choose(i)));
+  choose(0);
+  controls.hidden = false;
+}
+const navigationToggle = byId('navigation-toggle');
+if (navigationToggle) {
+  const layout = document.querySelector('.layout');
+  const expand = open => {
+    layout.classList.toggle('reading', !open);
+    navigationToggle.setAttribute('aria-expanded', String(open));
+    navigationToggle.textContent = open ? 'Hide navigation' : 'Show navigation';
+  };
+  navigationToggle.hidden = false;
+  try { expand(sessionStorage.getItem('studio-navigation') !== 'hidden'); } catch { expand(true); }
+  navigationToggle.addEventListener('click', () => {
+    const open = layout.classList.contains('reading');
+    expand(open);
+    try { sessionStorage.setItem('studio-navigation',open ? 'shown' : 'hidden'); } catch { /* storage disabled */ }
+  });
+}
+const createToggle = byId('toggle-create');
+if (createToggle) {
+  const section = byId('create-project');
+  const show = open => {
+    section.hidden = !open;
+    createToggle.setAttribute('aria-expanded', String(open));
+    createToggle.textContent = open ? 'Close setup' : 'Create project';
+  };
+  createToggle.hidden = false;
+  show(location.hash === '#create-project' || !!section.querySelector('[role=alert]'));
+  createToggle.addEventListener('click', () => {
+    show(section.hidden);
+    if (!section.hidden) section.querySelector('input[name=name]').focus();
+  });
+  window.addEventListener('hashchange', () => {if (location.hash === '#create-project') show(true);});
+}
 const all = byId('all-page');
 if (all) {
   const form = all.form;

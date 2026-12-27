@@ -45,7 +45,7 @@ def main():
         ws=studio_workspace(Path(d))
         history=History(ws)
         history.add_project("Demo")
-        if "--review" in sys.argv:
+        if "--review" in sys.argv or "--pilot" in sys.argv:
             from seo_analysis.ui.dashboard import save
             from seo_analysis.core import tools
             from seo_analysis.app.runner import ToolRunner

@@ -102,7 +102,7 @@ def test_sync_and_drilldown(tmp_path, monkeypatch):
         comparison = overview.select_one(".recovery")
         assert "-5 clicks" in comparison.text and "12 sessions" in comparison.text
         assert "Asia/Tehran" in comparison.text and "properties/123" in comparison.text
-        assert dom(comparison.select_one(".dash-row a")["href"]).select_one("[name=terms]")["value"] == "بیمه"
+        assert dom(comparison.select_one("a.metric-point")["href"]).select_one("[name=terms]")["value"] == "بیمه"
         scoped=PAGE+"&start=2026-01-02&end=2026-01-02"
         doc=dom(scoped)
         assert "sort=decline" in doc.select_one("section[aria-label='Daily Search Console clicks'] a")["href"]

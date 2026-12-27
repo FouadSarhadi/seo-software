@@ -1,0 +1,24 @@
+﻿Key,Screen,Scope,Status,Expected result,Evidence
+R0.01,Atlas,Pilot,Local,Rebuild 43 state ratings against the inventory and retain each manual note,test_atlas_acceptance.py
+R0.02,Atlas,Pilot,Local,Reject a changed control and reject verification with missing Back evidence,test_atlas_acceptance.py
+R1.01,Navigation,Pilot,Local,Keyboard toggles sidebars and preserves collapsed choice after reload,rehearse.cjs --pilot
+R1.02,43,Pilot,Local,Show no measured clicks separately from zero campaigns,test_dashboard.py
+R1.03,43,Pilot,Local,Switch measures and open the project-specific campaign route,review.cjs
+R1.04,43,Pilot,Local,Create opens with focus and responds to a direct link,rehearse.cjs --pilot
+R1.05,40,Pilot,Local,A missing day remains a gap and keyboard navigation reports the selected day,test_dashboard.py and review.cjs
+R1.06,40,Pilot,Local,Follow a click decline to its Persian queries and reconcile the selected evidence,test_owned_workflow.py and review.cjs
+R1.07,42,Pilot,Local,Warnings and errors remain unavailable without a crawl,review.cjs and test_studio_audit.py
+R1.08,3,Pilot,Local,Switch ranking history to common search counts at both widths,review.cjs
+R1.09,17,Pilot,Local,Show at least three catalog rows at 1440 by 900 and stack topic groups at 390,rehearse.cjs --pilot
+R1.10,18 and 19,Pilot,Local,Retain active match mode with results and a group rail at both widths,rehearse.cjs --pilot
+R1.11,17 and 40,Pilot,Local,Selected and filtered CSV and Excel rows match the underlying fixture,rehearse.py --review
+R1.12,All five,Pilot,Local,No document overflow or external request at desktop or phone width,rehearse.cjs --pilot
+R1.13,3 and 40,Follow-up,Pending,Retain market period filters and prior sample after opening evidence and returning,Next R1 browser case
+R1.14,43,Follow-up,External,Reconcile property and snapshot ranges across live projects,Manual check 173 with authorized properties
+R1.15,42,Follow-up,External,Verify incomplete large crawls and cancellation on the intended host,TEST_LOG.md
+R1.16,3,Follow-up,External,Compare matched queries with a representative regional sample,Manual check 176 with authorized data
+S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
+S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
+S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md
+S.04,SEOquake,Secondary,External,Observe extension handoff and compare the local alternative,W7.md
+S.05,Search Discovery,Secondary,External,Validate repeated queries and Persian topic drift against a labelled sample,Manual check 26

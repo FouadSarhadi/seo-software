@@ -44,14 +44,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tests", nargs="*", help="Focused pytest files or node IDs")
     parser.add_argument("--checkpoint", action="store_true", help="Full local pytest and synthetic browser journeys")
+    parser.add_argument("--pilot", action="store_true", help="Run only the five R1 synthetic report journeys")
     parser.add_argument("--browser", action="store_true", help="Run synthetic browser checks without screenshots")
     parser.add_argument("--archive", type=Path, help="Verify the private archive locally")
     parser.add_argument("--paired", action="store_true", help="Include paired reference screenshots with --archive")
     args = parser.parse_args()
     if args.checkpoint and args.tests:
         parser.error("Choose focused tests or a full checkpoint.")
-    if not args.tests and not args.checkpoint and not args.browser and not args.archive:
-        parser.error("Supply focused tests or select --checkpoint, --browser or --archive.")
+    if not args.tests and not args.checkpoint and not args.browser and not args.pilot and not args.archive:
+        parser.error("Supply focused tests or select --checkpoint, --pilot, --browser or --archive.")
     if args.paired and not args.archive:
         parser.error("--paired requires --archive.")
     if args.archive and os.environ.get("CI"):
@@ -67,6 +68,8 @@ def main():
     if args.browser or args.checkpoint or args.paired:
         flags = ["--archive",str(args.archive.resolve())] if args.paired else ["--no-screenshots"]
         checks.append(("edge",python+[str(HERE/"rehearse.py"),"--review",*flags]))
+    elif args.pilot:
+        checks.append(("pilot",python+[str(HERE/"rehearse.py"),"--pilot"]))
     with TemporaryDirectory(dir=LOGS) as temp:
         env.update(TEMP=temp,TMP=temp,TMPDIR=temp)
         results = [run(label,cmd,env) for label,cmd in checks]

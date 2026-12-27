@@ -2,7 +2,7 @@
 <p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to use a keyword catalog.</p>
 {% else %}
 {% if studio_script %}
-<details {% if not catalogs %}open{% endif %}><summary>Import keyword catalog</summary>
+<details class="source-import" {% if not catalogs %}open{% endif %}><summary>Import keyword catalog</summary>
 <p>Use Keyword or کلمه کلیدی. Optional columns include Volume, Intent, KD % and CPC (USD). Use fa-IR for Persian in Iran. Leave unavailable values blank.</p>
 <form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="report" value="{{ report }}">
@@ -56,7 +56,7 @@
 <p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.provider or 'Imported keyword catalog' }}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
 {% if studio_script %}<div class="tiles">
 <article>Distinct normalized phrases<strong>{{ distinct }}</strong></article>
-<article>Reported volume sum<strong>{{ volume_total if volume_total is not none else '—' }}</strong>{{ measured }} phrases with one measured row</article>
+<article>Reported volume sum<strong>{{ '{:,}'.format(volume_total|int if volume_total==volume_total|int else volume_total) if volume_total is not none else '—' }}</strong>{{ measured }} phrases with one measured row</article>
 <article>Excluded from sum<strong>{{ distinct - measured }}</strong>Missing volume or multiple source rows</article></div>{% endif %}
 {% if scope_mismatch %}<p role="alert">This catalog does not verify the selected language and market. Choose a matching source or clear these filters.</p>{% endif %}
 {% if studio_script and review %}<section><div class="page-head"><h2>Bulk reconciliation</h2><a href="{{ catalog_href(reconcile=1) }}">Export all requested terms CSV</a></div>
@@ -89,8 +89,9 @@
 {% if bulk_missing %}<p>Absent from the filtered source:
 {% for term in bulk_missing %}<bdi>{{ term }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 {% if (studio_script or report == 'keyword-magic-tool-2-0') and topics and not bulk %}
+{% if studio_script %}<div class="group-layout">{% endif %}
 <details open><summary>Browse groups · {{ group_total|default(topics|length) }}</summary><h2>Topic groups</h2>
-<p>Grouped by the first normalized token outside the seed. Counts use distinct normalized phrases. Volume excludes phrases with missing or multiple rows.</p>
+<details><summary>How groups work</summary><p>Grouped by the first normalized token outside the seed. Counts use distinct normalized phrases. Volume excludes phrases with missing or multiple rows.</p></details>
 {% if studio_script %}
 <nav class="match-strip" aria-label="Sort topic groups">{% for k,label in [('count','By number'),('volume','By volume')] %}<a href="{{ catalog_href(group_order=k,group_summary_page=1) }}" {% if criteria.group_order==k %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 <a href="{{ catalog_href(export_groups=1) }}">Export groups CSV</a></nav>
@@ -102,6 +103,7 @@
 <details {% if criteria.topic==name %}open{% endif %}><summary><bdi>{{ name }}</bdi> · Subgroups</summary>
 <div class="links">{% for child,n in children[name] %}<a href="{{ catalog_href(topic=name,subtopic=child,page=1) }}"><bdi>{{ child }}</bdi> ({{ n }})</a>{% endfor %}</div></details>
 {% endfor %}{% endif %}</details>
+{% if studio_script %}<div>{% endif %}
 {% endif %}
 {% if keyword_rows %}
 <form method="post" action="/seo/keywords/save-catalog" data-basket="{{ project|e }}:{{ catalog }}">
@@ -126,5 +128,6 @@
 {% if catalog_page<catalog_pages %}<a href="{{ catalog_href(page=catalog_page+1) }}">Next</a>{% endif %}
 {% if not studio_script %}<a href="{{ catalog_href(download=1) }}">Export filtered CSV</a>{% endif %}</nav>
 {% else %}{% if bulk and not criteria.terms %}<p>Enter keywords to look up in the selected export.</p>{% else %}<p>No matching keywords in this export.</p>{% endif %}{% endif %}
+{% if studio_script and topics and not bulk %}</div></div>{% endif %}
 {% else %}<p>No keyword exports are saved for this project. Choose the Keywords source type when importing.</p>{% endif %}
 {% endif %}

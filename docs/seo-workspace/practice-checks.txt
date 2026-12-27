@@ -198,8 +198,16 @@ Build an editable brief|Open SEO Content Template. Use a saved search bundle or 
 168|Reference crawl|Choose a crawl containing a ranking reference. Preview again. Expand a reference page. Check heading order and description against the saved page. Older snapshots may only have the first H1.
 169|Page structure and readability|Compare the target with the reference sample. A URL that ranks for two phrases should contribute once to the median. Check a long sentence manually.
 170|Search evidence|Open the Word brief again. Compare one reference URL, date and capture ID with the evidence CSV. Check right-to-left text with a Persian assignment.
+Edit an article|Open SEO Writing Assistant. Use a test project with no client material.
 171|Writing Assistant / Start writing|Enter a target URL and phrases. Import a UTF-8 text file with Persian half-spaces and line breaks. Choose Analyze my text. Reopen the saved assignment and check your punctuation.
 172|Writing checks / Select sentence|Repeat a sentence over 30 words twice. Wait for Saved. Select the second sentence and replace it with a short one. Reopen and check that only the first is highlighted.
+Compare your reports|Use two or more practice projects. A striped bar means the measurement is unavailable. A zero is an observed value.
+173|Projects / Compare projects|Switch between Clicks and Campaigns. Check the dates. Select a campaign count and confirm the same project opens in Position Tracking.
+174|Dashboard / Pages losing clicks|Use the search sample from check 36. Select a page with a decline. Check its queries and dates. Return with Back.
+175|Site Audit / Audit comparison|Look below the project table. Switch from Site health to Errors. Open a site without a crawl and check that you see setup instead of a perfect score.
+176|Domain Overview / Ranking history|Compare Ranked keywords with Common searches. Select a date and check the sample. No common searches means there is no reliable ranking comparison.
+177|Keyword Magic Tool / Browse groups|Pick a group and check the table. Choose All groups. Narrow the window and check that groups move above the results.
+178|Hide navigation|Use Tab and Enter to hide the menus. Reload the page in the same tab. Choose Show navigation to bring the menus back.
 Use real data only when ready|These checks need permission or account access. Use a separate project for each real site. Keep credentials, account exports and unedited screenshots private. You can finish the sample exercises without these checks.
 10|Site Audit → Set up|Choose a site you manage. Start with a low page limit. Open a finding and save a review. Rerun with a smaller limit. Omitted pages should remain unassessed. After an authorized correction, rerun with the original scope and confirm the fix.
 11|Organic Traffic Insights → Google sources|Follow PHASE_4B2.md for setup. Start with Google Search Console, then add Google Analytics 4 if available. Match dates, property, channel and time zone. Compare a losing page with Google. Analytics sessions belong to pages, not individual queries.

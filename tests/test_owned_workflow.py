@@ -67,7 +67,7 @@ def test_decline_to_list_and_property_change(tmp_path):
         comparison = doc(str(response.url)).select_one(".recovery")
         assert "-30 clicks" in comparison.text and "-35 clicks" in comparison.text
         assert "Matches project website" in comparison.text
-        page_link = comparison.select_one(".dash-row a")["href"]
+        page_link = comparison.select_one("a.metric-point")["href"]
         query = doc(page_link)
         assert "19" in query.text and "70" in query.text
         assert query.select_one("tbody td:nth-child(3)").text == "-24"

@@ -45,7 +45,6 @@
 {% else %}<p class="dash-note">{{ overview.website or (rank.host ~ " (ranking sample)" if rank else "No project website set") }} · Latest available sources · Each report keeps its own date and market.</p>{% endif %}
 <nav class="dash-nav" aria-label="Dashboard sections"><a href="#overview">Overview</a><a href="#performance">Site performance</a>
 {% if project %}<a href="#search-console">Search Console</a><a href="{{ seo_url('organic-traffic-insights',project=project,source=source if source else '') }}">Google sources &amp; insights</a>{% endif %}</nav>
-{% if source %}{% include 'decline.html' %}{% endif %}
 {% for warning in overview.unavailable %}<p role="alert">{{ warning }}</p>{% endfor %}
 <div class="dash-metrics">
 <a href="{{ '#search-console' if project else setup }}" style="--tone:#1969cd">Organic clicks · selected dates
@@ -58,6 +57,7 @@
 <a href="{{ answers }}" style="--tone:#107365">AI sources
 <b>{{ number(ai.domains) if ai else '—' }}</b><small>{{ 'Cited domains across ' ~ ai.total ~ ' answers · Imported ' ~ ai.imported if ai else 'Import AI answers and citations' }}</small></a>
 </div>
+{% if source %}{% include 'decline.html' %}{% endif %}
 <h2 id="performance" style="margin-top:24px">Site performance</h2>
 <div class="dash-grid">
 <section><div class="dash-head"><h2>Top keywords</h2><small>Best organic position</small></div>

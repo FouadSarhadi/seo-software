@@ -106,6 +106,14 @@
 {% for market,n,here,there in regional %}<tr><td>{{ market }}</td><td>{{ n }}</td><td>{{ here if n else 'Unknown' }}</td><td>{{ there if n else 'Unknown' }}</td></tr>{% endfor %}</table></div></details>
 {% endif %}
 <h2>Observed keywords over time</h2>
+{% if report=='domain-overview' and trends %}
+{% set totals=[] %}{% set coverage=[] %}
+{% for date,n,past,present in trends %}
+{% set _=totals.append((date,go(day=date,baseline=''),past[0].keywords if n else none,n|string ~ ' common searches')) %}
+{% set _=coverage.append((date,go(day=date,baseline=''),n,'Compared with ' ~ state.day)) %}
+{% endfor %}
+{{ comparison_chart.chart('Ranking history',[('Ranked keywords',totals,none),('Common searches',coverage,none)],'Select a date to open that sample. Missing dates are omitted. A sample with no overlap cannot establish a ranking count.') }}
+{% endif %}
 {% if trends and matrix[0].keywords %}
 <p>Best position for {{ targets[0] }} · paired searches by date</p>
 <div style="display:flex;height:115px;align-items:end;gap:5px;overflow-x:auto">

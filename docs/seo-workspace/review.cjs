@@ -259,6 +259,11 @@ module.exports=async function review(browser,p,root){
       await p.locator('#day-index').press('ArrowRight');
       assert.match(await p.locator('.plot-head output').innerText(),/2026-01-02/);
     }
+    if(!dashboard){
+      const groups=p.locator('.group-layout>details');
+      const table=p.locator('.group-layout [data-basket]');
+      assert((await groups.boundingBox()).x < (await table.boundingBox()).x);
+    }
     const filter=p.locator('[data-filter]');
     await filter.locator(dashboard?'input[name=q]':'input[name=include]').fill(dashboard?'guide':'car');
     await filter.locator('.column-menu summary').click();
@@ -327,7 +332,7 @@ module.exports=async function review(browser,p,root){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(pictures)await p.screenshot({path:folder+'/w2-dashboard-'+width+'.png'});
   }
-  await p.locator('.recovery .dash-row a').click();
+  await p.locator('.recovery a.metric-point').click();
   await p.locator('tbody').getByText('خرید خودرو',{exact:true}).waitFor();
   assert.equal(await p.locator('tbody tr').first().locator('td').nth(2).innerText(),'-24');
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -342,7 +347,14 @@ module.exports=async function review(browser,p,root){
   assert((await p.locator('main').innerText()).includes('خرید خودرو'));
   await p.goto(root+'projects?order=change');
   assert((await p.locator('section[data-id]').first().innerText()).includes('Other'));
+  const projectChart=p.locator('[data-chart="Compare projects"]');
+  await projectChart.getByRole('button',{name:'Campaigns'}).press('Enter');
+  assert.equal(await projectChart.locator('[data-measure]:visible').getAttribute('data-measure'),'Campaigns');
+  assert((await projectChart.locator('[data-measure]:visible a').first().getAttribute('href')).includes('position-tracking'));
   await p.goto(root+'site-audit?order=health');
+  const auditChart=p.locator('[data-chart="Audit comparison"]');
+  await auditChart.getByRole('button',{name:'Errors'}).click();
+  assert(await auditChart.locator('[data-measure="Errors"] .missing').count()>0);
   await p.getByText('Warnings',{exact:true}).first().waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   console.log('W2 mobile import, losing page, Persian query, export, list and portfolios OK');
@@ -415,6 +427,11 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:900});
     const args='?project=Demo&target=a.test&rivals=b.test&dataset='+corpus;
+    await p.goto(root+'domain-overview'+args);
+    const rankingChart=p.locator('[data-chart="Ranking history"]');
+    await rankingChart.getByRole('button',{name:'Common searches'}).click();
+    assert(await rankingChart.locator('[data-measure]:visible a').count()>0);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await p.goto(root+'compare-domains'+args+'&focus_capture=both&q=red');
     const channels=p.locator('section[aria-label="Channel comparison"]');
     await channels.locator('[name=interval]').selectOption('months');

@@ -1,11 +1,11 @@
 """Beginner help shared by the Studio sidebar and Word tool directory."""
 
 TOOL_HELP = {
-    "projects": "Sort by Largest click decline to see which sites need attention. Check each date range, then select a project.",
-    "dashboard": "See one project's results. Open a page losing clicks to find its search terms. A dash means no reliable comparison is available.",
-    "site-audit": "Sort by errors, then open a finding to see affected pages. Compare crawls after a fix. Unassessed means the check was inconclusive.",
+    "projects": "Compare clicks or campaigns across projects. Check the dates. Select a site to open its report. Use Create project to add a site.",
+    "dashboard": "Review one project. Select a page losing clicks to see its queries. A dash means no reliable comparison.",
+    "site-audit": "Compare health, errors or warnings below the project table. Select a site to review findings. Check limited crawls separately.",
     "position-tracking": "Choose a campaign and date. Check Alerts for drops, Pages for ranking URLs and Collection queue for searches to check again.",
-    "domain-overview": "Choose a period and switch between days and months. Compare common searches to see which markets share evidence.",
+    "domain-overview": "In Ranking history, compare ranked keywords with common searches. Select a date to inspect that sample.",
     "organic-rankings": "Compare brand and feature results. In Competitors, group related hosts by domain and filter by shared searches.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",
@@ -13,7 +13,7 @@ TOOL_HELP = {
     "keyword-gap": "Choose a match mode for each rival. Filter with a dated keyword catalog. Weaker shows searches where every rival ranks ahead.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
-    "keyword-magic-tool": "Choose a match type or Questions only. Sort topic groups by phrase count or reported volume.",
+    "keyword-magic-tool": "Choose a match type. Pick a group beside the results or above them on a phone. Select All groups to go back.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
     "keyword-strategy-builder": "Save a plan. In Page map, give each page a URL and choose its parent. Restore an earlier version to undo a merge.",
     "saved-keywords": "Name your list, choose a market and paste one phrase per line. Add tags after commas or import a file later.",

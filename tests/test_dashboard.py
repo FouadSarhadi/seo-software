@@ -111,6 +111,11 @@ def test_dashboard_from_projects_with_zero_one_and_multiple_projects(tmp_path):
         assert created.url.path == "/seo/dashboard" and created.url.params["project"] == "First"
         assert open_dashboard()[0].url.params["project"] == "First"
         history.add_project("Second")
+        portfolio = BeautifulSoup(client.get("/seo/projects").text, "html.parser")
+        panel = portfolio.select_one('[data-chart="Compare projects"]')
+        assert len(panel.select('[data-measure="Clicks (GSC)"] .missing'))==2
+        assert [x.text for x in panel.select('[data-measure="Campaigns"] b')]==["0","0"]
+        assert all("position-tracking" in x["href"] for x in panel.select('[data-measure="Campaigns"] a'))
         response, doc = open_dashboard()
         assert response.url.params["project"] == doc.select_one("#project [selected]").text
         assert doc.select_one('a[href$="#create-project"]')

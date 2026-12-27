@@ -2,6 +2,29 @@
 
 Assessment baseline **SR 7f54652, 13 December 2026**. [Interactive scorecard](SR_ASSESSMENT.html) · [43-row matrix](SR_SCREEN_MATRIX.csv) · [Original delivery plan](roadmap.md) · [Manual log](TEST_LOG.md)
 
+## Active delivery order from 27 December 2026
+
+The R cycle supersedes the W task order below. Keep SR, the existing analysis engines, the 43-screen baseline and the working local evidence paths. The W sections remain the technical record and source of open acceptance checks. Match the saved SEO toolkit first. Other toolkit entries remain visible without implying that those products exist. Projects and Dashboard are separate destinations.
+
+**Current milestone.** The [R0 and R1 pilot](R0_R1.md) raised estimated parity from 62.37 to **62.87/100**. See the [interaction register](W0_WITNESSES.csv) and [feature checks](R_ACCEPTANCE.csv). The two scores to track separately are historical parity and demonstrated workflow coverage. Do not conflate fixture checks with live accuracy.
+
+**Next batch.** Continue R1 with reusable period and segment controls across Dashboard and Domain Overview. Preserve dates, market, device and evidence when drilling through or returning. Reuse these components for Position Tracking and the historical and link-type charts on Backlink Analytics screen 37. Keep each date's denominator visible and test missing samples separately from measured zero. Then take the R2 investigation through to a recorded action. Advance other work when an external comparison is blocked.
+
+| Cycle | Deliver together | Evidence needed to exit |
+|---|---|---|
+| R0, ongoing | Reconcile the atlas, prioritize unresolved actions, maintain the detailed acceptance register and secondary destinations. | A witnessed action records before, action, after and Back. Keep unknown controls open. Review changes by family at milestones. |
+| R1, active | Shared report headers, navigation, responsive tables, KPI cards, series, filters, legends, evidence detail, unavailable states and export controls. Start with Projects, Dashboard, Domain Overview, Keyword Magic and Site Audit. | Compare structure with saved HTML, keyboard and RTL behavior, useful first viewport, mobile flow, context retention, drill-down and filtered export. Extend across families after proving reuse. |
+| R2 | Carry a GSC decline from project to landing page to query, ranking evidence, audit, task, repeat crawl and subsequent search period. Add decay, CTR and cannibalization diagnostics. | Reconcile a synthetic case including missing days and changed scope. Then confirm an authorized property, GA4 channel and timezone. Keep page sessions separate from queries. |
+| R3 | Unify keyword evidence, related search traversal, questions, variants, intent, saved lists, clustering and monitoring through existing stores. | A Persian seed survives discovery, review, list, brief and tracking. Cycles and repeated nodes never consume unique-result goals. Validate against labelled answers and observed positions. |
+| R4 | Expand local competitor panels, page discovery, keyword gaps, SERP ownership and dated movements. | Reproduce denominators and weighted comparisons from comparable samples. Separate observed panels from market-wide estimates. |
+| R5 | Complete crawl rules, rendering, internal links, duplicates, structured data, performance, writing and content verification. | Close an issue on a fresh crawl and identify an omitted page as unassessed. Review Persian suggestions and accessible exports. |
+| R6 | Reconcile link sources, acquisition, loss, prospects, referring domains, graphs, sensor and AI mentions. | Reconstruct counts and excluded edges from evidence, compare dated panels, distinguish mentions from citations and suppress unsupported risk scores. |
+| R7 | Validate representative end-to-end agency tasks, scale, recovery, account boundaries, language, accessibility, packaging and help. | Complete local release checks, list unresolved external dependencies and record real-host outcomes before a production claim. |
+
+**Parallel evidence work.** Keep the W8 source plan active from R1. Inventory existing storage before extending it. Preserve dated inputs, local market, language, device, provenance, collection limits and repeatability. Add replay and retention checks first. Real collection starts only with permitted sources and applicable authorization. No paid calls, automatic pushes or special VPS layer. Keep external checks in the test log and continue independent work.
+
+**Batch discipline.** Group changes by shared behavior and complete workflows. Use focused local checks and a local commit per verified batch. Run broader browser checks when changing shared interactions. Compare private HTML locally for affected screens only. Reserve full CI for approved pushes. The 87 to 93 long-term range is a planning scenario, not a release threshold.
+
 ## User help and testing
 
 The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the question marks beside Studio tools. Each wave should update the relevant descriptions, add a practice check to the [testing workbook](SEO-Studio-Testing-Guide.docx) and keep [the full checklist](TEST_LOG.md) aligned. Verify hover, focus, touch dismissal and small-screen placement after navigation changes.
@@ -10,7 +33,7 @@ The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the que
 
 Run [the compact check](TEST_LOG.md#developer-verification) with the tests for the changed behavior. Read the summary first and open only the relevant failure logs. Keep manual and live-source checks in the testing log. Compare original screens locally when changing a workflow or resolving uncertainty. Reserve guide rendering for template or layout changes, likely overflow and final delivery. Full regression checks run in CI after an approved push, or locally at an integration checkpoint while work stays private. Do not push automatically.
 
-## Current review
+## Historical W-cycle review
 
 The [initial review](W0_W1.md) raised the estimate from 45.94 to 46.34. The [provider and position review](PROVIDER_PLAN.md#reassessment) reached 46.71. The [W2 review](W2.md) reached 47.41. The [W3 and W8B review](W3.md) reached 49.06. The [W4 and W8C review](W4.md) reached 51.61. The [W5 review](W5.md) reached 53.68. The [W6 review](W6.md) reached 56.28. The [W7 review](W7.md) brings the estimate to **58.48/100**. Earlier sections labelled baseline describe the original assessment. The current scorecard and matrix use the same 25 families. W2 is implemented and verified on local evidence. Real Google account reconciliation remains open. The local W3 workflow and the offline W8B comparison pilot are available. The local W4 competitive workflow and W8C observation checks are available. The W5 local link workflow is implemented. W6 local editorial plans, draft restoration and source checks are available. W7 local panel comparisons and AI evidence are available. [W8D offline checks](W8D.md) now evaluate supplied predictions against earlier baselines. Link setup raised the estimate from 58.48 to 58.66. Topic Research intake reached 59.04. Shared report controls reached 59.77. Topic grouping brings the estimate to **60.02/100**. Only screen 21 gains task and controls credit in this batch. The bulk features improve within their earlier ratings. The controls rating increased from 2 to 3 for screens 1, 2, 3, 6 and 7. Existing higher ratings and all source ratings held steady. Saved Keywords improves within its previous rating. Screens 31 and 29 now support domain, URL prefix and exact page lookup, source readiness and scoped CSV exports. This adds no credit for new data sources. No live estimates are enabled. Check dataset sufficiency explicitly and retain missing estimates when calibration is unsupported. Continue actionable interface and evidence gaps independently. Keep the W4 real-source validation and quantitative coverage checks open alongside it. The W8A spending controls remain a prerequisite for live third-party search.
 
@@ -160,7 +183,7 @@ Prepare source IDs, permitted scope, observation times, freshness, costs and imm
 
 **Exit** Every estimate is labelled, versioned and reproducible from preserved inputs. Compare against a simple baseline on unseen samples. Suppress unsupported estimates. Keep observed values accessible when a model is disabled.
 
-### Next actionable work after the W8D offline check
+### W-cycle follow-up history after the W8D offline check
 
 Local entry and setup work now covers 31, 29, 13 and 26. Topic Research matches saved evidence by country and checks titles separately. Saved Keywords supports initial tagged rows and keeps both records when a move would overwrite evidence. See cases 76 to 80. Finer location targeting, new observations and per-term merge choices remain open.
 
@@ -202,8 +225,7 @@ Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-
 
 [Writing Assistant](W6.md#writing-assistant-entry-and-sentence-editing) now accepts pasted text and UTF-8 files at entry and selects individual long sentences for editing. Screen 11 controls rise from 2 to 3. Screen 10 stays within its existing rating. Estimated parity is **62.37/100**.
 
-1. Continue with Backlink Analytics overview on screen 37. Chart historical trends and link types, reconcile counts with the filtered evidence and keep missing observations distinct from zero.
-2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
+The remaining chart, interaction and validation work now follows the R cycle at the top of this file.
 
 ## Boundaries and ongoing release discipline
 
