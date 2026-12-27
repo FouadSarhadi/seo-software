@@ -64,3 +64,35 @@ def trend(days, current, targets, mode, bands):
         past = analyze({date: subset}, date, targets, mode)["samples"]
         yield date, len(common), panel(past, targets, bands), panel(
             (current[q] for q in common), targets, bands)
+
+
+def observed_channels(days, targets, mode, term, topic, channel, interval):
+    """Count matching query-days once per target, even for multiple result URLs."""
+    from urllib.parse import urlsplit
+    from seo_analysis.research.competitive import matches
+    from seo_analysis.storage.keyword_store import keyword_key
+
+    periods = {}
+    for day, captures in sorted(days.items()):
+        period = day if interval=="days" else day[:7]
+        rows = periods.setdefault(period,[dict(target=t,period=period,eligible=0,hits=0,slots=0,records=[],preview=[])
+                                         for t in targets])
+        for query,capture in sorted(captures.items()):
+            if term.casefold() not in query.casefold() or (topic and (keyword_key(query).split() or [query])[0]!=topic):
+                continue
+            results = [r for r in capture.results if r.kind==channel]
+            if channel=="paid" and not results:
+                continue
+            for row in rows:
+                row["eligible"]+=1
+                positions = []
+                for result in results:
+                    url = url_key(result.url)
+                    if matches(urlsplit(url).hostname,url,row["target"],mode):
+                        positions.append(result)
+                row["hits"]+=bool(positions)
+                row["slots"]+=len(positions)
+                row["records"].append((day,query,capture.id,positions))
+                if positions and len(row["preview"])<10:
+                    row["preview"].append(row["records"][-1])
+    return [r for rows in periods.values() for r in rows]

@@ -397,6 +397,18 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:900});
     const args='?project=Demo&target=a.test&rivals=b.test&dataset='+corpus;
+    await p.goto(root+'compare-domains'+args+'&focus_capture=both&q=red');
+    const channels=p.locator('section[aria-label="Channel comparison"]');
+    await channels.locator('[name=interval]').selectOption('months');
+    await channels.getByRole('button',{name:'Compare period'}).click();
+    assert.match(await channels.locator('tbody tr').first().innerText(),/2 \/ 3/);
+    await channels.getByRole('link',{name:'Paid',exact:true}).click();
+    assert.match(await channels.locator('tbody tr').first().innerText(),/3 \/ 3/);
+    await channels.getByText('View details',{exact:true}).first().click();
+    await channels.getByText(/a.test\/ad/).first().waitFor();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await channels.getByRole('link',{name:'Backlinks',exact:true}).click();
+    await channels.getByText('Compare links',{exact:true}).waitFor();
     await p.goto(root+'top-pages'+args);
     await p.getByRole('link',{name:'1M',exact:true}).click();
     await p.getByRole('textbox',{name:'URL contains'}).fill('a.test/item');

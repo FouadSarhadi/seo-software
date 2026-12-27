@@ -18,7 +18,7 @@
 {% else %}
 <form class="controls">{% for k in ['project','dataset','target','mode','rivals','q'] %}{{ field(k,state[k]) }}{% endfor %}
 <label>Measurement scope<select name="scope">{% for id,s in scopes.items() %}<option value="{{ id }}" {% if id==state.scope %}selected{% endif %}>{{ s[:4]|join(' · ') }} · Top {{ s[4] }}</option>{% endfor %}</select></label><button>Load latest date</button></form></details>
-<form class="controls">{% for k in ['project','dataset','scope','section','topic','links','answers','brand','band','cohort','segment'] %}{% if state[k] %}{{ field(k,state[k]) }}{% endif %}{% endfor %}
+<form class="controls">{% for k in ['project','dataset','scope','section','topic','links','answers','brand','band','cohort','segment','channel','interval'] %}{% if state[k] %}{{ field(k,state[k]) }}{% endif %}{% endfor %}
 <label>Target<input name="target" value="{{ state.target }}" required></label><label>Match<select name="mode">{% for k,label in modes.items() %}<option value="{{ k }}" {% if state.mode==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
 {% if state.peer %}{{ field('peer',state.peer) }}<span>Rival scope · Exact host <a href="{{ go(peer='',rivals='') }}">Reset</a></span>{% endif %}
 <label>Competitors · one per line<textarea style="display:block;margin-top:5px;max-width:100%" name="rivals" rows="2" placeholder="Up to four targets">{{ state.rivals }}</textarea></label>
@@ -36,14 +36,15 @@
 <button>Analyze</button></form>
 {% if error %}<p role="alert">{{ error }}</p>{% else %}
 {% import "report_controls.html" as controls %}
-{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
+{{ controls.toolbar(report_view,go(q='',topic='',segment='All',band='',movement='',cohort='',page_url='',period='',channel='',interval='',from_day='',to_day='',change_filter='',order='keyword'),go(inspect=inspect or '',evidence_day=evidence_day if inspect and report=='top-pages' else '')) }}
 <a href="{{ seo_url('backlink-gap',project=project,target=primary_host) }}">Explore backlink coverage</a>
 <nav class="tabs">{% for slug,label in reports.items() %}<a href="{{ go(slug,section='overview',segment='All',band='',cohort='',movement='') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if state.topic %}<p>Topic · {{ state.topic }} <a href="{{ go(topic='') }}">Clear topic</a></p>{% endif %}
-<p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Only organic slots count. Absence applies to this sample.</p>
+<p>Latest complete capture per exact query on {{ state.day }} UTC · {{ scope[:4]|join(' · ') }} · Top {{ scope[4] }}. Ranking tables count organic slots only. Absence applies to this sample.</p>
 {% if report in ['organic-rankings','top-pages'] and (report=='top-pages' or state.section in ['overview','positions']) and not inspect %}
 <nav class="match-strip" aria-label="History period">{% for label in periods %}<a href="{{ go(period=label) }}" {% if period==label %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 <p>History ends on {{ state.day }} UTC. The comparison date is set separately.</p>{% endif %}
+{% if report=='compare-domains' and not inspect %}{% include 'peer_channels.html' %}{% endif %}
 {% if not samples %}<p role="status">No queries match this filter. Ranking coverage cannot be assessed.</p>{% endif %}
 {% if inspect %}
 <a id="back-report" href="{{ go() }}">← Back to {{ title }}</a><h2>{{ inspect }}</h2>

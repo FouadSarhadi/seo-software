@@ -9,7 +9,7 @@ TOOL_HELP = {
     "organic-rankings": "Choose a history period. Under Position Changes, find large moves or check which page took over a ranking.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Filter by URL and open a page to check its history. New and Lost use only searches measured on both dates.",
-    "compare-domains": "Add one rival per line. Each pair compares the row date with your selected date for the same searches.",
+    "compare-domains": "Add rivals, then compare organic results, recorded ads or a backlink sample. Monthly totals count each search once per day.",
     "keyword-gap": "Choose Weaker to find rivals ahead of you. Select searches and save them to a list for the same market.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
     "keyword-overview": "Check the date and market. In Bulk lookup, compare each source before filtering the primary catalog.",

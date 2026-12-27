@@ -12,7 +12,7 @@ from seo_analysis.research.links import normalize, edges, site
 from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, target
-from seo_analysis.research.competitive_panels import matched_pages, rank_bands, panel, trend, PERIODS, history_days
+from seo_analysis.research.competitive_panels import observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
@@ -136,6 +136,11 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     state = dict(order=order, project=project,dataset=dataset,scope=key,day=day,mode=mode,target=primary,
                  rivals=rivals,q=term,section=section,segment=segment,topic=topic)
     def href(dest=report, **changes):
+        if report=="compare-domains":
+            if "day" in changes or dest!=report:
+                changes.update(from_day="",to_day="")
+            if dest!=report:
+                changes.update(channel="",interval="")
         return link(dest, **(state | changes))
     ctx.update(state=state, scope=scope, days=sorted(days,reverse=True), go=href)
     try:
@@ -160,6 +165,41 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     if period!="All time":
         state["period"]=period
     ctx.update(period=period,periods=PERIODS)
+    if report=="compare-domains":
+        channel = params.get("channel","organic")
+        interval = params.get("interval","days")
+        if channel not in ("organic","paid","backlinks") or interval not in ("days","months"):
+            raise HTTPException(400,"Choose a valid comparison channel and interval.")
+        start = params.get("from_day") or min(window)
+        end = params.get("to_day") or day
+        if start not in days or end not in days or start>end or end>day:
+            raise HTTPException(400,"Choose observation dates in order through the report date.")
+        if params.get("from_day") or params.get("to_day"):
+            state.update(from_day=start,to_day=end)
+        if channel!="organic":
+            state["channel"]=channel
+        if interval!="days":
+            state["interval"]=interval
+        ctx.update(channel=channel,interval=interval,start_day=start,end_day=end,
+                   channel_days=sorted(d for d in days if d<=day))
+        if channel!="backlinks":
+            channel_rows = observed_channels({d:v for d,v in days.items() if start<=d<=end},
+                                             targets,mode,term,topic,channel,interval)
+            ctx.update(channel_rows=channel_rows)
+            if params.get("channel_csv"):
+                return table_export("channel-evidence",["Corpus","Engine","Market","Language","Device","Depth",
+                    "Mode","Channel","Interval","Period","Target","Eligible query-days","Matched query-days",
+                    "Results","Date UTC","Query","Capture","Recorded position","URL"],
+                    ([dataset,*scope,mode,channel,interval,row["period"],row["target"],row["eligible"],
+                      row["hits"],row["slots"],d,q,cid,r.rank if r else None,r.url if r else None]
+                     for row in channel_rows for d,q,cid,results in row["records"] for r in results or [None]))
+        elif params.get("channel_csv"):
+            if not ctx.get("link_stats"):
+                raise HTTPException(400,"Choose a backlink sample first.")
+            return table_export("peer-backlinks",["Source","Sample","Domain","Active pairs","Referring domains","Excluded pairs"],
+                ([state["links"],ctx["extra_sources"]["links"][state["links"]],host,
+                  n if n or excluded else None,refs if n or excluded else None,excluded]
+                 for host,n,refs,excluded in ctx["link_stats"]))
     if order != "keyword":
         def sort_value(s):
             ranks = s["ranks"] if order=="rank" else s["ranks"][1:]

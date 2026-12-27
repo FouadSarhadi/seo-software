@@ -1,8 +1,15 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–31 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–32 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Compare Domains channels, 27 December 2026
+
+Automated checks passed on 339 tests including eight focused competitive tests. Hazm and standalone Chromium were unavailable. Edge passed 120 route and viewport combinations plus the desktop and mobile channel journey with no external requests. All 43 archive hashes matched. Word rendered 4 and 32 pages. Practice page 31 was visually checked and its repeated URL example was clarified after checking the fixture.
+
+- [ ] Workbook page 31, cases 131 to 133. Compare the red searches. Check that a repeated URL adds a result slot without doubling the matched search. Confirm the paid result address.
+- [ ] Cases 134 and 135. Check the one-day export and the independently dated link file. An unobserved domain should show unknown coverage. Verify counts on a larger authorized corpus before using them for decisions.
 
 ## Saved backlink campaigns, 27 December 2026
 

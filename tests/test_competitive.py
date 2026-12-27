@@ -86,6 +86,21 @@ def test_competitor_journey(tmp_path):
         state = dict(project="Site",dataset=rid,focus_capture="both",target="a.test",rivals="b.test",q="red")
         for slug in REPORTS:
             assert doc("/seo/"+slug,**state).h1.text == REPORTS[slug]
+        compare="/seo/compare-domains"
+        def channel_rows(**params):
+            response=client.get(compare,params=state|dict(channel_csv=1,interval="months")|params)
+            assert response.status_code==200
+            return list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
+        own=[r for r in channel_rows() if r["Target"]=="a.test"]
+        assert len(own)==4 and {r["Matched query-days"] for r in own}=={"2"}
+        assert {r["Eligible query-days"] for r in own}=={"3"} and own[0]["Results"]=="3"
+        assert channel_rows(mode="host")[0]["Matched query-days"]=="1"
+        paid=channel_rows(channel="paid",from_day="2026-01-02")
+        assert len(paid)==4 and paid[0]["Matched query-days"]=="2" and paid[-1]["Matched query-days"]=="0"
+        assert {r["URL"] for r in paid}=={"","https://a.test/ad"}
+        assert "Import backlink evidence" in doc(compare,**state,channel="backlinks").text
+        for invalid in [dict(interval="weeks"),dict(channel="all"),dict(from_day="2026-01-02",to_day="2026-01-01")]:
+            assert client.get(compare,params=state|invalid).status_code==400
         domain = doc("/seo/domain-overview",**state)
         link = domain.select_one('a[href^="/seo/keyword-gap?"]')["href"]
         args = {k:v[0] for k,v in parse_qs(urlsplit(link).query).items()}

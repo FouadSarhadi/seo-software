@@ -107,6 +107,10 @@ def test_competitive_evidence(tmp_path):
         text=get("domain-overview",target="atlas.test",rivals="example.test",answers=ai,
                  brand="Atlas Bikes",links=links).text
         assert "3 active links from 2 referring domains" in text
+        peers=export("compare-domains",target="atlas.test",rivals="example.test",links=links,
+                     channel="backlinks",channel_csv=1)
+        assert [r["Active pairs"] for r in peers]==["","3"]
+        assert peers[1]["Referring domains"]=="2"
         assert "2 answers · 1 mentioning Atlas Bikes · 1 citing" in text
         assert "1 answer · 1 mentioning Atlas Bikes · 0 citing" in text
         assert client.get("/seo/domain-overview",params=state|dict(links=ai)).status_code==404
