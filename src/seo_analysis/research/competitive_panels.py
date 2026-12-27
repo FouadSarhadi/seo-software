@@ -1,0 +1,49 @@
+"""Paired organic evidence. Never treat an unmeasured query as an absence."""
+from collections import defaultdict
+from seo_analysis.core.urls import url_key
+
+
+def pages_by_query(rows):
+    pages = defaultdict(dict)
+    for row in rows:
+        for hit in row["hits"][0]:
+            pages[url_key(hit.url)].setdefault(row["query"], hit.rank)
+    return pages
+
+
+def matched_pages(current, previous):
+    common = current.keys() & previous.keys()
+    now, then = pages_by_query(current.values()), pages_by_query(previous.values())
+    result = []
+    for url in sorted(now.keys() | then.keys()):
+        new, old = now[url], then[url]
+        a, b = old.keys() & common, new.keys() & common
+        change = ("Unmeasured" if not (a or b) else "New" if not a else "Lost" if not b
+                  else "Gained" if len(b)>len(a) else "Declined" if len(a)>len(b)
+                  else "Changed" if a != b else "Stable")
+        result.append(dict(url=url, total=len(new), best=min(new.values(), default=None),
+                           before=len(a), after=len(b), gained=sorted(b-a), lost=sorted(a-b),
+                           change=change, delta=len(b)-len(a) if a or b else None,
+                           prior=sorted(old.keys())))
+    return sorted(result, key=lambda r: -r["total"])
+
+
+def rank_bands(depth):
+    return [(lo,min(hi,depth)) for lo,hi in [(1,3),(4,10),(11,20),(21,50),(51,depth)] if lo<=depth]
+
+
+def panel(rows, targets, bands):
+    ranked = [s["ranks"] for s in rows]
+    return [dict(target=t, keywords=sum(bool(r[i]) for r in ranked),
+                 buckets=[sum(lo <= (r[i] or 0) <= hi for r in ranked) for lo,hi in bands])
+            for i,t in enumerate(targets)]
+
+
+def trend(days, current, targets, mode, bands):
+    from seo_analysis.research.competitive import analyze
+    for date, values in sorted(days.items()):
+        common = current.keys() & values.keys()
+        subset = {q: values[q] for q in common}
+        past = analyze({date: subset}, date, targets, mode)["samples"]
+        yield date, len(common), panel(past, targets, bands), panel(
+            (current[q] for q in common), targets, bands)

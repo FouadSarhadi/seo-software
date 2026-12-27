@@ -1,0 +1,98 @@
+import csv
+from io import StringIO
+from pathlib import Path
+
+from bs4 import BeautifulSoup
+from fastapi.testclient import TestClient
+
+from seo_analysis.app.runner import ToolRunner
+from seo_analysis.core import tools
+from seo_analysis.research.competitive import analyze, index
+from seo_analysis.research.competitive_panels import matched_pages, trend
+from seo_analysis.research.imports import ExportInput
+from seo_analysis.research.observation_bundle import ObservationBundle, payload_digest
+from seo_analysis.storage.history import History
+from seo_analysis.storage.keyword_store import KeywordStore
+from seo_analysis.ui.seo_reports import save_bundle
+from seo_analysis.ui.studio import create_studio, studio_workspace
+
+DOCS = Path("docs/seo-workspace")
+SAMPLE = ObservationBundle.model_validate_json((DOCS/"example-competition.json").read_bytes())
+ORIGIN = "http://127.0.0.1:8766"
+
+
+def test_page_swap_and_depth():
+    days = index(SAMPLE)[0]["google","IR","fa","mobile",10]
+    current = {r["query"]:r for r in analyze(days,max(days),["a.test","b.test"],"domain")["samples"]}
+    old = current["red car"]["hits"][0][0].model_copy(update={"url":"https://a.test/prior"})
+    previous = {"red car":dict(query="red car",hits=[[old]]),"not repeated":current["red bike"]}
+    pages = matched_pages(current,previous)
+    assert [(p["change"],p["delta"]) for p in pages]==[("New",1),("Unmeasured",None),("Lost",-1)]
+    assert pages[0]["gained"]==pages[-1]["lost"]==["red car"]
+    for _,n,before,after in trend(days,current,["a.test","b.test"],"domain",[(1,3),(4,10)]):
+        assert all(sum(row["buckets"])==row["keywords"]<=n for row in before+after)
+
+
+def test_held_out_recall():
+    # Independent page and query labels for the rival, never used for target selection.
+    days = index(SAMPLE)[0]["google","IR","fa","mobile",10]
+    report = analyze(days,max(days),["b.test"],"host")
+    assert dict(report["pages"])=={"https://b.test/item":{"red car":1,"blue car":1,"blue bike":2}}
+    assert report["counts"]["b.test"]=={"red car","blue car","blue bike"}
+    other = analyze(days,max(days),["nota.test"],"host")
+    assert dict(other["pages"])=={"https://nota.test/item":{"green":1}}
+    assert other["counts"]["nota.test"]=={"green"}
+    scoped = analyze(days,max(days),["b.test","a.test"],"domain",peer_host=True)
+    assert scoped["counts"]["a.test"]=={"red car","blue bike"}
+
+
+def test_competitive_evidence(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("QA")
+    other = SAMPLE.captures[0].model_copy(update={"id":"second-country",
+        "effective_market":"GB","requested_market":"GB","query":"different market"})
+    captures = [*SAMPLE.captures,other]
+    rid=save_bundle(history,"QA",SAMPLE.model_copy(update={"captures":captures,
+        "captures_sha256":payload_digest(captures)}))
+    store=KeywordStore(history)
+    store.create_list("QA","Ideas","IR")
+    store.create_list("QA","Unrelated","GB")
+    result=ToolRunner(ws).run(tools.IMPORT,ExportInput(str(DOCS/"example-links.csv"),
+        "backlinks","Example","2026-01-03"),project="QA",log=lambda _:None)
+    assert result.status=="succeeded"
+    links=next(r["id"] for r in history.list_runs("QA") if r["tool"]==tools.IMPORT.id)
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as client:
+        state=dict(project="QA",dataset=rid,target="a.test",rivals="b.test")
+        def get(report,**extra):
+            response=client.get("/seo/"+report,params=state|extra)
+            assert response.status_code==200,response.text[:200]
+            return response
+        def export(report,**extra):
+            return list(csv.DictReader(StringIO(get(report,download=1,**extra).content.decode("utf-8-sig"))))
+        overview=BeautifulSoup(get("domain-overview").text,"html.parser")
+        market=next(a for a in overview.select("a") if "GB · 1 sampled" in a.text)
+        assert "different market" in client.get(market["href"]).text
+        assert "different market" not in overview.text
+        assert "GB · 0 sampled" in get("domain-overview",mode="host",q="red").text
+        pages=export("top-pages",cohort="New")
+        assert len(pages)==1 and pages[0]["Current keywords"]=="2" and pages[0]["Delta"]=="1"
+        assert not export("organic-rankings",section="positions",band="4")
+        assert export("organic-rankings",section="competitors")[0]["Union"]=="4"
+        doc=BeautifulSoup(get("keyword-gap",segment="Weaker").text,"html.parser")
+        form=doc.select_one("form[action*=save-gap]")
+        assert "Unrelated" not in form.text
+        token=form.select_one("[name=token]")["value"]
+        payload=dict(token=token,project="QA",dataset=rid,list="Ideas",row=form.select_one("[name=row]")["value"])
+        assert client.post("/seo/keywords/save-gap",data=payload|{"list":"Unrelated"}).status_code==400
+        assert client.post("/seo/keywords/save-gap",data=payload|{"row":"invalid"}).status_code==400
+        assert "red car" in client.post("/seo/keywords/save-gap",data=payload).text
+        response=client.post("/seo/panels/answers",data=dict(project="QA",token=token),
+                             files={"file":("answers.json",(DOCS/"example-answers.json").read_bytes())})
+        ai=response.url.params["dataset"]
+        text=get("domain-overview",target="atlas.test",rivals="example.test",answers=ai,
+                 brand="Atlas Bikes",links=links).text
+        assert "3 active links from 2 referring domains" in text
+        assert "2 answers · 1 mentioning Atlas Bikes · 1 citing" in text
+        assert "1 answer · 1 mentioning Atlas Bikes · 0 citing" in text
+        assert client.get("/seo/domain-overview",params=state|dict(links=ai)).status_code==404

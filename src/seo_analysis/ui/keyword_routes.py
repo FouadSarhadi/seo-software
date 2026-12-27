@@ -262,6 +262,17 @@ def register_keyword_actions(app, history, form, verify_token, detail, artifact_
                 submitted = csv_terms(fields.get("keywords", ""))
                 count = store.add(project, name, submitted)
                 notice = f"{count} added · {len(submitted)-count} already present."
+            elif action == "save-gap":
+                bundle_id = fields.get("dataset", "")
+                from seo_analysis.research.competitive import index
+                groups, _ = index(load_bundle(project,bundle_id))
+                captures = [c for days in groups.values() for queries in days.values()
+                            for c in queries.values() if c.id in set(rows)]
+                if not rows or len(captures)!=len(rows) or len({c.effective_market for c in captures})!=1:
+                    raise ValueError("Choose measured queries from one market.")
+                count = store.add(project,name,[(c.query,"") for c in captures],source_run=bundle_id,
+                                  source_refs={c.query:c.id for c in captures},location=captures[0].effective_market)
+                notice = f"{count} keywords added."
             elif action == "save-observation":
                 bundle_id = fields.get("dataset", "")
                 bundle = load_bundle(project, bundle_id)

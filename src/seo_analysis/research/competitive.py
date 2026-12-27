@@ -76,7 +76,7 @@ def classify(ranks):
     return labels
 
 
-def analyze(days, day, targets, mode, term="", segment="All", topic=""):
+def analyze(days, day, targets, mode, term="", segment="All", topic="", peer_host=False):
     if segment not in FILTERS or day not in days:
         raise ValueError("Unknown segment or observation date.")
     domains, pages, topics = defaultdict(set), defaultdict(dict), defaultdict(set)
@@ -97,7 +97,7 @@ def analyze(days, day, targets, mode, term="", segment="All", topic=""):
             host = urlsplit(url).hostname
             domains[host].add(query)
             for i, name in enumerate(targets):
-                if matches(host,url,name,mode):
+                if matches(host,url,name,"host" if i and peer_host else mode):
                     hits[i].append(r)
                     sets[name].add(query)
                     if i == 0:
@@ -128,7 +128,7 @@ def analyze(days, day, targets, mode, term="", segment="All", topic=""):
                 url = url_key(r.url)
                 host = urlsplit(url).hostname
                 for i,name in enumerate(targets):
-                    if matches(host,url,name,mode):
+                    if matches(host,url,name,"host" if i and peer_host else mode):
                         scores[i].add(query)
         history.append((date,len(common),[len(s) for s in scores],
                         [len(common & sets[t]) for t in targets]))

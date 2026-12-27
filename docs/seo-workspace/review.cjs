@@ -39,7 +39,7 @@ module.exports=async function review(browser,p,root){
   fs.mkdirSync(folder,{recursive:true});
   const archive=process.argv.indexOf('--archive');
   const screens=JSON.parse(fs.readFileSync('docs/seo-workspace/inventory.js','utf8').split(/=(.*)/s)[1].trim().replace(/;$/,'')).screens;
-  const routes={43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
+  const routes={2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
   const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   if(archive>0){
     const base=fs.realpathSync(process.argv[archive+1]);
@@ -53,7 +53,8 @@ module.exports=async function review(browser,p,root){
   }
   for(const [id,slug] of Object.entries(routes)){
     const mode=id==='18'?'broad':id==='19'?'exact':'';
-    await p.goto(root+slug+'?project=Demo'+(mode?'&seed=car&mode='+mode:''));
+    const scope=Number(id)<=8?'&target=a.test&rivals=b.test&section='+({5:'positions',6:'competitors'}[id]||'overview'):'';
+    await p.goto(root+slug+'?project=Demo'+scope+(mode?'&seed=car&mode='+mode:''));
     if(mode){
       assert.equal(await p.locator('.match-strip [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
@@ -194,5 +195,22 @@ module.exports=async function review(browser,p,root){
   await p.locator('[data-filter]').getByRole('button',{name:'Apply',exact:true}).click();
   await p.getByText('Bulk reconciliation',{exact:true}).waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bulk overflow');
+  await p.goto(root+'domain-overview?project=Demo');
+  const corpus=await p.locator('select[name=dataset] option').last().getAttribute('value');
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:900});
+    const args='?project=Demo&target=a.test&rivals=b.test&dataset='+corpus;
+    for(const report of ['domain-overview','compare-domains','keyword-gap','top-pages','organic-rankings']){
+      await p.goto(root+report+args);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Competitive overflow '+report+width);
+    }
+    await p.getByRole('link',{name:'Competitors',exact:true}).click();
+    await p.getByRole('link',{name:'2 shared',exact:true}).first().click();
+    await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();
+    await p.locator('tbody a').filter({hasText:'https://b.test/item'}).first().click();
+    await p.locator('#back-report').click();
+    await p.getByText('Shared · 2 keywords',{exact:true}).waitFor();
+  }
+  console.log('W4 competitive reports and shared rival page return OK');
   console.log('W3 saved GSC query, campaign, comparison, queue and mobile bulk OK');
 };

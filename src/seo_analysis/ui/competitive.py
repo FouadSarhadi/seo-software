@@ -1,14 +1,19 @@
 """Atlas competitive report screens in Studio."""
 from collections import Counter
+from datetime import datetime, timezone
 from hashlib import sha256
 import json
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException
 
-from seo_analysis.core.tools import AUDIT
+from seo_analysis.core.tools import AUDIT, IMPORT
+from seo_analysis.research.links import normalize, edges, site
+from seo_analysis.research.panels import AI_TOOL, AI_FILE, answers_model
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, target
+from seo_analysis.research.competitive_panels import matched_pages, rank_bands, panel, trend
+from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
 
@@ -32,6 +37,54 @@ def crawl_evidence(url, runs, detail, artifact):
                 return run, page
 
 
+def supplements(params, runs, detail, artifact, targets):
+    """Read only explicitly selected project imports, independently of the search date."""
+    options = {"links": {}, "answers": {}}
+    for run in runs:
+        if run["status"] != "succeeded":
+            continue
+        rid = run["id"]
+        if run["tool"] == AI_TOOL:
+            options["answers"][rid] = "Answers imported " + run["started"][:10]
+        elif run["tool"] == IMPORT.id:
+            source = detail(rid)["manifest"]["parameters"]
+            if source.get("kind")=="backlinks":
+                options["links"][rid] = f'{source.get("provider")} · {source.get("observed")}'
+    state = {key:params[key] for key in options if params.get(key)}
+    if any(value not in options[key] for key,value in state.items()):
+        raise HTTPException(404,"Unknown project evidence.")
+    evidence = dict(extra_sources=options)
+    if "links" in state:
+        raw = json.loads(artifact(detail(state["links"]),"dataset.json").read_text("utf8"))
+        links, skipped = normalize(raw["rows"])
+        evidence["link_stats"] = []
+        pairs = edges(links)
+        for name in dict.fromkeys(map(site,targets)):
+            found = [r for r in pairs if r["dest"]==name]
+            active = [r for r in found if {x["status"] for x in r["evidence"]}=={"active"}]
+            evidence["link_stats"].append((name,len(active),len({r["ref"] for r in active}),len(found)-len(active)))
+        evidence["invalid_links"]=skipped
+    if "answers" in state:
+        rows = json.loads(artifact(detail(state["answers"]),AI_FILE).read_text("utf8"))
+        brand = params.get("brand","").strip()
+        if len(brand)>120 or len(brand.splitlines())>1:
+            raise ValueError("Use one short brand name.")
+        state["brand"]=brand
+        groups = {}
+        for row in rows:
+            key = tuple(row[k] for k in ("platform","model","language"))
+            groups.setdefault(key,[]).append(row)
+        evidence["ai_stats"]=[]
+        for key, group in sorted(groups.items()):
+            stats = answers_model(group,dict(brands=brand))
+            dates = [datetime.fromisoformat(r["observed_at"].replace("Z","+00:00")).astimezone(
+                timezone.utc).date().isoformat() for r in group]
+            evidence["ai_stats"].append((key, stats["total"],stats["counts"].get(brand),
+                len(dict(stats["citations"]).get(site(targets[0]),set())),
+                min(dates),max(dates)))
+    return state, evidence
+
+
 def competitive(params, context, render, history, load_bundle, detail, artifact, runs, link):
     report, project, datasets = context["report"], context["project"], context["datasets"]
     ctx = dict(context, reports=REPORTS, modes=MODES, filters=FILTERS)
@@ -46,23 +99,23 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     if dataset not in {d["id"] for d in datasets}:
         raise HTTPException(404,"Unknown project corpus.")
     bundle = load_bundle(project,dataset)
-    groups, excluded = index(bundle)
-    scopes = {sha256(json.dumps(k).encode()).hexdigest()[:16]: k for k in sorted(groups)}
+    corpora, excluded = index(bundle)
+    scopes = {sha256(json.dumps(k).encode()).hexdigest()[:16]: k for k in sorted(corpora)}
     ctx.update(dataset=dataset, bundle=bundle, scopes=scopes, excluded=excluded)
     if not scopes:
         return show()
     focus = params.get("focus_capture")
     if focus:
-        match = next(((k,d) for k,s in scopes.items() for d,values in groups[s].items()
+        match = next(((k,d) for k,s in scopes.items() for d,values in corpora[s].items()
                       if any(c.id==focus for c in values.values())),None)
         if not match:
             return show(scopes={}, focus_error="This capture is incomplete, superseded or outside verified coverage.")
     key = match[0] if focus else params.get("scope") or max(
-        scopes, key=lambda k: (max(groups[scopes[k]]), len(groups[scopes[k]][max(groups[scopes[k]])]), scopes[k][-1]))
+        scopes, key=lambda k: (max(corpora[scopes[k]]), len(corpora[scopes[k]][max(corpora[scopes[k]])]), scopes[k][-1]))
     if key not in scopes:
         raise HTTPException(404,"Unknown measurement scope.")
     scope = scopes[key]
-    days = groups[scope]
+    days = corpora[scope]
     day = match[1] if focus else params.get("day") or max(days)
     mode = params.get("mode","domain")
     websites = history.targets(project)
@@ -86,10 +139,18 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         return link(dest, **(state | changes))
     ctx.update(state=state, scope=scope, days=sorted(days,reverse=True), go=href)
     try:
-        targets = [target(t.strip(),mode) for t in [primary,*rivals.splitlines()] if t.strip()]
+        peer_mode = "host" if report=="keyword-gap" and params.get("peer")=="host" else mode
+        targets = [target(primary,mode)]+[target(t.strip(),peer_mode) for t in rivals.splitlines() if t.strip()]
         if not primary or not targets or len(targets)>5 or len(set(targets))!=len(targets):
             raise ValueError("Choose one target and up to four distinct competitors.")
-        model = analyze(days,day,targets,mode,term,segment,topic)
+        peer_host = report=="keyword-gap" and params.get("peer")=="host"
+        if peer_host:
+            state["peer"]="host"
+        if report in ("domain-overview","compare-domains"):
+            extra, evidence = supplements(params,runs,detail,artifact,targets)
+            state.update(extra)
+            ctx.update(evidence)
+        model = analyze(days,day,targets,mode,term,segment,topic,peer_host)
     except ValueError as exc:
         return show(error=str(exc))
     if order != "keyword":
@@ -98,54 +159,99 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             return min((v for v in ranks if v),default=1001)
         for group in ("samples","gap_rows"):
             model[group].sort(key=sort_value)
-    if report in ("organic-rankings", "domain-overview"):
-        earlier = sorted((date for date in days if date < day), reverse=True)
-        baseline = params.get("baseline") or next(iter(earlier), "")
-        if baseline and baseline not in earlier:
-            return show(error="Choose a comparison date before the selected date, or use Previous observation.",
-                        earlier=earlier)
-        previous = {}
-        if baseline:
-            before = analyze({baseline: days[baseline]}, baseline, targets, mode, term, topic=topic)
-            previous = {row["query"]: row for row in before["samples"]}
-        changes = []
-        groups = ("All", "Improved", "Declined", "New", "Lost", "Unchanged")
-        counts = Counter()
-        for row in model["samples"]:
-            old = previous.get(row["query"])
-            row["previous"] = old
-            if not old:
-                continue
-            start, end = old["ranks"][0], row["ranks"][0]
-            if not (start or end):
-                continue
-            label = ("New" if not start else "Lost" if not end else
-                     "Improved" if end < start else "Declined" if end > start else "Unchanged")
-            row["movement"] = label
-            row["delta"] = start - end if start and end else None
-            changes.append(row)
-            counts[label] += 1
-        counts["All"] = len(changes)
-        movement = params.get("movement", "All") if section == "changes" else "All"
-        if movement not in groups:
-            raise HTTPException(400, "Unknown position filter.")
-        if params.get("baseline"):
-            state["baseline"] = baseline
-        if movement != "All":
-            state["movement"] = movement
-        selected_changes = [row for row in changes if movement in ("All", row["movement"])]
-        ctx.update(earlier=earlier, baseline=baseline, movement=movement, movements=groups,
-                   changes=selected_changes, movement_counts=counts,
-                   common=sum(bool(row["previous"]) for row in model["samples"]))
+    earlier = sorted((date for date in days if date < day), reverse=True)
+    baseline = params.get("baseline") or next(iter(earlier), "")
+    if baseline and baseline not in earlier:
+        return show(error="Choose a comparison date before the selected date, or use Previous observation.",
+                    earlier=earlier)
+    previous = {}
+    if baseline:
+        before = analyze({baseline: days[baseline]}, baseline, targets, mode, term, topic=topic, peer_host=peer_host)
+        previous = {row["query"]: row for row in before["samples"]}
+    changes = []
+    groups = ("All", "Improved", "Declined", "New", "Lost", "Unchanged")
+    counts = Counter()
+    for row in model["samples"]:
+        old = previous.get(row["query"])
+        row["previous"] = old
+        if not old:
+            continue
+        start, end = old["ranks"][0], row["ranks"][0]
+        if not (start or end):
+            continue
+        label = ("New" if not start else "Lost" if not end else
+                 "Improved" if end < start else "Declined" if end > start else "Unchanged")
+        row["movement"] = label
+        row["delta"] = start - end if start and end else None
+        changes.append(row)
+        counts[label] += 1
+    counts["All"] = len(changes)
+    movement = params.get("movement", "All") if section == "changes" else "All"
+    if movement not in groups:
+        raise HTTPException(400, "Unknown position filter.")
+    if params.get("baseline"):
+        state["baseline"] = baseline
+    if movement != "All":
+        state["movement"] = movement
+    selected_changes = [row for row in changes if movement in ("All", row["movement"])]
+    ctx.update(earlier=earlier, baseline=baseline, movement=movement, movements=groups,
+               changes=selected_changes, movement_counts=counts,
+               common=sum(bool(row["previous"]) for row in model["samples"]))
     totals = Counter(label for s in model["samples"] for label in s["labels"])
     totals["All"] = sum(any(s["ranks"]) for s in model["samples"])
     ctx.update(model, totals=totals, targets=targets, canonical=url_key,
                primary_host=targets[0] if mode in ("host","domain") else urlsplit(targets[0]).hostname)
     own = [s for s in model["samples"] if s["hits"][0]]
-    bands = [(1,3),(4,10),(11,20),(21,50),(51,scope[-1])]
+    bands = rank_bands(scope[-1])
+    current = {s["query"]: s for s in model["samples"]}
+    ctx.update(matrix=panel(current.values(),targets,bands), bands=bands)
+    if report in ("domain-overview", "compare-domains", "organic-rankings") and section in ("overview","positions"):
+        ctx["trends"] = list(trend(days,current,targets,mode,bands))
+    if report == "domain-overview":
+        markets = []
+        for code, other in scopes.items():
+            if other[:1]+other[2:] != scope[:1]+scope[2:] or day not in corpora[other]:
+                continue
+            data = analyze({day:corpora[other][day]},day,targets,mode,term,topic=topic)
+            markets.append((code, other[1], len(data["samples"]),len(data["counts"][targets[0]])))
+        ctx["markets"] = markets
+    if report=="keyword-gap":
+        ctx["lists"] = [item for item in KeywordStore(history).lists(project) if item["market"]==scope[1]]
+    if report=="top-pages":
+        choices = ("All","New","Lost","Gained","Declined","Changed","Stable","Unmeasured")
+        selection = params.get("cohort","All")
+        if selection not in choices:
+            raise HTTPException(400,"Unknown page cohort.")
+        if selection!="All":
+            state["cohort"]=selection
+        pages = matched_pages(current,previous)
+        series = []
+        for date in sorted(days):
+            if date>day:
+                continue
+            matched = current.keys() & days[date].keys()
+            by_date = analyze({date:{q:days[date][q] for q in matched}},date,targets[:1],mode)
+            series.append((date,len(matched),len(by_date["pages"]),
+                           len({url_key(r.url) for q in matched for r in current[q]["hits"][0]})))
+        ctx["page_series"]=series
+        visible = [p for p in pages if selection in ("All",p["change"])]
+        ctx.update(page_rows=visible,cohort=selection,cohorts=choices,
+                   page_counts=Counter(p["change"] for p in pages),page_total=len(pages))
+    if report=="organic-rankings" and section=="positions" and params.get("band"):
+        band = params["band"]
+        if band not in {str(lo) for lo,hi in bands}:
+            raise HTTPException(400,"Unknown rank range.")
+        state["band"]=band
+        own = [s for s in own if int(band)<=s["ranks"][0]<=dict(bands)[int(band)]]
+    if report=="organic-rankings" and section=="competitors":
+        points = {}
+        for host,n,shared in model["competitors"]:
+            points.setdefault((n,shared),[]).append(host)
+        ctx["plot"] = [(n,shared,hosts) for (n,shared),hosts in list(points.items())[:30]]
+
     distribution = [(lo,min(hi,scope[-1]),sum(lo<=s["ranks"][0]<=hi for s in own))
                     for lo,hi in bands if lo<=scope[-1]]
-    ctx.update(positions=own, distribution=distribution, slots=sum(len(s["hits"][0]) for s in own))
+    ctx.update(positions=own, distribution=distribution, slots=sum(len(s["hits"][0]) for s in model["samples"]))
     url = params.get("inspect")
     if url:
         related = [(s,r) for s in model["samples"] for hit in s["hits"] for r in hit if url_key(r.url)==url]
@@ -167,16 +273,23 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                   row["ranks"][0], row["movement"], row["delta"],
                   next((r.url for r in row["previous"]["hits"][0]), None),
                   next((r.url for r in row["hits"][0]), None)] for row in selected_changes))
+        if report=="top-pages":
+            return table_export(report,["Corpus","Engine","Market","Language","Device","Depth","Mode","Target",
+                "Previous UTC","Date UTC","Common queries","Page","Current keywords","Best position",
+                "Previous paired","Current paired","Delta","Cohort","Added queries","Lost queries"],
+                ([dataset,*scope,mode,targets[0],baseline,day,ctx["common"],p["url"],p["total"],p["best"],
+                  p["before"] if p["delta"] is not None else None,p["after"] if p["delta"] is not None else None,
+                  p["delta"],p["change"]," | ".join(p["gained"])," | ".join(p["lost"])] for p in visible))
         selected = model["gap_rows"] if report=="keyword-gap" else own
         if report=="compare-domains":
             selected = model["samples"]
         if report=="organic-rankings" and section=="competitors":
             return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
-                                "Mode","Target","Host","Queries","Shared"],
-                                ([dataset,day,*scope,mode,targets[0],*row] for row in model["competitors"]))
+                                "Mode","Target","Host","Queries","Shared","Union"],
+                                ([dataset,day,*scope,mode,targets[0],*row,len(own)+row[1]-row[2]] for row in model["competitors"]))
         return table_export(report,["Corpus","Date UTC","Engine","Market","Language","Device","Depth",
-                            "Mode","Query","Capture","Target","Organic rank","URL","Segment"],
-                            ([dataset,day,*scope,mode,s["query"],s["capture"].id,name,
+                            "Mode","Peer mode","Query","Capture","Target","Organic rank","URL","Segment"],
+                            ([dataset,day,*scope,mode,peer_mode,s["query"],s["capture"].id,name,
                               r.rank if r else None,r.url if r else None,", ".join(s["labels"])]
                              for s in selected for name,hit in zip(targets,s["hits"])
                              for r in hit or [None]))

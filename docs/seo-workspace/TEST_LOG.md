@@ -1,6 +1,6 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–11 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–15 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
@@ -92,6 +92,20 @@ Use the [worked example](W2.md) and a fresh Review traffic project. These are ma
 - [ ] **38 — Drill down.** Open /cars. Check 19 visible query clicks against 25 page clicks. Export filtered CSV. Expect −24 for خرید خودرو and a blank change for قیمت خودرو. Save the first query to Recovery, market IR.
 - [ ] **39 — Switch context.** Open Recovery in Saved Keywords. Switch projects and return. Confirm the list and snapshots stay separate. At the connected milestone, repeat case 11, switch GSC properties and back, and record the property, dates, filters, stream, channel, time zones, totals and unexplained differences. Never send credential files.
 - [ ] **40 — Verify a fix.** Sort Site Audit by Most errors. Use the authorized site from case 10. Review a finding, make a known fix and rerun. Check New, Fixed, Persistent and Unassessed against the original URLs. A smaller crawl must leave skipped URLs unassessed. If configured, compare PageSpeed lab values to their own report and mobile CrUX percentiles to their own collection period.
+
+## W4 and W8C
+
+Developer checks on 27 December 2026 included 305 passing tests, two optional skips (Hazm and standalone Chromium), and one Starlette warning. Nine focused competitive and panel tests passed with the added market and held-out examples. Edge completed the shared-host → Gap → URL → Back workflow at 1440 and 390 pixels and 120 route checks across four widths with no external requests. All 43 archive hashes matched. The paired run captured 15 states. Both guides rendered in Word at 4 and 15 pages. Run tests/test_w4.py with tests/test_competitive.py and tests/test_panels.py, then use the archive and rehearsal commands below. Add --archive with the private Semrush folder to rehearse.py --review to regenerate the reference pairs.
+
+Use [the competitive example](W4.md) and page 14 of the testing workbook. These checks remain open for the tester.
+
+- [ ] **46** Confirm that five searches today yield just one comparable search for January 1. Check both peer rows.
+- [ ] **47** Open the two shared searches from Organic Rankings → Competitors. Inspect a rival URL and return to the same filter.
+- [ ] **48** Save red car from Weaker to an IR list. Check one term and the original evidence.
+- [ ] **49** Export New under Top Pages. Check that two current terms give a paired gain of one. Confirm the subdomain page is unmeasured.
+- [ ] **50** Compare the link and AI samples in the same project. Count distinct active pairs and check mentions separately from citations.
+
+For a later live check, keep an independent list of known competitor pages and terms outside the source used to discover them. Record country, date, engine, language, device, measured depth and coverage. Repeat an authorized prompt set by model and language. Record gaps and disagreement. No real-data check blocks W5.
 
 ## W3 and W8B
 

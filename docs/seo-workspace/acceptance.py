@@ -5,7 +5,7 @@ from pathlib import Path
 from statistics import mean
 
 ROOT = Path(__file__).parent
-REHEARSED = {17,18,19,22,40,41,42,43}
+REHEARSED = {2,3,4,5,6,7,8,17,18,19,22,40,41,42,43}
 
 
 def build():
