@@ -15,7 +15,7 @@ from seo_analysis.research.competitive import FILTERS, MODES, analyze, index, ma
 from seo_analysis.analysis.fa_text import tokenize
 from seo_analysis.research.competitive_panels import observed_channels, matched_pages, rank_bands, panel, trend, PERIODS, history_days
 from seo_analysis.storage.keyword_store import KeywordStore, keyword_key
-from seo_analysis.research.keyword_views import catalog_rows
+from seo_analysis.ui.catalog_metrics import keyword_metrics
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
 
@@ -127,38 +127,6 @@ def competitor_rows(model, target_name, mode, params, state):
         key = {"shared":shared,"reach":total,"overlap":shared/(len(own)+total-shared)}[order]
         return (-key,-shared,-total,name)
     return sorted(result,key=sort_key)
-
-
-def keyword_metrics(params, runs, detail, artifact, day, scope, state):
-    catalogs = {}
-    for run in runs:
-        if run["tool"]!=IMPORT.id or run["status"]!="succeeded":
-            continue
-        meta = detail(run["id"])["manifest"]["parameters"]
-        locale = (meta.get("locale") or "").replace("_","-").casefold()
-        if (meta.get("kind")=="keywords" and meta.get("observed")==day
-                and locale==f"{scope[2]}-{scope[1]}".casefold()):
-            catalogs[run["id"]] = meta.get("provider") or "Keyword import"
-    chosen = params.get("metrics")
-    grouped = defaultdict(list)
-    intent = params.get("intent","").strip()
-    minimum = params.get("min_demand","").strip()
-    if chosen:
-        if chosen not in catalogs:
-            raise HTTPException(400,"Choose a project catalog matching date, market and language.")
-        data = json.loads(artifact(detail(chosen),"dataset.json").read_text("utf8"))
-        for row in catalog_rows(data,"","all","",""):
-            grouped[keyword_key(row["term"])].append(row)
-        state["metrics"]=chosen
-        if intent:
-            state["intent"]=intent
-        if minimum:
-            if not minimum.isdecimal() or len(minimum)>15:
-                raise HTTPException(400,"Minimum reported volume must be a nonnegative integer.")
-            state["min_demand"]=minimum
-    elif minimum or intent:
-        raise HTTPException(400,"Select a keyword catalog before filtering its measurements.")
-    return catalogs, grouped
 
 
 def competitive(params, context, render, history, load_bundle, detail, artifact, runs, link):

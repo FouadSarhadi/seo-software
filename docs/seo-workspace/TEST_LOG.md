@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R3 keyword strategy measurements, 27 December 2026
+
+- [ ] Workbook 197. Pair the English January 2 snapshot in example-editorial.json with example-gap.csv imported as en-IR. Check zero volume, missing data and provider intent in both layouts and the download. Switch to a different language and confirm the catalog is unavailable.
+- [ ] Try a real same-day catalog and compare individual phrases. Check that the entire page remains together when one phrase qualifies. Reapply the catalog after editing a plan. The measurements belong to the view and are not saved into plan revisions.
+
+Fifteen focused tests, 120 browser route and viewport checks, guide validation, lint and type checks passed. The saved Keyword Magic controls and Strategy Builder table and pages informed the review. The local sample verifies data alignment and filtered membership. Screen 24 remains 62.5 and historical parity 62.91/100. Catalog coverage is conditional on matching imports. Live coverage and broader batch reassignment remain open.
+
 ## R3 discovery relevance, 27 December 2026
 
 - [ ] Workbook 196. Import [the labelled graph](sample-labels.csv). Check Broad and Focused results and override one suggestion with Keep. Verify the selected relevance after reopening a saved exploration.

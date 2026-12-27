@@ -47,19 +47,35 @@
 {% elif state.dataset %}<p>No complete comparable observations in this corpus.</p>{% endif %}
 {% endif %}
 {% if report=='keyword-strategy-builder' %}
+{% macro measurement(q) %}{% set m=measures[q] %}
+{% if m.question %}<small>Question pattern</small>{% endif %}
+{% if state.metrics %}<small>{% if m.status=='Matched' %}Volume {{ m.volume if m.volume is not none else 'unknown' }} / {{ m.intent or 'Unknown intent' }}{% if m.source!=q %} (catalog phrase <bdi>{{ m.source }}</bdi>){% endif %}{% else %}{{ m.status }}{% endif %}</small>{% endif %}
+{% endmacro %}
+{% if snapshot %}<form class="controls" aria-label="Strategy measurements">
+{{ field('project',project) }}{{ field('layout','map' if map_view else 'table') }}
+{% if plan %}{{ field('plan',plan.plan) }}{{ field('filter',plan_filter) }}{% else %}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}{% endif %}
+{% if catalog_options %}<label>Keyword catalog<select name="metrics"><option value="">Off</option>
+{% for id,name in catalog_options.items() %}<option value="{{ id }}" {% if state.metrics==id %}selected{% endif %}>{{ name }} / {{ id[:8] }}</option>{% endfor %}</select></label>{% if plan and state.metrics %}
+<label>Intent<select name="intent"><option value="">All</option>{% if state.intent and state.intent not in intent_choices %}<option selected>{{ state.intent }}</option>{% endif %}{% for label in intent_choices %}<option {% if state.intent==label %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Minimum volume<input type="number" min="0" name="min_demand" value="{{ state.min_demand }}"></label>
+<small>Matching pages keep all phrases in the table and export. One phrase must satisfy both measurements.</small>
+<a href="{{ seo_url(report,project=project,plan=plan.plan,filter=plan_filter,layout='map' if map_view else 'table') }}">Clear measurements</a>
+{% endif %}<button>Show measurements</button>
+{% else %}<a href="{{ seo_url('keyword-magic-tool',project=project) }}">Import a keyword catalog</a>{% endif %}
+<small>{{ snapshot.locale }} / {{ snapshot.observed }}. Volume and intent come from one matching catalog row per phrase. Question patterns use wording. Neither changes URL groups.</small></form>{% endif %}
 {% macro plan_fields(op,key) %}{{ action(op) }}{{ field('plan',plan.plan) }}{{ field('base',plan.version) }}{{ field('key',key) }}{% endmacro %}
 {% if plans %}<nav class="match-strip" aria-label="Saved plans">{% for p in plans %}<a href="{{ seo_url(report,project=project,plan=p.plan,layout='map') }}" {% if plan and p.plan==plan.plan %}aria-current="page"{% endif %}>{{ p.name }} · v{{ p.version }}</a>{% endfor %}</nav>{% endif %}
 {% if plan %}
-<div class="page-head"><h2>{{ plan.name }} · v{{ plan.version }}</h2><a class="button" href="{{ seo_url(report,project=project,plan=plan.plan,filter=plan_filter,download=1) }}">Export filtered plan</a></div>
-<nav class="tabs">{% for layout,label in [('table','Strategy table'),('map','Page map')] %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout=layout,filter=plan_filter) }}" {% if map_view==(layout=='map') %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
-<form class="controls">{{ field('project',project) }}{{ field('plan',plan.plan) }}{{ field('layout','map' if map_view else 'table') }}<label>Phrase, URL or tag<input name="filter" value="{{ plan_filter }}" dir="auto"></label><button>Filter plan</button></form>
-{% if total_pages>25 %}<nav class="tabs">{% for start in range(0,total_pages,25) %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout='map' if map_view else 'table',filter=plan_filter,offset=start) }}" {% if start==offset %}aria-current="page"{% endif %}>{{ start+1 }}–{{ [start+25,total_pages]|min }}</a>{% endfor %}</nav>{% endif %}
+<div class="page-head"><h2>{{ plan.name }} · v{{ plan.version }}</h2><a class="button" href="{{ seo_url(report,project=project,plan=plan.plan,filter=plan_filter,download=1,**metric_filters) }}">Export filtered plan</a></div>
+<nav class="tabs">{% for layout,label in [('table','Strategy table'),('map','Page map')] %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout=layout,filter=plan_filter,**metric_filters) }}" {% if map_view==(layout=='map') %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<form class="controls">{{ field('project',project) }}{{ field('plan',plan.plan) }}{% for k,v in metric_filters.items() %}{{ field(k,v) }}{% endfor %}{{ field('layout','map' if map_view else 'table') }}<label>Phrase, URL or tag<input name="filter" value="{{ plan_filter }}" dir="auto"></label><button>Filter plan</button></form>
+{% if total_pages>25 %}<nav class="tabs">{% for start in range(0,total_pages,25) %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout='map' if map_view else 'table',filter=plan_filter,offset=start,**metric_filters) }}" {% if start==offset %}aria-current="page"{% endif %}>{{ start+1 }}–{{ [start+25,total_pages]|min }}</a>{% endfor %}</nav>{% endif %}
 {% if plan.version>1 %}<form class="controls" method="post" action="/seo/content/action">{{ plan_fields('undo','') }}<label>Earlier plan<select name="version">{% for v in range(plan.version-1,0,-1) %}<option value="{{ v }}">v{{ v }}</option>{% endfor %}</select></label><button>Restore as new version</button></form>{% endif %}
 {% if map_view %}<p>Each pillar is a main page. Choose a pillar under Edit page to nest a supporting page. Merging keeps the destination URL and tag. Restore an earlier version to undo a change.</p>
 {% for key,p in visible_pages %}<section class="{{ 'branch' if p.parent else '' }}" data-plan-page="{{ key }}">
 <small>{{ 'Subpage of ' ~ plan.pages[p.parent].terms[0] if p.parent else 'Pillar' }} · {{ p.tag or 'Untagged' }}</small>
 <h3 dir="auto">{{ p.terms[0] }}</h3><p>{{ p.target or 'Unassigned' }}</p>
-{% for q in p.terms %}{% if q in captures %}<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=captures[q].id) }}"><bdi>{{ q }}</bdi></a> {% else %}<bdi>{{ q }}</bdi> {% endif %}{% endfor %}
+{% for q in p.terms %}{% if q in captures %}<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=captures[q].id) }}"><bdi>{{ q }}</bdi></a> {% else %}<bdi>{{ q }}</bdi> {% endif %}{{ measurement(q) }}{% endfor %}
 <details><summary>Edit page</summary>
 <form class="controls" method="post" action="/seo/content/action">{{ plan_fields('assign',key) }}
 <label>Target URL<input type="url" name="target" value="{{ p.target }}"></label><label>Tag<input name="tag" maxlength="60" value="{{ p.tag }}"></label>
@@ -72,13 +88,13 @@
 <a href="{{ seo_url('seo-content-template',project=project,plan=plan.plan,key=key) }}">Build template</a>
 {% for draft in assignments.get(as_tuple(p.terms|sort(case_sensitive=true)),[]) %} · <a href="{{ seo_url('seo-writing-assistant',project=project,doc=draft.document) }}">Draft · {{ draft.target }}</a>{% endfor %}</section>
 {% else %}<p>No matching pages.</p>{% endfor %}
-{% else %}<div class="table"><table><tr><th>Phrase</th><th>Page</th><th>Pillar</th><th>Tag</th><th>Target</th></tr>
-{% for key,p in visible_pages %}{% for q in p.terms %}<tr><td dir="auto">{{ q }}</td><td><a href="{{ seo_url('seo-content-template',project=project,plan=plan.plan,key=key) }}">{{ p.terms[0] }}</a></td><td>{{ plan.pages[p.parent].terms[0] if p.parent else 'Main page' }}</td><td>{{ p.tag }}</td><td>{{ p.target or 'Unassigned' }}</td></tr>{% endfor %}{% endfor %}</table></div>{% endif %}
+{% else %}<div class="table"><table><tr><th>Phrase</th><th>Measurements</th><th>Page</th><th>Pillar</th><th>Tag</th><th>Target</th></tr>
+{% for key,p in visible_pages %}{% for q in p.terms %}<tr><td dir="auto">{{ q }}</td><td>{{ measurement(q) }}</td><td><a href="{{ seo_url('seo-content-template',project=project,plan=plan.plan,key=key) }}">{{ p.terms[0] }}</a></td><td>{{ plan.pages[p.parent].terms[0] if p.parent else 'Main page' }}</td><td>{{ p.tag }}</td><td>{{ p.target or 'Unassigned' }}</td></tr>{% endfor %}{% endfor %}</table></div>{% endif %}
 {% else %}
 {% if captures or brief %}<form class="controls" method="post" action="/seo/content/action">{{ action('plan') }}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}<label>Plan name<input name="name" maxlength="100" required></label><button>{{ 'Save as plan' if captures else 'Plan latest 50 brief items' }}</button></form>{% endif %}
 <nav class="tabs"><a href="{{ seo_url(report,**state) }}">Strategy table</a><a href="{{ seo_url(report,layout='map',**state) }}">Page map</a><a href="{{ seo_url(report,download=1,**state) }}">Export membership</a></nav>
 <p>{{ captures|length }} exact queries · {{ groups|length }} groups. Connected queries share at least two organic URLs and at least half the combined URL set. Assignments require an editor decision.</p>
-{% macro group_card(g,i) %}{% for q in g.queries %}<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=captures[q].id) }}"><bdi>{{ q }}</bdi></a> {% endfor %}
+{% macro group_card(g,i) %}{% for q in g.queries %}<div><a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=captures[q].id) }}"><bdi>{{ q }}</bdi></a> {{ measurement(q) }}</div>{% endfor %}
 {% for o in g.overlaps %}<details><summary>{{ o.queries|join(' / ') }} · {{ o.shared_urls|length }} shared URLs · {{ (100*o.jaccard)|round(1) }}%</summary>{% for url in o.shared_urls %}<p>{{ url }}</p>{% endfor %}</details>{% endfor %}{% endmacro %}
 {% macro assigned(g,i) %}{% for d in assignments.get(as_tuple(g.queries),[]) %}<p><a href="{{ seo_url('seo-writing-assistant',project=project,doc=d.document) }}">{{ d.target }}</a></p>{% else %}<p>Unassigned</p>{% endfor %}
 <a href="{{ seo_url('seo-content-template',group=i,**state) }}">Build template</a>{% endmacro %}

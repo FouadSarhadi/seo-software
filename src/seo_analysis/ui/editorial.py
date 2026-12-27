@@ -24,6 +24,7 @@ from seo_analysis.research.editorial import checks, clusters, compare_checks, re
 from seo_analysis.research.observation_bundle import BUNDLE_TOOL
 from seo_analysis.research.questions import build_question_tree, question_seeds, topic_ideas
 from seo_analysis.storage.editorial import documents, revision, save, versions
+from seo_analysis.ui.catalog_metrics import keyword_metrics, strategy_rows
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.ui.keyword_routes import table_export
 
@@ -404,11 +405,26 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             scope = plan["scope"] if plan else args.get("scope") or next(iter(scopes),"")
             if scope and scope not in scopes:
                 raise HTTPException(404)
-            label,captures,_ = scopes.get(scope,("",{},{}))
+            label,captures,snapshot = scopes.get(scope,("",{},{}))
             groups = clusters(captures) if (report==STRATEGY and not plan) or args.get("group") else []
             state = dict(project=project,dataset=rid,scope=scope)
             if report==STRATEGY:
-                ctx.update(plans=plans(history,project),plan=plan)
+                options, grouped = {}, {}
+                if snapshot:
+                    market_code, language = snapshot["locale"].split("/")
+                    params = args if plan and args.get("metrics") else {"metrics":args.get("metrics")}
+                    options, grouped = keyword_metrics(params,runs,detail,artifact,
+                        snapshot["observed"],(snapshot["provider"],market_code,language),state)
+                elif args.get("metrics"):
+                    raise HTTPException(400,"Choose a comparable snapshot first.")
+                phrases = [q for p in plan["pages"].values() for q in p["terms"]] if plan else list(captures)
+                measures = strategy_rows(phrases,grouped)
+                headings = ["Catalog","Match","Catalog phrase","Volume","Provider intent","Question pattern"]
+                def values(q):
+                    m = measures[q]
+                    return [state.get("metrics",""),m["status"],m["source"],m["volume"],m["intent"],m["question"]]
+                ctx.update(plans=plans(history,project),plan=plan,measures=measures,catalog_options=options,
+                           snapshot=snapshot)
                 if plan:
                     entries = plan["pages"]
                     query = args.get("filter","").strip().casefold()
@@ -419,10 +435,19 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                             ordered.extend((k,p) for k,p in entries.items() if p["parent"]==key)
                     visible = [(k,p) for k,p in ordered if query in " ".join(
                         [p["tag"],p["target"],*p["terms"]]).casefold()]
+                    intent = state.get("intent","").casefold()
+                    minimum = state.get("min_demand","")
+                    def qualifies(q):
+                        m = measures[q]
+                        return ((not intent or m["intent"].casefold()==intent)
+                                and (not minimum or m["volume"] is not None and m["volume"]>=int(minimum)))
+                    visible = [(k,p) for k,p in visible if any(qualifies(q) for q in p["terms"])]
+                    ctx.update(metric_filters={k:state[k] for k in ("metrics","intent","min_demand") if k in state},
+                               intent_choices=sorted({m["intent"] for m in measures.values() if m["intent"]}))
                     if args.get("download"):
-                        return table_export("saved-plan",["Plan","Version","Scope","Page","Parent","Target","Tag","Phrase","Capture"],
+                        return table_export("saved-plan",["Plan","Version","Scope","Page","Parent","Target","Tag","Phrase","Capture",*headings],
                             ([plan["name"],plan["version"],scopes[scope][0] if scope else "Project brief",
-                              k,p["parent"],p["target"],p["tag"],q,captures[q].id if q in captures else ""]
+                              k,p["parent"],p["target"],p["tag"],q,captures[q].id if q in captures else "",*values(q)]
                              for k,p in visible for q in p["terms"]))
                     try:
                         offset=max(0,int(args.get("offset","0")))
@@ -436,8 +461,8 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                     if ev["scope"]==scope and ev["dataset"]==rid:
                         assignments.setdefault(tuple(sorted(ev["terms"])),[]).append(d)
                 if args.get("download"):
-                    return table_export("strategy",["Corpus","Scope","Group","Query","Capture","Assigned pages"],
-                        ([rid,label,i,q,captures[q].id," | ".join(d["target"] for d in assignments.get(tuple(g["queries"]),[]))]
+                    return table_export("strategy",["Corpus","Scope","Group","Query","Capture","Assigned pages",*headings],
+                        ([rid,label,i,q,captures[q].id," | ".join(d["target"] for d in assignments.get(tuple(g["queries"]),[])),*values(q)]
                          for i,g in enumerate(groups,1) for q in g["queries"]))
                 return show(as_tuple=tuple,state=state,scopes=scopes,groups=groups,assignments=assignments,
                             map_view=args.get("layout")=="map",captures=captures)

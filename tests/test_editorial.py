@@ -203,6 +203,31 @@ def test_saved_plan_and_restore(tmp_path):
         response=action("plan",dataset=rid,scope=scope,name="Vehicles")
         dom(response)
         pid=response.url.params["plan"]
+        from seo_analysis.app.runner import ToolRunner
+        from seo_analysis.core import tools
+        from seo_analysis.research.imports import ExportInput
+        from seo_analysis.ui.catalog_metrics import strategy_rows
+        import csv
+        from io import StringIO
+
+        def catalog(locale):
+            return ToolRunner(ws).run(tools.IMPORT,ExportInput(str(DOCS/"example-gap.csv"),
+                "keywords","Strategy sample","2026-01-02",locale=locale),project="Editorial",log=lambda _:None).run_id
+        run=catalog("en-IR")
+        assert client.get(root+"&scope="+scope+"&metrics="+catalog("fa-IR")).status_code==400
+        sample=dom(client.get(root+"&scope="+scope+"&metrics="+run))
+        assert "Volume 50 / Transactional" in sample.text and "Unmeasured" in sample.text
+        chosen=root+"&plan="+pid+"&metrics="+run+"&intent=Informational&min_demand=0"
+        screen=dom(client.get(chosen))
+        assert "Volume 0 / Informational" in screen.text and "red car" not in screen.text
+        assert "Volume 0 / Informational" in dom(client.get(screen.find("a",string="Page map")["href"])).text
+        data=client.get(screen.find("a",string="Export filtered plan")["href"])
+        row,=csv.DictReader(StringIO(data.content.decode("utf-8-sig")))
+        assert row["Volume"]=="0" and row["Provider intent"]=="Informational" and row["Catalog"]==run
+        assert "blue bike" not in dom(client.get(chosen.replace("demand=0","demand=1"))).text
+        assert client.get(chosen.replace("demand=0","demand=-1")).status_code==400
+        ambiguity=strategy_rows(["what car?"],{"what car?":[{},{}]})["what car?"]
+        assert ambiguity["question"] and not ambiguity["intent"] and ambiguity["status"]=="Ambiguous"
         def pages():
             return load_plan(history,"Editorial",pid)["pages"]
         main,child=sorted(pages(),key=lambda k:-len(pages()[k]["terms"]))

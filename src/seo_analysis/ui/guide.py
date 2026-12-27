@@ -15,7 +15,7 @@ TOOL_HELP = {
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
     "keyword-magic-tool": "Choose a match type. Pick a group beside the results or above them on a phone. Select All groups to go back.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
-    "keyword-strategy-builder": "Save a plan. In Page map, give each page a URL and choose its parent. Restore an earlier version to undo a merge.",
+    "keyword-strategy-builder": "Compare phrases sharing search results. Choose a matching catalog for volume and intent. Save a plan, then assign URLs and parent pages in Page map.",
     "saved-keywords": "Name your list, choose a market and paste one phrase per line. Add tags after commas or import a file later.",
     "seo-writing-assistant": "Enter your URL and phrases. Paste or import text, then choose Analyze my text. Select a long sentence to edit it. Wait for Saved.",
     "topic-research": "Find a topic in your market. Follow branches in Mind Map or filter Explorer. Save favorites and add them to a brief.",
