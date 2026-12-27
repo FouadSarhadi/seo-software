@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 duplicate review, 27 December 2026
+
+- [ ] Workbook 202. Review duplicate groups and exported evidence. Compare against a limited crawl and a complete recrawl after changing one title. Check that the missing member prevents a clean result.
+- [ ] Confirm intended shared metadata and content with the editor. Look for navigation or layout text captured instead of the real page body.
+
+Thirty focused tests passed including six successive local crawls and an incomplete overlap peer. Both guides, 120 browser route and viewport combinations, lint and type checks passed. Site Audit remains 75 and historical parity 62.91/100. The saved reference covers only the project list. See [R5](R5.md) for rule coverage and limitations.
+
 ## R4 competing pages and SEO briefs, 27 December 2026
 
 - [ ] Workbook 201. Compare red car with blue bike in the Top Pages example. Export competing pages and check both dated rows per query. No capture is different from an observed result outside depth.

@@ -120,6 +120,39 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         assert ("seo.missing-title","Fixed") in check["rules"] and first in check["link"]
         assert int(final.select_one(".tiles article:nth-child(2) strong").text) >= 1
         assert "fixed" in dom(ROOT+"?order=health").main.text
+        site.add("/later","<html><title> UPDATED </title><main>Content</main></html>")
+        fourth, fresh=crawl(5)
+        duplicates=dom(fresh.main.select_one('a[href*="section=duplicates"]')["href"])
+        assert "Title / 2 pages" in duplicates.main.text
+        assert "Extracted text / 2 pages" in duplicates.main.text
+        assert "/redirect" not in duplicates.select_one(".duplicate-group").text
+        download=c.get(duplicates.main.find("a",string="Export duplicate pages")["href"])
+        assert download.status_code==200 and fourth in download.text and "/later" in download.text
+        assert "HTTP" in dom(duplicates.select_one(".duplicate-group a")["href"]).main.text
+        _,limited=crawl(1)
+        comparison=dom(limited.main.select_one('a[href*="section=compare"]')["href"])
+        assert [h.text for h in comparison.select(".duplicate-checks h3")]==[
+            "Title / Unassessed","Extracted text / Unassessed"]
+        site.add("/later","<html><title>Different</title><main>More content</main></html>")
+        last,_=crawl(5)
+        comparison=dom(ROOT+"?"+urlencode(dict(project="First",audit=last,section="compare",base=fourth)))
+        assert [h.text for h in comparison.select(".duplicate-checks h3")]==[
+            "Title / Now distinct","Extracted text / Now distinct"]
+
+
+def test_ineligible_peer_cannot_close_overlap():
+    from types import SimpleNamespace
+    from seo_analysis.ui.site_audit import changes
+    def audit(flag, state="ok"):
+        return SimpleNamespace(pages=[SimpleNamespace(url=url,status=200,fetch_state=state if url=="b" else "ok",
+            redirect_to="",redirect_count=0,words=40,indexability="indexable",content_hash="hash",
+            rules=["content.overlap"] if flag else []) for url in ("a","b")])
+    before, after = audit(True), audit(False)
+    assert {s for _,_,s in changes(before,after)}=={"Fixed"}
+    for failed in ("ok_truncated","fetch_error"):
+        incomplete = audit(False,failed)
+        assert {s for _,_,s in changes(before,incomplete)}=={"Unassessed"}
+        assert {s for _,_,s in changes(incomplete,before)}=={"Unassessed"}
 
 
 def test_cancel_queue(tmp_path):

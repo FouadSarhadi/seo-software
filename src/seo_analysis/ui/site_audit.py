@@ -13,6 +13,8 @@ from seo_analysis.connectors.search_console import InspectionInput
 from seo_analysis.core import tools
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.ui.audit_read import load_audit
+from seo_analysis.research.audit_duplicates import duplicate_groups, overlap_population
+from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.audit_workspace import audit_scope, audit_workspace, saved_audit
 from seo_analysis.ui.seo_reports import report_url
 from seo_analysis.web.crawl import CrawlConfig
@@ -20,6 +22,8 @@ from seo_analysis.web.crawl import CrawlConfig
 
 def changes(before, after):
     old, new = ({p.url: p for p in audit.pages} for audit in (before, after))
+    comparable = overlap_population(before)
+    same_population = old.keys()==new.keys() and comparable==overlap_population(after)
     for url in sorted(old.keys() | new.keys()):
         a, b = old.get(url), new.get(url)
         for rule in sorted(set(a.rules if a else []) | set(b.rules if b else [])):
@@ -31,7 +35,7 @@ def changes(before, after):
                 other = b if rule in a.rules else a
                 usable = other.status == 200 and not any(r.startswith("crawl.") for r in other.rules)
                 if (not usable or (other.redirect_to and rule != "seo.redirect")
-                        or (rule == "content.overlap" and old.keys() != new.keys())
+                        or (rule == "content.overlap" and (not same_population or url not in comparable))
                         or other.fetch_state == "ok_truncated"):
                     state = "Unassessed"
                 else:
@@ -196,6 +200,13 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 page = find(audit, url)
                 ctx.update(focus=page, fingerprint=page.fingerprint, observations=list(observations(project, url)),
                            findings=[f for f in audit.findings if page.evidence_id in f.evidence_ids])
+            if section=="duplicates":
+                groups = list(duplicate_groups(audit.pages))
+                if args.get("download"):
+                    return table_export("audit-duplicates",["Audit","Group","Field","Value","URL","Indexability","Evidence"],
+                        ([rid,n,g["label"],g["value"],p.url,p.indexability_text,p.evidence_id]
+                         for n,g in enumerate(groups,1) for p in g["members"]))
+                ctx.update(duplicate_groups=groups)
             if section == "compare":
                 older = []
                 position = next(i for i, r in enumerate(items) if r["id"] == rid)
@@ -209,7 +220,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     base = args.get("base", older[0]["id"])
                     previous = read(older, base)
                     differences = list(changes(previous, audit))
-                    ctx.update(base=base, differences=differences, counts=Counter(s for _, _, s in differences),
+                    ctx.update(duplicate_checks=list(duplicate_groups(previous.pages,audit.pages)),
+                               base=base, differences=differences, counts=Counter(s for _, _, s in differences),
                                old_urls={p.url for p in previous.pages}, new_urls={p.url for p in audit.pages})
         return render("seo_report", **ctx)
     return view

@@ -46,6 +46,8 @@ R4.04,Keyword Gap,Rank changes,Local,Check all 256 combinations of absent and th
 R4.05,Compare Domains,Rank changes,Local,Verify organic-only access and inspect dated captures and exported mixed rival match modes,test_w4.py
 R4.06,Top Pages,Page discovery,Local,Show the best other URL inside and outside the target and distinguish missing observations from depth exits,test_w4.py
 R4.07,Top Pages,Brief,Local,Carry current or earlier exact page phrases into the template in rank order with no assumed target URL,test_w4.py
+R5.01,Site Audit,Duplicates,Local,Group exact titles and extracted text and exclude redirects with evidence export,test_studio_audit.py
+R5.02,Site Audit,Recheck,Local,Require every original member for a distinct verdict and leave failed overlap peers unassessed,test_studio_audit.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

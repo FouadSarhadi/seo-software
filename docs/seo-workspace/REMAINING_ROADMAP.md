@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** Start R5 with an inventory of implemented crawl rules and evidence in Site Audit. Compare the saved issue and page screens, then prioritize actionable verification gaps in fresh crawl comparisons, internal links and duplicates. R4 now covers matched rankings, weighted comparisons, rival lead changes and competing pages. Real coverage, traffic calibration and unobserved provider behavior remain open.
+**Next batch.** The [R5 inventory](R5.md) and duplicate rechecks are in place. Trace internal links in Site Audit using captured markup and target status. Separate confirmed HTTP errors, redirects and unobserved destinations. Recheck a repair against a fresh crawl and test omitted targets. Then continue rendering, structured data and performance checks.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|
