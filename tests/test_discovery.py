@@ -96,3 +96,52 @@ def test_discovery_ui(tmp_path):
         fields.update(report="keyword-magic-tool-2-0",provider="Local fixture",locale="fa-IR")
         result = c.post("/seo/discovery/import",data=fields,files={"file":("b.csv","Keyword,Volume\ncar price,12\n")})
         assert result.status_code==200 and "car price" in result.text, result.text[:300]
+
+
+def test_persian_branch_to_campaign(tmp_path):
+    from pathlib import Path
+
+    sample = (Path(__file__).parents[1]/"docs/seo-workspace/r3-persian.csv").read_bytes()
+    rows = parse(sample.decode())
+    seed, first, second, third = [rows[n]["child"] for n in (2,0,3,6)]
+    result = replay(rows,seed,goal=3,budget=3,mode="auto")
+    assert result["reason"]=="Goal reached"
+    assert [i["term"] for i in result["ideas"] if i["counted"]]==[first,second,third]
+    assert result["spellings"][first]==[rows[1]["child"],first]
+    assert replay(rows[:4],seed,mode="auto",fold_parents=False)["accepted"]==1
+    assert replay(rows[:4],seed,mode="auto")["accepted"]==2
+    assert replay(rows,seed,mode="auto",existing=[third])["accepted"]==2
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("Books")
+    store=KeywordStore(history)
+    store.create_list("Books","Reading","IR")
+    origin="http://127.0.0.1:8766"
+    with TestClient(create_studio(ws),base_url=origin,headers={"Origin":origin}) as c:
+        path="/seo/search-discovery"
+        page=BeautifulSoup(c.get(path+"?project=Books").content,"html.parser")
+        base=dict(project="Books",token=page.select_one("[name=token]")["value"])
+        fields=dict(base,observed="2026-01-01",engine="Google",language="fa",device="mobile",market="IR")
+        imported=c.post("/seo/discovery/import",data=fields,files={"file":("a.csv",sample)})
+        args=dict(base,source=imported.url.params["source"],seed=seed,mode="auto",goal=3,budget=3,pick="5")
+        pinned=c.post(path,data=dict(args,op="bookmark"))
+        assert "Recorded as" in pinned.text
+        assert c.post(path,data=dict(args,op="brief")).is_success
+        assert history.brief_items("Books")[0]["query"]==second
+        saved=c.post(path,data=dict(args,op="save",list="Reading"))
+        link=BeautifulSoup(saved.content,"html.parser").find("a",string="Open Reading to choose terms for tracking")
+        assert second in c.get(link["href"]).text
+        assert store.members("Books","Reading")[0]["term"]==second
+        assert c.post("/seo/keywords/create-campaign",data=dict(base,name="Iran",host="example.ir",engine="Google",
+                      market="IR",language="fa",device="mobile",collector="Fixture",start="2026-01-01")).is_success
+        assert c.post("/seo/keywords/track",data=dict(base,list="Reading",campaign="Iran",term=second)).is_success
+        assert store.tracked("Books","Iran")[0]["term"]==second
+        assert "Recorded as" in c.get(pinned.url).text
+        from seo_analysis.research.observation_bundle import payload_digest
+        bundle = make_bundle()
+        captures = [item.model_copy(update={"query":second}) for item in bundle.captures]
+        save_bundle(history,"Books",bundle.model_copy(update=dict(captures=captures,captures_sha256=payload_digest(captures))))
+        tracked=c.get("/seo/position-tracking?project=Books&campaign=Iran&through=2026-12-03")
+        cells=BeautifulSoup(tracked.content,"html.parser").select('table[aria-label="Daily organic rankings"] td[data-state]')
+        assert cells[-1].a.text.strip()=="1" and "mobile" in cells[-1].a["href"]
+        assert not cells[-2].a

@@ -193,6 +193,7 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                 choices_gsc = catalog(history, project) if project else {}
                 if gsc and gsc not in choices_gsc:
                     raise HTTPException(404,"Unknown Search Console snapshot.")
+                scope["fold_parents"] = frozen.get("fold_parents",False) if revision else True
                 result = replay(data["rows"], seed, existing=existing, **scope, **choices)
                 if post and project and args.get("op") == "bookmark":
                     state = dict(scope, project=project, source=rid, seed=seed, existing=existing,
@@ -239,7 +240,7 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                     refs = {i["term"]: ",".join(str(r["row"]) for r in i["parents"]) for i in picked}
                     count = store.add(project,args.get("list",""),[(t,"") for t in refs],source_run=rid,
                                       source_refs=refs,location=source["market"])
-                    ctx.update(notice=f"{count} added, {len(refs)-count} already saved.")
+                    ctx.update(saved_list=args["list"],notice=f"{count} added, {len(refs)-count} already saved.")
             except ValueError as exc:
                 raise HTTPException(400,str(exc)) from exc
             ctx.update(result, revision=revision, seed=seed, choices=choices, source=source, scope=scope, lists=lists,

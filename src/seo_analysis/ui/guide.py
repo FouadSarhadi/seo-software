@@ -27,7 +27,7 @@ TOOL_HELP = {
     "sensor": "Choose a date range and list your queries. Check which ones were excluded. Set a percentage to flag high turnover.",
     "seoquake": "Find the external browser extension guide and local alternatives. Studio does not install an extension.",
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",
-    "search-discovery": "Find related searches. Import saved pages or a CSV, enter a starting query and choose which branches to explore.",
+    "search-discovery": "Enter a seed and explore related searches from saved pages or a CSV. Check spelling variants in Exploration path. Save useful phrases to a list for tracking.",
     "on-page-seo-checker": "Start a page campaign. Paste phrases, choose a saved crawl and review suggested pages. Check High first.",
     "organic-traffic-insights": "Use Lower CTR or Repeated declines to find pages. Open a page for Shared queries. Choose Investigate to save an action.",
     "link-building": "Keep track of possible link opportunities. Review a prospect, save a note and update its status after you contact it.",

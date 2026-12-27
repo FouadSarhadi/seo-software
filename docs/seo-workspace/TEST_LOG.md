@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R3 Persian discovery and tracking, 27 December 2026
+
+- [ ] Workbook 194 and 195. Import [the book search sample](r3-persian.csv), inspect original spellings and verify the three unique ideas. Confirm the selected phrase in the brief, list and campaign. Reopen the bookmark after saving.
+- [ ] Compare an authorized mobile observation with the same exact phrase and market. Keep desktop results separate. Label additional Persian seeds independently for drift review.
+
+Five focused tests passed including a synthetic mobile rank of 1 and exclusion of a desktop capture. The existing labelled depth-three benchmark found three useful ideas in five Persian suggestions and three in three English suggestions. One useful English answer was missed. These tiny samples measure regressions only. Historical parity stays at 62.91/100. Search Discovery is outside the 43 reference states and the existing tracking screen has no new controls.
+
 ## R2 search diagnostics, 27 December 2026
 
 - [ ] Workbook 191. Confirm the cars page drops from 60 to 25 clicks as impressions fall from 500 to 390. Compare the filtered download with the table.

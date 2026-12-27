@@ -31,8 +31,11 @@
 <article>Needs review<strong>{{ ideas|selectattr('status','equalto','Review')|list|length }}</strong>Confirm intent before expanding</article></div>
 {% if gsc %}<p>Exact query matches &middot; GSC {{ gsc_meta.property }} &middot; {{ gsc_meta.period_start }} to {{ gsc_meta.observed }} &middot; independent of discovery market and device.</p>{% endif %}
 <p>Unique ideas per offline lookup · {{ (accepted / (trail|length))|round(2) if trail else '—' }} · {{ trail|selectattr('1','equalto','uncollected')|list|length }} uncollected branches. Review each idea before saving.</p>
-<details><summary>Exploration path</summary>{% for term,state in trail %}<p><bdi>{{ term }}</bdi> · {{ state }}</p>{% endfor %}</details>
-{% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+<details><summary>Exploration path</summary>
+{% if scope.fold_parents %}<p>Spelling variants share one lookup. Repeated ideas and saved terms do not count toward your goal. Open a term's sources to check the original text.</p>
+{% else %}<p>This saved search uses exact parent spellings. Start a new search to combine variants.</p>{% endif %}{% for term,state in trail %}<p><bdi>{{ term }}</bdi> · {{ state }}
+{% if spellings[term] and spellings[term]!=[term] %} / Recorded as {% for original in spellings[term] %}<bdi>{{ original }}</bdi>{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>{% endfor %}</details>
+{% if notice %}<p role="status">{{ notice }} {% if saved_list %}<a href="{{ seo_url('saved-keywords',project=project,list=saved_list) }}">Open {{ saved_list }} to choose terms for tracking</a>{% endif %}</p>{% endif %}
 <div class="controls"><label>Show<select name="view">{% for v in ['All','Included','Review','Excluded','Existing','Deferred'] %}<option {% if decision_filter==v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label><button>Filter</button>
 <button name="op" value="export">Export visible</button><button name="op" value="pending">Export pending</button></div>
 {% for name,ids in choices.items() %}{% for id in ids if id not in visible_ids %}<input type="hidden" name="{{ name }}" value="{{ id }}" class="prior-choice">{% endfor %}{% endfor %}

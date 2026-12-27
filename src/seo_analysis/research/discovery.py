@@ -35,15 +35,19 @@ def parse(text):
 
 
 def replay(rows, seed, *, depth=3, goal=30, budget=16, surface="related", mode="guided",
-           include="", exclude="", keep=(), prune=(), expand=(), existing=()):
+           include="", exclude="", keep=(), prune=(), expand=(), existing=(), fold_parents=True):
     if not key(seed) or len(seed) > 256 or surface not in (*SURFACES, "all") or mode not in ("guided","auto"):
         raise ValueError("Choose a seed, surface and exploration mode.")
     if not (1 <= depth <= 6 and 1 <= goal <= 500 and 1 <= budget <= 200):
         raise ValueError("Use depth 1-6, goal 1-500 and budget 1-200.")
+    # Original saved explorations indexed parent blocks by exact spelling.
+    def block_id(term):
+        return key(term) if fold_parents else term
+
     blocks, parents = defaultdict(list), defaultdict(list)
     for row in rows:
         if surface in ("all", row["surface"]):
-            blocks[row["parent"]].append(row)
+            blocks[block_id(row["parent"])].append(row)
             if row["child"]:
                 parents[key(row["child"])].append(row)
     root = key(seed)
@@ -69,7 +73,7 @@ def replay(rows, seed, *, depth=3, goal=30, budget=16, surface="related", mode="
         if key(parent) in visited:
             continue
         visited.add(key(parent))
-        block = blocks.get(parent, [])
+        block = blocks.get(block_id(parent), [])
         trail.append((parent, ", ".join(dict.fromkeys(r["state"] for r in block)) or "uncollected"))
         for row in block:
             if not row["child"]:
@@ -105,5 +109,7 @@ def replay(rows, seed, *, depth=3, goal=30, budget=16, surface="related", mode="
                 next_level[parent].append((term, level+1))
     reason = "Goal reached" if accepted >= goal else "Lookup cap" if queue or next_level else "No more eligible branches within depth"
     for idea in ideas.values():
-        idea["coverage"] = ", ".join(dict.fromkeys(r["state"] for r in blocks.get(idea["term"], []))) or "uncollected"
-    return dict(ideas=list(ideas.values()), trail=trail, accepted=accepted, reason=reason)
+        idea["coverage"] = ", ".join(dict.fromkeys(r["state"] for r in blocks.get(block_id(idea["term"]), []))) or "uncollected"
+    spellings = {parent:list(dict.fromkeys(r["parent"] for r in blocks.get(block_id(parent), [])))
+                 for parent, _ in trail}
+    return dict(ideas=list(ideas.values()), trail=trail, spellings=spellings, accepted=accepted, reason=reason)
