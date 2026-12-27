@@ -1,0 +1,6 @@
+metric,market,segment,entity,item,start,end,model,feature_version,feature_source,cutoff,split,issued,prediction
+search_volume,IR,fa-mobile,topic-a,query-a,2026-01-02,2026-01-08,demo-v1,tokens-v2,fixture-a,2026-01-01,train,2026-01-01,
+search_volume,IR,fa-mobile,topic-b,query-b,2026-01-10,2026-01-16,demo-v1,tokens-v2,fixture-a,2026-01-08,validation,2026-01-09,120
+search_volume,IR,fa-mobile,topic-c,query-c,2026-01-18,2026-01-24,demo-v1,tokens-v2,fixture-a,2026-01-16,test,2026-01-17,70
+search_volume,IR,fa-mobile,topic-d,query-d,2026-01-18,2026-01-24,demo-v1,tokens-v2,fixture-a,2026-01-16,test,2026-01-17,100
+search_volume,IR,fa-mobile,topic-e,query-e,2026-01-18,2026-01-24,demo-v1,tokens-v2,fixture-a,2026-01-16,test,2026-01-17,30

@@ -35,6 +35,33 @@
 {% if imports %}<h2>Saved imports</h2>
 <div class="table"><table><tr><th>Target</th><th>Searches</th><th>Imported</th></tr>
 {% for r in imports %}<tr><td><a href="{{ seo_url('data-providers',project=project,dataset=r.id) }}">{{ r.parameters.target }}</a></td><td>{{ r.counts.captures }}</td><td>{{ r.finished }}</td></tr>{% endfor %}</table></div>{% endif %}
+<section id="windows">
+<h2>Match forecasts to outcomes</h2>
+<p>Compare a frozen forecast with a separate observation file. Use approved, anonymous data. Studio saves a local copy of both sets of rows.</p>
+<details><summary>Prepare two files</summary>
+<p>Use the same metric, market, segment, entity, item and dates for each pair. Include the language, device, time zone and measurement definition in the segment. Use one model and feature version per check.</p>
+<p>Cutoff is the last day available to the model. It must be on or before the issue date. Start the measurement later. Keep the same window length and forecast lead time. Assign each entity to train, validation or test.</p>
+<p>Use equal minimum and maximum for an exact count or event. Only search_volume accepts a range. Leave missing observations out. Confirm that outcome data were independent. Different source names alone cannot establish this.</p>
+<a href="{{ seo_url(report,project=project,export='forecast') }}">Forecast template</a> / <a href="{{ seo_url(report,project=project,export='labels') }}">Outcome template</a></details>
+<form class="controls" action="/seo/data-providers/windows" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Forecast CSV<input type="file" name="forecast" accept=".csv" required></label>
+<label>Outcome CSV<input type="file" name="labels" accept=".csv" required></label>
+<button>Match windows</button></form>
+{% if checks %}<details><summary>Saved window checks ({{ checks|length }})</summary>{% for r in checks %}<p><a href="{{ seo_url(report,project=project,windows=r.id) }}#windows">{{ r.started }} / {{ r.id[:8] }}</a></p>{% endfor %}</details>{% endif %}
+{% if matched %}
+<h3>{{ matched.model }} / {{ matched.metric }}</h3>
+<p>Features {{ matched.feature_version }} from {{ matched.feature_source }}. Outcomes from {{ matched.source }}.</p>
+{% if matched.metric=='search_volume' %}<p>Distance is the smallest gap to the reported range. Zero means the estimate is inside the range. The exact error remains unknown when the bounds differ.</p>{% endif %}
+<p><a href="{{ seo_url(report,project=project,windows=windows,export='windows') }}">Export all windows</a> / {{ matched.exact_count }} exact matches
+{% if matched.exact_count %}<a href="{{ seo_url(report,project=project,windows=windows,export='exact') }}">Download exact outcomes</a> for Check prediction accuracy below.{% endif %}</p>
+<nav class="match-strip" aria-label="Window status"><a href="{{ seo_url(report,project=project,windows=windows) }}#windows">All</a>
+{% for label,n in matched.counts.items() %}<a href="{{ seo_url(report,project=project,windows=windows,outcome=label) }}#windows" {% if outcome==label %}aria-current="page"{% endif %}>{{ label }} ({{ n }})</a>{% endfor %}</nav>
+<div class="table"><table><thead><tr><th>Entity / item</th><th>Market / segment</th><th>Window</th><th>Split</th><th>Prediction</th><th>Outcome</th><th>Status</th><th>Distance</th></tr></thead><tbody>
+{% for r in matched.rows %}<tr><td>{{ r.entity }} / {{ r.item }}</td><td>{{ r.market }} / {{ r.segment }}</td><td>{{ r.start }} to {{ r.end }}</td><td>{{ r.split or '-' }}</td><td>{{ r.prediction if r.prediction is defined and r.prediction is not none else '-' }}</td><td>{% if r.minimum is defined %}{{ r.minimum }}{% if r.minimum!=r.maximum %} to {{ r.maximum }}{% endif %}{% else %}Unknown{% endif %}</td><td>{{ r.status }}</td><td>{{ r.distance|default('-') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if window_pages>1 %}<nav class="tabs">{% for step,label in [(-1,'Previous'),(1,'Next')] %}{% if 1<=window_page+step<=window_pages %}<a href="{{ seo_url(report,project=project,windows=windows,outcome=outcome,window_page=window_page+step) }}#windows">{{ label }}</a>{% endif %}{% endfor %}</nav>{% endif %}
+{% endif %}</section>
 <section id="validation"><h2>Check prediction accuracy</h2>
 <p>Compare a model with later observations before trusting its estimates. This offline check never switches on a model. Use anonymous IDs and approved data only. The file stays in this project.</p>
 <details><summary>How to prepare a file</summary>

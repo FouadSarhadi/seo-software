@@ -76,7 +76,7 @@ def guide(testing):
     step(doc,"7. Try rankings.","Open Data providers in the top bar. Import example-serpapi.json for example.test with IR, fa and mobile. Confirm the sample settings. Open Position Changes to see a keyword move from 2 to 1.")
     step(doc,"8. Find a decline.","In Dashboard, import the three w2- files for January 1–4, 2026. Open /cars, select a query and save it to a new list.")
     step(doc,"9. Track a phrase.","Create a campaign in Position Tracking. In Saved Keywords, choose a phrase and click Track selected.")
-    step(doc,"10. Check an estimate.","In Data providers, try w8d-check.csv under Check prediction accuracy.")
+    step(doc,"10. Check an estimate.","In Data providers, try w8d-check.csv under Check prediction accuracy. Use Match forecasts to outcomes for separate files.")
     doc.add_heading("Find your way around",2)
     doc.add_paragraph("Projects lists your sites. Dashboard shows one project. Use Switch to change projects. Hover, tap or tab to a ? for help. Press Escape to close it.")
     doc.add_paragraph("A dash means no reading. Zero is a measured value. To stop Studio, return to its startup window and press Ctrl+C. Your saved reports stay on this computer.")
@@ -131,7 +131,7 @@ def checks(doc):
         p=doc.add_paragraph(steps)
         p.paragraph_format.keep_together=True
         p.paragraph_format.space_after=Pt(11)
-    assert ids=={f"{n:02}" for n in range(1,91)}
+    assert ids=={f"{n:02}" for n in range(1,96)}
 
 
 if __name__=="__main__":

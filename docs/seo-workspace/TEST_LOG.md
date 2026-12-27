@@ -1,8 +1,16 @@
 # SEO Studio · Manual test log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–23 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). Pages 5–24 group these checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+
+## Matched forecast windows, 27 December 2026
+
+- [ ] Workbook page 23, cases 91 to 93. Match the two synthetic exports. Check all six rows, the shifted dates and the three range distances. Compare the filtered screen against the complete download.
+- [ ] Cases 94 and 95. Verify the single exact training row, reject a late feature cutoff and confirm separate project histories. Do not treat the synthetic results as permission to enable a model.
+- [ ] When permitted data are available, document the feature version, collection scope, time zone, independent source and the share of records left unmatched. Compare the prepared validation file against the original outcomes before relying on reported errors.
+
+Automated verification passed 333 tests. Optional Hazm and standalone Chromium skipped. The prepared click records reproduced the direct check with mean absolute error 4, baseline error 20 and bias -2. Edge verified the filtered distance and 120 route loads across four widths. All 43 archive hashes matched. Word rendered 4 and 24 pages.
 
 ## Keyword grouping and batches, 27 December 2026
 

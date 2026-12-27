@@ -13,7 +13,7 @@ from seo_analysis.research.providers import read_serpapi
 from seo_analysis.ui.discovery import FILE, TOOL
 from seo_analysis.ui.seo_reports import publish, report_url, save_bundle
 from seo_analysis.ui.uploads import export_form
-from seo_analysis.research import reliability
+from seo_analysis.research import reliability, window_check
 from seo_analysis.ui.keyword_routes import table_export
 
 
@@ -36,6 +36,33 @@ def save_import(history, project, raw, market, language, device, target):
 
 
 def register_providers(app, history, render, verify, detail, artifact):
+    @app.post("/seo/data-providers/windows")
+    async def prepare_windows(request: Request):
+        async with export_form(request,max_files=2) as fields:
+            verify(fields.get("token"))
+            project = fields.get("project")
+            if project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            raw = []
+            for name in ("forecast","labels"):
+                upload = fields.get(name)
+                if not isinstance(upload,UploadFile):
+                    raise HTTPException(400,"Choose both CSV files.")
+                data = await upload.read(5_000_001)
+                if len(data)>5_000_000:
+                    raise HTTPException(413,"Limit each file to 5 MB.")
+                raw.append(data)
+            try:
+                report = await run_in_threadpool(window_check.reconcile,*raw)
+            except (UnicodeError,csv.Error):
+                raise HTTPException(400,"Use valid UTF-8 CSV files.") from None
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from None
+            identity = sha256(json.dumps([project,window_check.TOOL,report],sort_keys=True).encode()).hexdigest()
+            rid = await run_in_threadpool(publish,history,project,identity,window_check.TOOL,
+                window_check.FILE,report,{"model":report["model"]},{"rows":len(report["rows"])})
+            return RedirectResponse(report_url("data-providers",project=project,windows=rid)+"#windows",303)
+
     @app.post("/seo/data-providers/validate")
     async def validate(request: Request):
         async with export_form(request) as fields:
@@ -60,7 +87,8 @@ def register_providers(app, history, render, verify, detail, artifact):
             return RedirectResponse(report_url("data-providers",project=project,validation=rid)+"#validation",303)
 
     @app.get("/seo/data-providers")
-    def sources(project: str = "", dataset: str = "", validation: str = "", export: str = ""):
+    def sources(project: str = "", dataset: str = "", validation: str = "", export: str = "",
+                windows: str = "", window_page: int = 1, outcome: str = ""):
         projects = history.projects()
         if not project and projects:
             project = projects[0]["name"]
@@ -69,6 +97,27 @@ def register_providers(app, history, render, verify, detail, artifact):
             raise HTTPException(404, "Unknown project.")
         reviews = [r for r in history.list_runs(project,archived=False)
                    if r["tool"]==reliability.TOOL and r["status"]=="succeeded"] if project else []
+        checks = [r for r in history.list_runs(project,archived=False)
+                  if r["tool"]==window_check.TOOL and r["status"]=="succeeded"] if project else []
+        matched = None
+        window_pages = 0
+        if export in ("forecast","labels"):
+            return table_export(export,window_check.FORECAST if export=="forecast" else window_check.LABEL,[])
+        if windows:
+            if not any(r["id"]==windows for r in checks):
+                raise HTTPException(404,"Unknown project window check.")
+            matched = json.loads(artifact(detail(windows),window_check.FILE).read_text("utf8"))
+            if export=="exact":
+                return table_export("exact-outcomes",reliability.FIELDS,window_check.exact_rows(matched))
+            if export=="windows":
+                return table_export("all-windows",window_check.OUTPUT,
+                    ([row.get(k) for k in window_check.OUTPUT] for row in matched["rows"]))
+            if outcome and outcome not in matched["counts"]:
+                raise HTTPException(400,"Unknown window status.")
+            visible = [r for r in matched["rows"] if not outcome or r["status"]==outcome]
+            window_pages = (len(visible)+49)//50
+            window_page = min(max(1,window_page),window_pages)
+            matched["rows"] = visible[(window_page-1)*50:window_page*50]
         if export=="template":
             return table_export("validation-template",reliability.FIELDS,[])
         report = None
@@ -95,6 +144,8 @@ def register_providers(app, history, render, verify, detail, artifact):
         related = [r for r in runs if r["tool"] == TOOL and dataset and r["parameters"].get("dataset") == dataset]
         return render("seo_report", report="data-providers", title="Data providers", selected=selected,
                       validation=validation,review=report,reviews=reviews,
+                      windows=windows,matched=matched,checks=checks,outcome=outcome,
+                      window_page=window_page,window_pages=window_pages,
                       project=project, imported=imported, connections=connections, imports=imports, dataset=dataset,
                       related=sorted(related, key=lambda r: r["parameters"]["observed"], reverse=True))
 

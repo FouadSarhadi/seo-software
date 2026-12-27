@@ -2,6 +2,30 @@
 
 SR local review · 27 December 2026 · following 16ca50e
 
+## Match two exports before validation
+
+Open Data providers and select Match forecasts to outcomes. Use [forecast examples](w8d-forecasts.csv) and [outcome examples](w8d-outcomes.csv) or download the empty templates. Limit each UTF-8 CSV to 5 MB and 10,000 records. Use anonymous identifiers. Confirm permission and source independence before import. Different labels cannot prove that a provider did not reuse the same underlying data.
+
+The two files must share one metric. Each pair must agree on market, segment, entity, item, inclusive start and end. Changing even one day produces separate unmatched records. There is no nearest-date fallback. The segment must distinguish locale, device, geography, time zone, measurement definition and other relevant dimensions. Freeze one model version, feature version, feature source and independent outcome source per check. Keep a versioned definition of how each field was collected, aggregated and made available. Only the version identifier is stored in the forecast template. Cutoff is the latest day whose features were available, not the date an export was generated.
+
+### Feature definitions for local evaluation
+
+These initial definitions specify candidate inputs for separate checks. No model is trained here. Change the feature version if any scope, transformation, time boundary or data source changes.
+
+| Version | Metric and unit | Features available by cutoff | Independent outcome requirement |
+|---|---|---|---|
+| demand-v1 | search_volume per query and market window | Count distinct dated observations by surface and include missing-surface flags. Hold out entire topic families. | Comparable search counts or independently supplied ranges for the exact window. Never scale GSC impressions into demand. |
+| rank-v1 | top10 per target and query | Prior best observed organic position and verified observation depth. Hold out whole domains. | A complete top ten on the declared engine, locale and device. Exclude incomplete captures. |
+| clicks-v1 | gsc_clicks per property and page | Prior complete equal-duration clicks and impressions at a single aggregation level. Hold out properties. | Confirmed Search Console page totals at the same grain and dates. |
+| sessions-v1 | ga4_sessions per property and landing page | Prior equal-duration organic landing sessions with one channel definition. Hold out properties. | Independently frozen Analytics session totals using the same property time zone and channel. |
+| links-v1 | link_retained per observed pair | Age since first sighting and number of successful prior sightings. Hold out target domains. | Confirmed retention or explicit verified removal. A missing crawl is unknown. |
+| domains-v1 | referring_domains per target | Distinct referring domains from the previous comparable snapshot with source coverage recorded. | An independently verified count with the same deduplication policy. |
+| answer-v1 | ai_mention or ai_citation per prompt, separately | Prior count of successful responses and corresponding event rate for a fixed platform, version and language. Hold out prompt families. | Explicit observed events on successful answers. Keep mentions separate from citations. |
+
+For forecasting, keep the entity in one split. Issue each forecast after earlier splits finish and before its own window. Require a common duration and forecast horizon. Mismatched or missing outcomes remain in Export all windows. Distance for search demand is the minimum absolute distance from the forecast to the closed range. For 120 against 80 to 100 it is 20. A prediction inside the interval has zero minimum distance. Its true error is unknown. Do not score a midpoint as measured demand.
+
+Download exact outcomes includes only matched records with equal minimum and maximum. The file feeds Check prediction accuracy below. Keep the full window export alongside it for feature provenance, missingness and any selection bias. The exact export uses the original validation columns and excludes the range-only rows. The demo has only a single exact training observation, so it cannot establish performance.
+
 ## Verify a forecast
 
 From Data providers, choose Check prediction accuracy and upload [the synthetic sample](w8d-check.csv). The app stores a normalized copy of the rows with the report in the selected project. Reordering identical rows reopens the same check. Export accuracy CSV gives one row per segment and evaluation split. No provider requests are made and the report cannot turn on estimates.

@@ -108,8 +108,8 @@ def summarize(key, rows):
     return summary
 
 
-def evaluate(raw):
-    rows = parse(raw)
+def partition(rows):
+    """Validate holdout isolation before joining or scoring any observations."""
     grouped,windows = defaultdict(list),defaultdict(list)
     entity_splits = {}
     for r in rows:
@@ -132,5 +132,11 @@ def evaluate(raw):
             last = max(r["end"] for r in sample)
     if len(grouped)>200:
         raise ValueError("Limit the file to 200 segments.")
+    return grouped
+
+
+def evaluate(raw):
+    rows = parse(raw)
+    grouped = partition(rows)
     return dict(version=VERSION,model=rows[0]["model"],rows=rows,
                 groups=[summarize(k,v) for k,v in sorted(grouped.items())])

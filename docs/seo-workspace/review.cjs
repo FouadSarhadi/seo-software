@@ -144,7 +144,16 @@ module.exports=async function review(browser,p,root){
     await p.setViewportSize({width,height:900});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Validation overflow '+width);
   }
-  console.log('W8D offline validation report and sample arithmetic OK');
+  await p.locator('#windows [name=forecast]').setInputFiles(path.join(__dirname,'w8d-forecasts.csv'));
+  await p.locator('#windows [name=labels]').setInputFiles(path.join(__dirname,'w8d-outcomes.csv'));
+  await p.getByRole('button',{name:'Match windows'}).click();
+  await p.getByText('Above (1)',{exact:true}).click();
+  await p.waitForURL(/outcome=Above/);
+  assert.equal(await p.locator('#windows tbody tr').count(),1);
+  assert.equal(await p.locator('#windows tbody td').last().innerText(),'20.0');
+  await p.setViewportSize({width:390,height:900});
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Window check overflow');
+  console.log('W8D offline validation and independent window matching OK');
   const routes={...editorial,1:'backlink-gap',27:'backlink-audit',28:'backlink-audit',29:'backlink-audit',30:'backlinks',31:'backlinks',32:'backlinks',33:'backlinks',34:'backlinks',35:'backlinks',36:'backlinks',37:'backlinks',38:'referring-domains',2:'compare-domains',3:'domain-overview',4:'keyword-gap',5:'organic-rankings',6:'organic-rankings',7:'organic-rankings',8:'top-pages',43:'projects',40:'dashboard',42:'site-audit',22:'keyword-overview',41:'position-tracking',17:'keyword-magic-tool',18:'keyword-magic-tool',19:'keyword-magic-tool'};
   const ref=await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block'});
   if(archive>0){

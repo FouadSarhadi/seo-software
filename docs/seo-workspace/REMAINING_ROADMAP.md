@@ -164,7 +164,9 @@ Competitive and link reports now share source-specific saved filters, print and 
 
 Screens 20, 21 and 23 now support sorted group summaries, saved batches and two-source review. Use cases 86 to 90. Preserve the distinction between provider observations and independently validated measurements. The two Magic 2.0 archives have incomplete styling. Prompt-specific evidence, semantic grouping validation and analyst conflict resolution remain open.
 
-1. Continue the local parts of W8D alongside these changes. Prepare matched-window datasets from permitted exports, independent range checks for search demand, and model-specific holdouts with versioned feature definitions. Keep demand, top-ten probability, click and session forecasts, link retention and AI outcomes separate. Do not enable estimates based on fixture results. See [W8D](W8D.md).
+[W8D](W8D.md) now matches separate forecast and outcome exports, checks demand ranges, enforces entity and time isolation and exports exact outcomes for validation. The candidate feature definitions are documented. Real holdouts, source independence and production calibration remain unverified. No estimates were enabled. The SEO score holds at **60.02/100** because this is a local evidence check outside the 43 reference states.
+
+1. Continue with remaining link interactions. Start with network node selection and expansion on screen 35, then improve bulk intake on 34 and the exclusion breakdown on 33. Retain saved source, filters and direction. Verify the graph against the observed pairs and document the display limits.
 2. Revisit the remaining matrix gaps by family, including graph controls, historical charts, editorial workflows, real-source checks and unresolved interactions. Keep manual or external evidence pending while local tasks remain actionable.
 
 ## Boundaries and ongoing release discipline
