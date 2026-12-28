@@ -115,9 +115,19 @@ def practice_app(root, samples, port):
     for name in ("search","reference"):
         save_bundle(history,project,ObservationBundle.model_validate_json((samples/f"w3-{name}.json").read_bytes()))
     result = ToolRunner(workspace).run(tools.IMPORT,ExportInput(str(samples/"w3-catalog.csv"),"keywords",
-        "Practice","2026-01-01",locale="fa-IR"),project=project,log=lambda _:None)
+        "Practice","2026-01-01",locale="fa-IR",device="mobile"),project=project,log=lambda _:None)
     if result.status!="succeeded":
         raise ValueError("Unable to load the practice catalog.")
+    from seo_analysis.ui.discovery import TOOL, FILE
+    from seo_analysis.ui.seo_reports import publish
+    from seo_analysis.research.discovery import parse
+
+    sample = samples/"practice-search.csv"
+    source = dict(engine="Practice", market="IR", language="fa", device="mobile", observed="2026-01-01")
+    rows = parse(sample.read_text("utf8"))
+    from hashlib import sha256
+    identity = sha256(sample.read_bytes()).hexdigest()
+    publish(history,project,identity,TOOL,FILE,dict(source=source,rows=rows),source,dict(rows=len(rows)))
     app = create_studio(workspace,port)
     from fastapi.responses import HTMLResponse
 

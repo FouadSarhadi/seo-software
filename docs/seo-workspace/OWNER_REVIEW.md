@@ -4,7 +4,7 @@
 
 Compare Web search for those Pacific dates across all countries and devices. Project research defaults do not filter Google totals. Check one page and a query on it. Some queries are hidden, so their rows may not sum to the total.
 
-**Prefer to explore first?** Open [Try SEO Studio.bat](../../Try%20SEO%20Studio.bat) and visit http://127.0.0.1:8767/. The practice banner links to fictional examples. Closing the server resets them. Try the first task now if useful. The other two are optional previews.
+**Prefer to explore first?** Open [Try SEO Studio.bat](../../Try%20SEO%20Studio.bat) and visit http://127.0.0.1:8767/. The practice banner links to fictional examples. Closing the server resets them. Try whichever task interests you. In **Research keywords**, use the sample phrase **خودرو** with **Find related keywords**. **Audit a sample site** uses two pages on this computer. Only the sample has a button to apply a fix. For your own site, make the change yourself before **Recrawl and verify**.
 
 | Try | What you want to learn |
 |---|---|

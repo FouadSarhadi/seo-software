@@ -100,6 +100,7 @@ def volume_history(source, catalogs, terms):
         meta = data.get("source") or {}
         day = meta.get("observed")
         if (not day or day>end or meta.get("provider")!=provider
+                or (meta.get("device") or "").casefold() != (source.get("device") or "").casefold()
                 or (meta.get("locale") or "").replace("_","-").casefold()!=locale):
             continue
         hits = defaultdict(list)
@@ -146,6 +147,8 @@ def comparison_rows(primary, secondary, terms):
             status = "Multiple source rows"
         elif not locale(a) or locale(a)!=locale(b):
             status = "Different or unknown locale"
+        elif (a.get("device") or "").casefold() != (b.get("device") or "").casefold():
+            status = "Different or unknown device"
         elif not a.get("observed") or a["observed"]!=b.get("observed"):
             status = "Different or unknown date"
         elif left[0]["volume"] is None or right[0]["volume"] is None:
@@ -168,7 +171,7 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     criteria["terms"] = args.get("terms", "")
     if len(criteria["terms"]) > 13000:
         raise HTTPException(400, "Split requests longer than 13000 characters.")
-    criteria.update(questions=args.get("questions",""), region=args.get("region","").upper(),
+    criteria.update(device=args.get("device","").lower(),questions=args.get("questions",""), region=args.get("region","").upper(),
                     language=args.get("language","").lower())
     limits = []
     for name in ("min_volume", "max_volume"):
@@ -230,7 +233,8 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     country = catalog_market(dict(locale=locale))
     language = locale.split("-")[0].lower() if "-" in locale or locale.islower() else ""
     actual = {keyword_key(r["term"]) for r in rows}
-    mismatch = bool((criteria["region"] and country != criteria["region"]) or
+    mismatch = bool((criteria["device"] and criteria["device"] != (source.get("device") or "").lower()) or
+                    (criteria["region"] and country != criteria["region"]) or
                     (criteria["language"] and language != criteria["language"]))
     if mismatch:
         rows = []
@@ -449,14 +453,24 @@ def register_keyword_actions(app, history, form, verify_token, detail, artifact_
                              if item.get("query") and str(item["row"]) in rows]
                 if not submitted:
                     raise ValueError("No matching keyword source rows.")
-                existing = {keyword_key(m["term"]) for m in store.members(project, name)}
+                fresh = fields.get("new_list", "").strip()
+                if set(rows) != {ref for _, ref in submitted}:
+                    raise ValueError("Selection changed. Choose rows from the current catalog.")
+                existing = set() if fresh else {keyword_key(m["term"]) for m in store.members(project, name)}
                 unique = {}
                 for term, ref in submitted:
                     if keyword_key(term) not in existing:
                         unique[term] = ref
                         existing.add(keyword_key(term))
-                count = store.add(project, name, [(term, "") for term in unique], source_run=catalog,
-                                  source_refs=unique, location=catalog_market(source_data["source"]))
+                location = catalog_market(source_data["source"])
+                entries = [(term, "") for term in unique]
+                if fresh:
+                    name = fresh
+                    count = store.create_list(project, name, location or fields.get("list_market",""), entries,
+                                              source_run=catalog, source_refs=unique)
+                else:
+                    count = store.add(project, name, entries, source_run=catalog,
+                                      source_refs=unique, location=location)
                 notice = f"{count} added · {len(submitted)-count} already present."
             elif action in {"copy", "move", "remove"}:
                 if not terms:

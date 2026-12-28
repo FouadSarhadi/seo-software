@@ -3,7 +3,7 @@
 TOOL_HELP = {
     "projects": "Compare clicks or campaigns across projects. Check the dates. Enter a website and research defaults. Use Connect GSC to bring Google data to its Dashboard.",
     "dashboard": "Connect GSC or import a report. Choose the property for this site and sync. Open a losing page to see its queries.",
-    "site-audit": "Check links, duplicates and structured data. Open a page to compare browser content or review performance history. Lab tests and real visits are separate.",
+    "site-audit": "Start a crawl. Open a top issue and an affected page. Fix your site, then choose Recrawl and verify. Unassessed means the fix is still unknown.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",
     "domain-overview": "Choose a history period. Use Earlier sample to inspect an older date. Switch to Months for the last sample in each month.",
     "organic-rankings": "Compare dates and open Top coverage to see which sites ranked on the same searches. Add a matching catalog to weight each search by volume.",
@@ -13,7 +13,7 @@ TOOL_HELP = {
     "keyword-gap": "Choose a match mode for each rival. Compare dates and open Who moved ahead? Select earlier and current ranks to see the saved results.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
-    "keyword-magic-tool": "Choose a match type. Pick a group beside the results or above them on a phone. Select All groups to go back.",
+    "keyword-magic-tool": "Use a saved search or import keywords. Check the market and device. Filter questions, select rows and name your new list. Open it to plan a brief.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
     "keyword-strategy-builder": "Compare phrases sharing search results. Choose a matching catalog for volume and intent. Save a plan, then assign URLs and parent pages in Page map.",
     "saved-keywords": "Choose a market and paste one phrase per line. Plan entire list previews all phrases. Choose a matching search snapshot to group them or start with one page per phrase.",

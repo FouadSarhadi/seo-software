@@ -73,7 +73,7 @@ def guide(testing, check=False):
     step(doc,"2. Open your browser.","Go to http://127.0.0.1:8766/ for your projects or http://127.0.0.1:8767/ for practice. Practice resets on exit.")
     step(doc,"3. Create a practice project.","Open Projects, name it QA and leave Website blank. Choose Create project. Dashboard opens for QA.")
     doc.add_heading("Make your first report",2)
-    step(doc,"4. Find the samples.","Open docs, then seo-workspace. All examples are fictional.")
+    step(doc,"4. Find the samples.","In practice, try Research keywords or Audit a sample site. For regular setup, use the fictional examples in docs/seo-workspace.")
     step(doc,"5. Import two files.","In Dashboard, open Import Google Search Console data. Enter sc-domain:example.test and select January 1–28, 2026. Hold Ctrl to select example-chart.csv and example-pages.csv together. Choose Import snapshot.")
     step(doc,"6. Check your results.","Expect 207 clicks over 27 days. January 8 has no reading. Open a Pages row to check its source.")
     step(doc,"7. Try rankings.","Open Data providers in the top bar. Import example-serpapi.json for example.test with IR, fa and mobile. Confirm the sample settings. Open Position Changes to see a keyword move from 2 to 1.")

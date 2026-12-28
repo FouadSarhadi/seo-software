@@ -27,6 +27,8 @@ class ExportInput:
     period_start: str = ""
     mapping: dict = field(default_factory=dict)
     source_filename: str = ""
+    discovery_run: str = ""
+    discovery_seed: str = ""
 
 
 ALIASES = {
@@ -228,6 +230,9 @@ def import_export(ctx, request):
         skipped=skipped,
         capped=capped,
     )
+    if request.discovery_run and request.kind == "keywords":
+        provenance.update(discovery_run=request.discovery_run, discovery_seed=request.discovery_seed,
+                          retrieval="saved search observations")
     write_json(ctx.directory / "dataset.json", {"schema_version": 1, "source": provenance, "rows": rows})
     columns = ["row", *mapping]
     write_csv(ctx.directory / "normalized.csv", columns, ([r[c] for c in columns] for r in rows))

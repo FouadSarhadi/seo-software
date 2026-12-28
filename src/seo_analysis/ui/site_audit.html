@@ -3,7 +3,7 @@
 {% macro fields(name) %}{{ csrf() }}{{ hidden('project',name) }}{% endmacro %}
 {% macro issue(r) %}<a href="{{ audit_link(project,audit=rid,section='pages',rule=r.rule) }}">{{ labels.get(r.rule,r.rule) }}</a>{% endmacro %}
 <p class="crumbs">SEO / <a href="{{ audit_link(project) }}">Site Audit</a>{% if project %} / {{ project }}{% endif %}</p>
-<div class="page-head"><h1>Site Audit</h1><div class="links"><a href="/seo/projects">Manage projects</a><a class="button" href="/seo/projects#create-project">Create project</a></div></div>
+<div class="page-head"><h1>Site Audit</h1><div class="links">{% if project %}<a href="{{ seo_url('dashboard',project=project) }}">SEO Dashboard</a>{% endif %}<a href="/seo/projects">Manage projects</a><a class="button" href="/seo/projects#create-project">Create project</a></div></div>
 <p>Local health is the percentage of observed pages without reported findings. Unvisited pages are excluded.</p>
 {% if cards is defined %}
 <form class="controls">{{ hidden('project',project) }}
@@ -39,7 +39,7 @@
 <form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
 <p>Practice on two pages served on this computer.</p>
 <button name="op" value="practice-scan">Audit sample site</button>
-{% if rid %}<button name="op" value="practice-fix">Fix the missing title and recrawl</button>{% endif %}
+{% if rid and selected_audit.rules and selected_audit.rules|selectattr('rule','equalto','seo.missing-title')|list %}{{ hidden('audit',rid) }}<button name="op" value="practice-fix">Fix the missing title and recrawl</button>{% endif %}
 </form>
 {% else %}
 <details {% if not rid %}open{% endif %}><summary>{{ 'Rerun or retry' if rid or job else 'Set up audit' }}</summary>
@@ -60,12 +60,36 @@
 {% if a.rules is none %}<p>Checks unavailable. Retry this crawl to collect evidence.</p>{% else %}
 <div class="tiles">{% for label,value in [('Health',health(a)),('Observed',a.observed),('Unassessed',a.unassessed),('Findings',a.findings)] %}<article>{{ label }}<strong>{{ value if value is not none else '—' }}</strong></article>{% endfor %}</div>
 <nav class="tabs">{% for key,label in [('issues','Issues'),('themes','Themes'),('pages','Crawled pages'),('duplicates','Duplicates'),('links','Internal links'),('schema','Structured data'),('compare','Compare crawls')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}" {% if key==section %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if verification %}
+<section aria-label="Repair verification">
+<h2>{{ verification.state }} &middot; {{ labels.get(verification.rule,verification.rule) }}</h2>
+<p><bdi>{{ verification.url }}</bdi></p>
+<p>{% if verification.state=='Fixed' %}The new crawl checked this page and no longer found this issue.
+{% elif verification.state=='Persistent' %}The issue is still present. Inspect the current page before retrying.
+{% else %}This crawl could not confirm the fix. Review access and crawl limits before trying again.{% endif %}</p>
+<div class="links"><a href="{{ audit_link(project,audit=base,rule=verification.rule,url=verification.url) }}">Original issue</a>
+{% if verification.url in new_urls %}<a href="{{ audit_link(project,audit=rid,url=verification.url) }}">Current evidence</a>{% endif %}
+<a href="{{ seo_url('dashboard',project=project) }}">Return to Dashboard</a></div>
+</section>
+{% endif %}
+{% if priority and section=='issues' and not focus %}
+<section><h2>Top issues</h2><p>Access first, then indexing and titles. Within each group, check the most affected pages first.</p>
+{% for r,reason,advice in priority %}<div><strong>{{ loop.index }}. {{ reason }}</strong> &middot; {{ issue(r) }} &middot; {{ r.urls }} affected
+<p>{{ advice }}</p></div>{% endfor %}</section>
+{% endif %}
 {% if focus %}
 <a href="{{ audit_link(project,audit=rid,rule=rule,section='pages') }}">Back to affected pages</a>
 <h2>{{ focus.url }}</h2><p>HTTP {{ focus.first_status or "Unknown" }} → {{ focus.status_text }} · {{ focus.final_url }} · Depth {{ focus.depth if focus.depth is not none else "Unknown" }} · {{ focus.indexability_text }}</p>
 <p>Title · {{ focus.title or 'Missing' }}</p><p>Canonical · {{ focus.canonicals|join(', ') or 'None observed' }}</p>
 <small>Evidence {{ focus.evidence_id }} · Crawl {{ rid }}</small>
 {% for f in findings %}<p><b>{{ labels.get(f.rule,f.rule) }}</b> · {{ f.detail }}</p>{% endfor %}
+{% if not practice and focus.rules %}
+<form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
+{{ hidden('audit',rid) }}{{ hidden('url',focus.url) }}
+<label>Issue to verify<select name="rule">{% for key in focus.rules %}<option value="{{ key }}" {% if key==rule %}selected{% endif %}>{{ labels.get(key,key) }}</option>{% endfor %}</select></label>
+<small>After fixing the site, repeat the crawl from {{ setup.source or setup.sitemap }} (up to {{ setup.limit }} pages, depth {{ setup.max_depth }}).</small>
+{% if setup.allow_local %}<label><input type="checkbox" name="local" required>Allow local access again</label>{% endif %}
+<button name="op" value="verify-fix">Recrawl and verify</button></form>{% endif %}
 {% for key in focus.rules %}{% set decision=reviews.get((focus.url,key)) %}
 <form method="post" class="controls" action="/seo/site-audit/action">{{ fields(project) }}{{ hidden('audit',rid) }}{{ hidden('url',focus.url) }}{{ hidden('rule',key) }}
 <label>{{ labels.get(key,key) }}<select name="status">{% for status in ['open','reviewed','ignored'] %}<option {% if decision and decision.status==status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>

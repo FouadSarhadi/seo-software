@@ -17,6 +17,7 @@ def keyword_metrics(params, runs, detail, artifact, day, scope, state):
         meta = detail(run["id"])["manifest"]["parameters"]
         locale = (meta.get("locale") or "").replace("_","-").casefold()
         if (meta.get("kind")=="keywords" and meta.get("observed")==day
+                and (not meta.get("device") or meta["device"].casefold() == scope[3])
                 and locale==f"{scope[2]}-{scope[1]}".casefold()):
             catalogs[run["id"]] = meta.get("provider") or "Keyword import"
     chosen = params.get("metrics")

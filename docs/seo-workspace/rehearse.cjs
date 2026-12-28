@@ -12,6 +12,57 @@ const url=route.request().url();
 if(url.startsWith(origin))return route.continue();
 external.push(url);return route.abort();
 });
+if(process.argv.includes('--practice')){
+  const assert=require('node:assert/strict');
+  const button=name=>p.getByRole('button',{name,exact:true});
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:855});
+    await p.goto(origin);
+    await p.getByText('Research keywords',{exact:true}).click();
+    const search=p.locator('form[action="/seo/discovery/catalog"]');
+    await search.locator('[name=seed]').fill('\u062e\u0648\u062f\u0631\u0648');
+    await button('Find related keywords').click();
+    await p.waitForURL(/catalog=.*device=mobile|device=mobile.*catalog=/);
+    const table=p.locator('[data-basket]');
+    assert.equal(await table.locator('input[name=row]').count(),3);
+    await p.locator('form[data-filter] [name=questions]').check();
+    await p.locator('form[data-filter]:has([name=questions]) button.secondary').filter({hasText:'Apply'}).click();
+    await p.waitForURL(/questions=yes/);
+    const term=await table.locator('tbody bdi').first().innerText();
+    assert(term.includes('\u061f'));
+    await table.locator('input[name=row]').check();
+    await table.locator('[name=new_list]').fill('Suggestions '+width);
+    await button('Save selected rows').click();
+    await p.waitForURL(/saved-keywords/);
+    await p.reload();
+    await p.locator('input[name=term]').first().check();
+    await button('Add selected to brief').click();
+    await p.waitForURL(/topic-research/);
+    assert((await p.locator('#project-brief').innerText()).includes(term));
+    await p.goBack();
+    await p.getByText('Plan entire list',{exact:true}).click();
+    await p.waitForURL(/keyword-strategy-builder/);
+    assert((await p.locator('main').innerText()).includes(term));
+    await p.getByText('Audit a sample site',{exact:true}).click();
+    await button('Audit sample site').click();
+    const issue=p.locator('main a[href*="seo.missing-title"]').first();
+    await issue.waitFor({timeout:30000});
+    await issue.click();
+    await p.locator('main table a').first().click();
+    await p.locator('main input[name=url][type=hidden]').first().waitFor({state:'attached'});
+    await button('Fix the missing title and recrawl').click();
+    const evidence=p.locator('[aria-label="Repair verification"]');
+    await evidence.waitFor({timeout:30000});
+    await p.reload();
+    assert((await evidence.innerText()).includes('Fixed'));
+    await evidence.getByText('Return to Dashboard').click();
+    await p.waitForURL(/dashboard/);
+    assert(await p.locator('.dash-grid a[href*="audit="]').count());
+    console.log('Practice keyword to brief and plan, issue to repair and Dashboard OK',width);
+  }
+  assert.deepEqual([failures,external],[[],[]]);
+  return;
+}
 if(process.argv.includes('--pilot')){
   const assert=require('node:assert/strict');
   for(const width of [1440,390]){

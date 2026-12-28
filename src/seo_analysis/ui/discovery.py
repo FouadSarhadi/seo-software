@@ -112,6 +112,43 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
             raise HTTPException(400,str(exc)[:500]) from exc
         return RedirectResponse(report_url(REPORT,project=project,source=rid),303)
 
+    @app.post("/seo/discovery/catalog")
+    async def from_capture(request: Request):
+        from io import BytesIO, StringIO
+        from seo_analysis.research.imports import ExportInput
+
+        fields = await form(request)
+        project, rid = fields.get("project",""), fields.get("source","")
+        if project not in {p["name"] for p in history.projects()} or not any(r["id"] == rid and r["tool"] == TOOL and r["status"] == "succeeded"
+                                  for r in history.list_runs(project, archived=False)):
+            raise HTTPException(404, "Choose a saved search from this project.")
+        data = json.loads(artifact(detail(rid), FILE).read_text("utf8"))
+        src = data["source"]
+        try:
+            seed = text(fields.get("seed",""), "seed", 256)
+            # Use the traversal's loop and duplicate handling. Don't invent volume for suggestions.
+            result = replay(data["rows"], seed, mode="auto", surface="all",
+                            depth=3, goal=100, budget=50, fold_parents=True)
+            terms = list(dict.fromkeys(i["term"] for i in result["ideas"] if i["counted"]))
+            if not terms:
+                return RedirectResponse(report_url(REPORT, project=project, source=rid, seed=seed, surface="all", mode="auto", empty_search=1),303)
+            output = StringIO()
+            writer = csv.writer(output)
+            writer.writerow(["Keyword"])
+            writer.writerows([term] for term in terms)
+            raw = output.getvalue().encode("utf-8-sig")
+            file = UploadFile(BytesIO(raw), filename="suggestions.csv", size=len(raw))
+            meta = ExportInput("", "keywords", f"Search Discovery - {seed}", src["observed"],
+                               locale=f"{src['language']}-{src['market']}", device=src["device"],
+                               discovery_run=rid, discovery_seed=seed)
+            saved = await run_in_threadpool(import_upload, history.workspace, file, meta, project=project)
+            if "dataset.json" not in saved.artifacts:
+                raise ValueError(next(iter(saved.warnings),"No keywords to import."))
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
+        return RedirectResponse(report_url("keyword-magic-tool", project=project, catalog=saved.run_id,
+                               region=src["market"],language=src["language"],device=src["device"]),303)
+
     @app.post("/seo/discovery/import")
     async def upload(request: Request):
         async with export_form(request) as f:
@@ -171,8 +208,11 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
         rid = "" if not post and not revision and args.get("intake") else args.get("source",next(iter(sources),""))
         if rid and rid not in sources:
             raise HTTPException(404)
+        prefs = history.search_defaults(project) if project else {}
         ctx = dict(report=REPORT, title="Search Discovery", project=project, selected={"name":project},
-                   saved=saved, sources=sources, rid=rid, intake_market=args.get("market") or "IR", seed=args.get("seed",""), surfaces=SURFACES)
+                   saved=saved, sources=sources, rid=rid, empty_search=args.get("empty_search"),
+                   intake_market=args.get("market") or prefs.get("market") or "IR",
+                   seed=args.get("seed",""), surfaces=SURFACES)
         if rid:
             data = json.loads(artifact(detail(rid),FILE).read_text("utf8")) if project else scratch[rid]
             source = data["source"]

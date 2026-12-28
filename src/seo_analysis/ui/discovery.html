@@ -1,6 +1,11 @@
 <p class="crumbs">SEO / Extras</p><div class="page-head"><h1>Search Discovery</h1>
 <a href="{{ seo_url('topic-research',project=project) }}">Topic Research and brief</a>
 <a href="{{ seo_url('saved-keywords' ,project=project) }}">Saved Keywords</a></div>
+{% if empty_search %}<p role="status">No matching branches for this phrase in the saved searches. Check the starting phrase, review related ideas below or add a new observation.</p>{% endif %}
+{% if project and rid and seed %}<form class="controls" method="post" action="/seo/discovery/catalog">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="source" value="{{ rid }}">
+<input type="hidden" name="seed" value="{{ seed }}"><button>Research related terms in Keyword Magic</button>
+<small>Uses the saved source and seed with automatic expansion across all surfaces. Manual selections stay here.</small></form>{% endif %}
 {% if project %}{% include 'local_capture.html' %}{% endif %}
 {% if not preview %}
 {% if not project %}<p>Temporary research · the last five imports are available until Studio closes. Choose a project for persistent history.</p>{% endif %}
@@ -10,7 +15,7 @@
 <label>CSV<input required name="file" type="file" accept=".csv"></label>
 <label>Seed<input name="seed" value="{{ seed }}" placeholder="First parent"></label>
 <label>Engine<input name="engine" value="Google" required></label><label>Market<input name="market" value="{{ intake_market }}" required></label>
-<label>Language<input name="language" value="fa" required></label><label>Device<select name="device"><option>mobile</option><option>desktop</option></select></label>
+<label>Language<input name="language" value="{{ research_defaults.language or 'fa' if research_defaults else 'fa' }}" required></label><label>Device<select name="device"><option>mobile</option><option {% if research_defaults and research_defaults.device=='desktop' %}selected{% endif %}>desktop</option></select></label>
 <label>Observed<input type="date" name="observed" required></label><button>Import</button></form></details>
 {% if saved %}<details><summary>Saved explorations</summary>{% for id,s in saved.items() %}<p><a href="{{ seo_url(report,project=project,revision=id) }}">{{ s.seed }} &middot; {{ id[:8] }}</a></p>{% endfor %}</details>{% endif %}
 {% if rid %}

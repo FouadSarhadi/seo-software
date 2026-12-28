@@ -27,6 +27,18 @@ from seo_analysis.ui.seo_reports import report_url, publish
 from seo_analysis.web.crawl import CrawlConfig
 
 
+def issue_priority(row):
+    """Order checks by access, indexability and presentation, then by reach."""
+    rule = row["rule"]
+    if rule.startswith("crawl."):
+        return (0, "Check access", "Confirm the server response and crawl permissions before editing content.")
+    if rule.startswith(("seo.noindex", "seo.canonical", "seo.redirect")):
+        return (1, "Check indexing", "Confirm whether this page should appear in search and which URL should rank.")
+    if rule == "seo.missing-title":
+        return (2, "Add a title", "Give each affected page a distinct title describing its main subject.")
+    return (3, "Review page", row.get("detail") or "Review the affected pages before making changes.")
+
+
 def changes(before, after):
     old, new = ({p.url: p for p in audit.pages} for audit in (before, after))
     comparable = overlap_population(before)
@@ -97,14 +109,37 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         if not project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404)
         rid, url, rule = f.get("audit"), f.get("url"), f.get("rule")
+        if op == "verify-fix":
+            previous = read(runs(project), rid)
+            if rule not in find(previous, url).rules:
+                raise HTTPException(400, "Choose a finding from this page.")
+            settings = detail(rid)["manifest"]["parameters"]
+            source, kind, follow = audit_scope({"parameters": settings})
+            limit, depth = settings.get("limit"), settings.get("max_depth")
+            if (kind not in ("website","sitemap") or not source or not isinstance(limit,int)
+                    or not 1 <= limit <= 500 or not isinstance(depth,int) or not 0 <= depth <= 10):
+                raise HTTPException(400, "Choose a bounded website or sitemap crawl.")
+            if settings.get("allow_local") and f.get("local") != "on":
+                raise HTTPException(400, "Confirm local access again to verify this crawl.")
+            cfg = CrawlConfig(source, "", source=source, kind=kind, limit=limit, max_depth=depth,
+                              link_crawl=bool(follow), allow_local=bool(settings.get("allow_local")))
+            jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
+            return RedirectResponse(link(project,job=jid,base=rid,check_url=url,check_rule=rule),303)
         if op in ("practice-scan","practice-fix") and getattr(app.state,"practice",False):
             if project != "Practice - example.test":
                 raise HTTPException(404)
+            if op == "practice-fix":
+                previous = read(runs(project), rid)
+                if "seo.missing-title" not in find(previous, app.state.practice_site+"cars").rules:
+                    raise HTTPException(400,"Run the sample audit before applying a fix.")
             app.state.title_fixed = op == "practice-fix"
             url = app.state.practice_site
             cfg = CrawlConfig(url, "", source=url, kind="website", limit=3, max_depth=1,
                               link_crawl=True, allow_local=True)
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
+            if op == "practice-fix":
+                return RedirectResponse(link(project,job=jid,base=rid,check_url=url+"cars",
+                                             check_rule="seo.missing-title"),303)
             return RedirectResponse(link(project, job=jid), 303)
         if op == "start":
             try:
@@ -181,7 +216,11 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         if jid and (not job or job.project != project):
             raise HTTPException(404)
         if job and job.run_id:
-            return RedirectResponse(link(project, audit=job.run_id), 303)
+            followup = {}
+            if args.get("base") and args.get("check_url") and args.get("check_rule"):
+                followup = dict(section="compare",base=args["base"],check_url=args["check_url"],
+                                check_rule=args["check_rule"])
+            return RedirectResponse(link(project, audit=job.run_id, **followup), 303)
         if not (rid or jid or args.get("setup")):
             cards = []
             order = args.get("order","project")
@@ -227,6 +266,9 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         ctx.update(setup=detail(rid)["manifest"]["parameters"], section=section, rule=rule)
         if meta["rules"] is not None:
             audit = read(items, rid)
+            if meta["rules"]:
+                ranked = sorted(meta["rules"], key=lambda r: (issue_priority(r)[0], -r["urls"], r["rule"]))
+                ctx.update(priority=[(r, *issue_priority(r)[1:]) for r in ranked if r["urls"]][:3])
             pages = [p for p in audit.pages if not rule or rule in p.rules]
             ctx.update(pages=pages, reviews={(r["page_key"],r["rule"]):r for r in history.finding_reviews(project)})
             if url:
@@ -318,6 +360,12 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     base = args.get("base", older[0]["id"])
                     previous = read(older, base)
                     differences = list(changes(previous, audit))
+                    check_url, check_rule = args.get("check_url"), args.get("check_rule")
+                    if check_url and check_rule:
+                        if check_rule not in find(previous, check_url).rules:
+                            raise HTTPException(400, "This issue was not observed on that page.")
+                        outcome = next((s for u,r,s in differences if (u,r)==(check_url,check_rule)), "Unassessed")
+                        ctx.update(verification=dict(url=check_url,rule=check_rule,state=outcome))
                     ctx.update(schema_checks=list(recheck_schema(previous.pages,audit.pages)),
                                link_checks=list(recheck(previous.pages,audit.pages)),
                                duplicate_checks=list(duplicate_groups(previous.pages,audit.pages)),

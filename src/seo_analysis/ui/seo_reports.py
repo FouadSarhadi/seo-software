@@ -297,11 +297,21 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             catalog.update(keyword_rows=rows[(current-1)*PAGE_SIZE:current*PAGE_SIZE],
                            catalog_href=catalog_href, catalog_page=current, catalog_pages=pages,
                            match_count=len(rows), keyword_lists=store.lists(project))
+            if audits_view and project:
+                catalog["captures_for_magic"] = {
+                    r["id"]:detail(r["id"])["manifest"]["parameters"] for r in runs
+                    if r["tool"]=="studio.discovery" and r["status"]=="succeeded"}
+                catalog["project_scope"] = history.search_defaults(project)
+                provenance = catalog.get("catalog_source",{})
+                if provenance.get("discovery_run") in catalog["captures_for_magic"]:
+                    catalog.update(origin_capture=provenance["discovery_run"],origin_phrase=provenance["discovery_seed"])
             context.update(catalog)
             context["is_serp"] = False
             return render("seo_report", **context)
         if report == "saved-keywords":
             lists = list_context(store, project, request.query_params.get("list", ""))
+            if audits_view:
+                lists["source_catalogs"] = {item["id"] for item in keyword_catalogs(runs,detail,artifact_path)}
             term = keyword_key(q[:256])
             rows = [r for r in lists["members"] if term in keyword_key(r["term"] + " " + r["tags"])]
             if download:

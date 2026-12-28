@@ -81,7 +81,12 @@ def main():
             assert result.status=="succeeded"
         source=Path("docs/seo-workspace/example-competition.json")
         save_bundle(history,"Demo",ObservationBundle.model_validate_json(source.read_bytes()))
-        server=uvicorn.Server(uvicorn.Config(create_studio(ws,port),log_level="error"))
+        if "--practice" in sys.argv:
+            from seo_analysis.ui.studio import practice_app
+            app = practice_app(Path(d)/"practice",Path(__file__).parent,port)
+        else:
+            app = create_studio(ws,port)
+        server=uvicorn.Server(uvicorn.Config(app,log_level="error"))
         thread=Thread(target=server.run,kwargs={"sockets":[sock]},daemon=True)
         thread.start()
         try:

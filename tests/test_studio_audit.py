@@ -136,7 +136,20 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         assert "Persistent" in compare.main.text
         assert "Check title" in str(dom(ROOT+"?"+urlencode(dict(project="First",audit=second,url=url))))
         site.add("/", "<html><title>Updated</title><main>Content</main></html>")
-        third, latest = crawl(2)
+        fields = dict(audit=first, rule="seo.missing-title", url=site.base+"/")
+        assert post("verify-fix", **fields).status_code == 400
+        assert post("verify-fix", **dict(fields,rule="wrong"), local="on").status_code == 400
+        response = post("verify-fix", **fields, local="on")
+        assert response.status_code == 303
+        deadline = monotonic()+30
+        while monotonic()<deadline:
+            resp = c.get(response.headers["location"])
+            if "audit" in resp.url.params:
+                break
+            sleep(.1)
+        assert resp.url.params["base"] == first
+        latest = dom(str(resp.url))
+        assert "Fixed" in latest.select_one('[aria-label="Repair verification"]').text
         final = dom(latest.main.select_one('a[href*="section=compare"]')["href"])
         assert "Fixed" in final.main.text
         check=recheck()
@@ -316,8 +329,17 @@ def test_practice_crawl_and_repair(tmp_path):
                         result = client.get(result.url)
                     assert "audit" in result.url.params
                     page = BeautifulSoup(result.text, "html.parser")
-                    missing = page.select_one('a[href*="seo.missing-title"]')
-                    assert bool(missing) == (op == "practice-scan")
+                    if op == "practice-scan":
+                        issue = page.select_one('a[href*="seo.missing-title"]')
+                        assert issue and "Top issues" in page.text
+                        affected = BeautifulSoup(client.get(issue["href"]).text, "html.parser")
+                        target = affected.select_one("main table a")["href"]
+                        assert "Missing" in client.get(target).text
+                    else:
+                        check = page.select_one('[aria-label="Repair verification"]')
+                        assert "Fixed" in check.text and "/practice-site/cars" in check.text
+                        dashboard = client.get(check.find("a", string="Return to Dashboard")["href"])
+                        assert result.url.params["audit"] in dashboard.text
         finally:
             server.should_exit = True
             thread.join(10)

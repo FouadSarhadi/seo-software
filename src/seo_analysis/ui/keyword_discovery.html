@@ -2,12 +2,30 @@
 <p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to use a keyword catalog.</p>
 {% else %}
 {% if studio_script %}
+{% if not bulk %}
+<div class="controls">
+{% if captures_for_magic %}
+<form class="controls" method="post" action="/seo/discovery/catalog">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Search observations<select name="source">{% for id,s in captures_for_magic.items() %}
+<option value="{{ id }}" {% if id==origin_capture %}selected{% endif %}>{{ s.engine }} &middot; {{ s.market }} / {{ s.language }} / {{ s.device }} &middot; {{ s.observed }} &middot; {{ id[:7] }}</option>{% endfor %}</select></label>
+<label>Starting phrase<input name="seed" value="{{ origin_phrase or criteria.seed }}" dir="auto" required maxlength="256"></label>
+<button>Find related keywords</button></form>
+<small>Up to 100 distinct suggestions from three levels of saved searches. No estimated volume. Open Search Discovery to review excluded branches.</small>
+{% endif %}
+<a href="{{ seo_url('search-discovery',project=project,intake=1,seed=criteria.seed,market=criteria.region or project_scope.market) }}">Add Google observations</a>
+<a href="{{ seo_url('saved-keywords',project=project) }}">Saved Keywords</a>
+{% if catalogs and project_scope.market %}
+<a href="{{ catalog_href(region=project_scope.market,language=project_scope.language,device=project_scope.device,page=1) }}">Use project scope &middot; {{ project_scope.market }} / {{ project_scope.language }} / {{ project_scope.device }}</a>
+{% endif %}</div>
+{% endif %}
 <details class="source-import" {% if not catalogs %}open{% endif %}><summary>Import keyword catalog</summary>
 <p>Use Keyword or کلمه کلیدی. Optional columns include Volume, Intent, KD % and CPC (USD). Use fa-IR for Persian in Iran. Leave unavailable values blank.</p>
 <form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="report" value="{{ report }}">
 <label>CSV, TSV or Excel<input type="file" name="file" required></label><label>Provider<input name="provider" required></label>
-<label>Locale<input name="locale" placeholder="fa-IR"></label><label>Observed<input type="date" name="observed"></label><button>Import</button></form></details>
+<label>Locale<input name="locale" placeholder="fa-IR"></label>
+<label>Reported device<select name="device"><option value="">Unspecified</option><option>mobile</option><option>desktop</option></select></label><label>Observed<input type="date" name="observed"></label><button>Import</button></form></details>
 {% else %}<p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>{% endif %}
 {% if catalogs %}
 {% if studio_script and scope %}
@@ -44,6 +62,7 @@
 {% endif %}
 {% if studio_script %}<label>Market<input name="region" maxlength="9" value="{{ criteria.region }}" placeholder="IR"></label>
 <label>Language<input name="language" maxlength="8" value="{{ criteria.language }}" placeholder="fa"></label>
+<label>Device<select name="device"><option value="">Any</option>{% for d in ['mobile','desktop'] %}<option {% if criteria.device==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
 {% if not bulk %}<label><input type="checkbox" name="questions" value="yes" {% if criteria.questions %}checked{% endif %}> Questions only</label>{% endif %}{% endif %}
 <label>Minimum volume <input name="min_volume" type="number" min="0" step="any" value="{{ criteria.min_volume }}"></label>
 <label>Maximum volume <input name="max_volume" type="number" min="0" step="any" value="{{ criteria.max_volume }}"></label>
@@ -53,19 +72,19 @@
 {{ controls.columns(options,columns) }}
 {% endif %}
 <button class="secondary">Apply</button></form>
-<p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.provider or 'Imported keyword catalog' }}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
+<p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
 {% if studio_script %}<div class="tiles">
 <article>Distinct normalized phrases<strong>{{ distinct }}</strong></article>
 <article>Reported volume sum<strong>{{ '{:,}'.format(volume_total|int if volume_total==volume_total|int else volume_total) if volume_total is not none else '—' }}</strong>{{ measured }} phrases with one measured row</article>
 <article>Excluded from sum<strong>{{ distinct - measured }}</strong>Missing volume or multiple source rows</article></div>{% endif %}
-{% if scope_mismatch %}<p role="alert">This catalog does not verify the selected language and market. Choose a matching source or clear these filters.</p>{% endif %}
+{% if scope_mismatch %}<p role="alert">This catalog does not verify the selected language and market. Check the device too. Choose a matching source or clear these filters.</p>{% endif %}
 {% if studio_script and review %}<section><div class="page-head"><h2>Bulk reconciliation</h2><a href="{{ catalog_href(reconcile=1) }}">Export all requested terms CSV</a></div>
 <p>{% for status,count in outcomes.items() %}{{ status }} · {{ count }} &nbsp; {% endfor %} · {{ repeated }} repeated lines removed</p>
 <p>Matched spellings stay separate. Missing means absent from this catalog. Filtered means a source row exists outside the selection.</p>
 {% if review_pages>1 %}<nav class="tabs">{% if review_page>1 %}<a href="{{ catalog_href(review_page=review_page-1) }}">Previous terms</a>{% endif %}Requested terms {{ review_page }} / {{ review_pages }}{% if review_page<review_pages %}<a href="{{ catalog_href(review_page=review_page+1) }}">Next terms</a>{% endif %}</nav>{% endif %}
 {% if volume_series is not defined %}<a href="{{ catalog_href(volume_history=1) }}#volume-history">View volume history</a>
 {% else %}<section id="volume-history"><h3>Reported volume history</h3>
-{% if volume_series %}<p>Successful catalogs from {{ catalog_source.provider }} in {{ catalog_source.locale }} through {{ catalog_source.observed }}, before row filters. Each change compares adjacent catalog dates with one measured row each. Missing values and conflicting samples break the comparison. A provider label cannot verify how volume was measured.</p>
+{% if volume_series %}<p>Successful catalogs for the same device scope from {{ catalog_source.provider }} in {{ catalog_source.locale }} through {{ catalog_source.observed }}, before row filters. Each change compares adjacent catalog dates with one measured row each. Missing values and conflicting samples break the comparison. A provider label cannot verify how volume was measured.</p>
 <a href="{{ catalog_href(volume_csv=1) }}">Export all volume history CSV</a>
 {% for term,status,found in review %}{% set points=volume_series[term] %}
 <details {% if loop.first %}open{% endif %}><summary><bdi>{{ term }}</bdi> / {{ points|length }} dates</summary>
@@ -106,15 +125,21 @@
 {% if studio_script %}<div>{% endif %}
 {% endif %}
 {% if keyword_rows %}
+{% if studio_script %}{% set keyword_lists=keyword_lists|selectattr('market','equalto',catalog_country)|list if catalog_country else keyword_lists %}{% endif %}
 <form method="post" action="/seo/keywords/save-catalog" data-basket="{{ project|e }}:{{ catalog }}">
 {% if studio_script %}<label><input type="checkbox" data-bulk="row"> Select page</label> <span id="basket-size"></span> <button type="button" id="clear-basket">Clear selection</button>{% endif %}
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}">
 <div class="table"><table><thead><tr>{% if keyword_lists or studio_script %}<th>Select</th>{% endif %}<th>Keyword</th>{% if studio_script %}{% for k in columns %}<th>{{ options[k] }}</th>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th>{% endif %}<th>Evidence</th></tr></thead><tbody>
 {% for row in keyword_rows %}<tr>{% if keyword_lists or studio_script %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
 <td><bdi>{{ row.term }}</bdi></td>{% if studio_script %}{% for k in columns %}<td><bdi>{{ row[k] if row[k] is not none and row[k]!='' else '—' }}</bdi></td>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
-<td>{{ row.volume if row.volume is not none else '—' }}</td>{% endif %}<td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term,market=catalog_country,language=catalog_language) }}">SERP history</a> &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
+<td>{{ row.volume if row.volume is not none else '—' }}</td>{% endif %}<td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term,market=catalog_country,language=catalog_language) }}">SERP history</a> &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term,intake=1,market=catalog_country) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
-{% if keyword_lists %}<div class="seo-scope"><label>Keyword list <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label><button>Save selected rows</button><small>For equivalent spellings the first source row is saved. Existing spellings stay unchanged.</small></div>
+{% if studio_script %}
+<div class="seo-scope"><label>New list name<input name="new_list" maxlength="120" dir="auto" {% if not keyword_lists %}required{% endif %}></label>
+{% if not catalog_country %}<label>New list market<input name="list_market" placeholder="IR"></label>{% endif %}
+{% if keyword_lists %}<label>Or use an existing list<select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} &middot; {{ item.market }}</option>{% endfor %}</select></label>{% endif %}
+<button>Save selected rows</button><small>Enter a name to create a new list{% if catalog_country %} in {{ catalog_country }}{% endif %}. Equivalent spellings keep the first saved observation.</small></div>
+{% elif keyword_lists %}<div class="seo-scope"><label>Keyword list <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label><button>Save selected rows</button><small>For equivalent spellings the first source row is saved. Existing spellings stay unchanged.</small></div>
 {% else %}<p><a href="{{ seo_url('saved-keywords', project=project) }}">Create a saved list</a> to collect keywords.</p>{% endif %}
 </form>
 {% if studio_script %}

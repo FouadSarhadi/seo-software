@@ -62,13 +62,13 @@ class KeywordStore:
             raise ValueError("Unknown keyword list in this project.")
         return row["market"]
 
-    def create_list(self, project, name, location, terms=()):
+    def create_list(self, project, name, location, terms=(), *, source_run="", source_refs=None):
         name = text(name, "list name")
         with self.history.transaction() as db:
             if db.execute("SELECT 1 FROM keyword_lists WHERE project=? AND name=?", (project,name)).fetchone():
                 raise ValueError("This list name is already in use in this project.")
             db.execute("INSERT INTO keyword_lists VALUES (?, ?, ?)", (project, name, market(location)))
-            return self._insert(db, project, name, terms, "", {})
+            return self._insert(db, project, name, terms, source_run, source_refs or {})
 
     def members(self, project, name):
         with self.history.transaction() as db:

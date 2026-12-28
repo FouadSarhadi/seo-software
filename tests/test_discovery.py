@@ -184,3 +184,30 @@ def test_persian_branch_to_campaign(tmp_path):
         cells=BeautifulSoup(tracked.content,"html.parser").select('table[aria-label="Daily organic rankings"] td[data-state]')
         assert cells[-1].a.text.strip()=="1" and "mobile" in cells[-1].a["href"]
         assert not cells[-2].a
+        acquire = "/seo/discovery/catalog"
+        assert c.post(acquire,data=dict(args,project="Elsewhere")).status_code==404
+        empty = c.post(acquire,data=dict(args,seed="unknown"))
+        assert empty.url.path==path and "catalog" not in empty.url.params
+        search = c.post(acquire,data=args)
+        assert search.status_code==200 and search.url.path=="/seo/keyword-magic-tool",search.text[:240]
+        catalog = search.url.params["catalog"]
+        def basket(response):
+            return BeautifulSoup(response.content,"html.parser").select("form[data-basket] input[name=row]")
+        picks = basket(search)
+        assert {r["aria-label"] for r in picks}=={"Select "+t for t in (first,second,third)}
+        for field,value in (("device","desktop"),("region","US"),("language","en")):
+            wrong = c.get(search.url.copy_set_param(field,value))
+            assert not basket(wrong) and "Check the device" in wrong.text
+        submit = dict(base,catalog=catalog,row=[p["value"] for p in picks],new_list="Shortlist")
+        send = "/seo/keywords/save-catalog"
+        assert c.post(send,data=dict(submit,row=["99999"])).status_code==400
+        shortlisted = c.post(send,data=submit)
+        assert shortlisted.url.path=="/seo/saved-keywords" and shortlisted.url.params["list"]=="Shortlist"
+        members = store.members("Books","Shortlist")
+        assert len(members)==3 and all(m["source_run"]==catalog and m["source_ref"] for m in members)
+        assert c.post(send,data=submit).status_code==400
+        saved_page = BeautifulSoup(c.get(shortlisted.url).content,"html.parser")
+        assert first in saved_page.text
+        back = c.get(saved_page.find("a",string="Open keyword source")["href"])
+        assert back.url.params["catalog"]==catalog and args["source"] in back.text
+        assert seed in back.text

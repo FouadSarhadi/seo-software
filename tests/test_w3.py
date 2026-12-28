@@ -24,6 +24,7 @@ def test_volume_comparison_requires_matching_scope_and_unique_rows():
     def status(data):
         return next(comparison_rows(a,data,["red"]))[1]
     assert status(a)=="Same reported volume"
+    assert status(a|dict(source=a["source"]|dict(device="mobile")))=="Different or unknown device"
     assert status(a|dict(source={}))=="Different or unknown locale"
     assert status(a|dict(source=dict(locale="fa_IR")))=="Different or unknown date"
     assert status(a|dict(rows=a["rows"]*2))=="Multiple source rows"
@@ -217,6 +218,9 @@ def test_volume_history_gaps():
     files=[catalog(1,[0]),catalog(2,[1,2]),catalog(3,[8]),catalog(4,[4]),catalog(4,[3]),
            catalog(5,[None]),catalog(6,[3]),catalog(7,[1]),catalog(8,[5]),catalog(7,[8],"en-US"),
            catalog(7,[4],provider="Other")]
+    other = catalog(7,[400])
+    other["source"]["device"]="desktop"
+    files.append(other)
     result=volume_history(files[7]["source"],enumerate(files),["red"])["red"]
     assert [r["status"] for r in result]==["Measured","Multiple rows","Measured","Multiple catalogs",
                                           "Unknown volume","Measured","Measured"]

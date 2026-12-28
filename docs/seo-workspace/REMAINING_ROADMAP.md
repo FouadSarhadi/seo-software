@@ -6,7 +6,9 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **Project preview on SR.** M0 is mapped in [Product coverage](PRODUCT_COVERAGE.md). M1 and the project and Search Console slice of M2 are integrated for the first local journey. Projects saves the site and research defaults. Dashboard offers consent, property selection, sync, saved results and CSV recovery. The [practice launcher](../../Try%20SEO%20Studio.bat) uses disposable examples. The saved Projects and Dashboard captures and [Semrush connection guide](https://www.semrush.com/blog/semrush-google-search-console/) informed the two entry points. The local OAuth client step is specific to Studio.
 
-**Next** — Compare one real property when available. Continue the Persian shortlist and technical fix journeys independently. Verify handoffs and recovery from ordinary navigation, compare the five pilots visually and transfer common controls to Domain Overview before closing M1. Remaining M2 work includes other sources, automated scheduling and health monitoring. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
+**Three local journeys available.** Keyword Magic can turn a saved search into a scoped catalog, filter questions and send a shortlist to a brief or plan. Site Audit orders issues and follows an affected page through a bounded rerun, comparison and Dashboard return. [Try the preview](OWNER_REVIEW.md). The regional search path accepts saved observations. There is no live Google harvesting or automatic editing of user sites.
+
+**Next** — Compare one real property when available. Finish the five-screen visual comparison and transfer shared controls to Domain Overview before closing M1. Extend M2 to recurring collection, source health, refresh and other inputs. Verify real-market relevance and audit prioritization when representative examples are available. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 
