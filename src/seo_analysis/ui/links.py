@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from seo_analysis.core import tools
-from seo_analysis.research.links import (ATTRIBUTES, CHANGES, inbound_ledger, pair, pair_status, review_flags, transition, network_slice)
+from seo_analysis.research.links import (ATTRIBUTES, CHANGES, inbound_ledger, pair, pair_status, review_flags, transition, network_accounting, network_slice)
 from seo_analysis.research.links import bulk_profile, bulk_target, BULK_COLUMNS, explain_best
 from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site, endpoint
 from seo_analysis.ui.keyword_routes import table_export
@@ -454,7 +454,19 @@ def register_links(app,history,detail,artifact,form,verify,link):
                 raise HTTPException(400,"Choose valid graph settings.") from None
             if depth not in (1,2,3) or limit not in (18,36,72):
                 raise HTTPException(400,"Choose a supported graph depth and domain limit.")
-            scoped,graph = network_slice(scoped,target,args.get("center"),args.get("node"),depth,limit)
+            eligible = scoped
+            scoped,graph = network_slice(eligible,target,args.get("center"),args.get("node"),depth,limit)
+            reasons_by_edge,counts,distance = network_accounting(rows,eligible,graph)
+            graph.update(accounting=counts,connections=len(reasons_by_edge),excluded_rows=len(rows)-len(eligible))
+            if args.get("network_csv"):
+                included = {id(r) for r in eligible}
+                return table_export("network-evidence",
+                    ["Source","Provider","Observed","Target","Scope","Center","Depth","Domain limit","Row",
+                     "From","To","Referring domain","Destination domain","Destination tier","Pair status",
+                     "Passes filters","Connection result","Baseline"],
+                    ([rid,meta["provider"],meta["day"],target_url or target,scope,graph["center"],depth,limit,
+                      r["row"],r["src"],r["dst"],r["ref"],r["dest"],distance.get(r["dest"]),statuses[pair(r)],
+                      "Yes" if id(r) in included else "No",reasons_by_edge[r["ref"],r["dest"]],base] for r in rows))
             incoming = graph["incoming"]
             last = max(1,(len(incoming)+19)//20)
             ref_page = min(ref_page,last)

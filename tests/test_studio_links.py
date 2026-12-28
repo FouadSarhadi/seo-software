@@ -171,8 +171,21 @@ def test_studio_links(tmp_path):
         one=doc(c.get("/seo/backlinks",params=dict(network_args,depth=1,node="new.test")))
         assert len(one.select("svg g"))==3
         assert "Outside map" in one.text
+        def audit_graph(page):
+            section=page.select_one("#network-accounting")
+            counts={r.th.text:int(r.td.text) for r in section.select("tr")}
+            export=c.get(section.a["href"])
+            records=list(csv.DictReader(StringIO(export.content.decode("utf-8-sig"))))
+            assert len(records)==7 and sum(counts.values())==7
+            assert counts["Displayed"]==len(page.select("svg path[marker-end]"))
+            assert [r["Referring domain"] for r in records if r["Passes filters"]=="No"]==["beta.test"]
+            return counts
+        assert audit_graph(one)=={"Displayed":2,"Filtered out":1,"Beyond depth":2,
+                                  "Outside incoming network":2,"Domain limit":0}
+        assert audit_graph(chart)["Beyond depth"]==0
         expanded=doc(c.get(one.find("a",string="Expand new.test")["href"]))
         assert len(expanded.select("svg g"))==2
+        assert audit_graph(expanded)["Beyond depth"]==1
         assert "second.test" in expanded.select_one("section[aria-label='Domain details']").text
         subset=filtered(panel="Network",status="Active",depth=1,center="new.test")
         assert [(r["Domain"],r["Graph center"]) for r in subset]==[("second.test","new.test")]
@@ -305,6 +318,10 @@ def test_graph_keeps_pair_evidence_beyond_display_cap():
     rows=[dict(ref=str(i),dest="root",src=str(i),dst="root") for i in range(40)]
     rows.extend([rows[-1],dict(rows[-1],dst="root/other")])
     subset, graph=network_slice(rows,"root",None,None,1,18)
+    from seo_analysis.research.links import network_accounting
+    reasons,counts,_=network_accounting(rows,rows,graph)
+    assert counts=={"Displayed":17,"Domain limit":23}
+    assert reasons["39","root"]=="Displayed"
     assert graph["truncated"] and len(graph["nodes"])==18
     assert graph["incoming"][0]==("39",2)
     assert len(graph["incoming"])==40 and len(subset)==19

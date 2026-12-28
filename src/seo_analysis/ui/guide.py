@@ -21,7 +21,7 @@ TOOL_HELP = {
     "topic-research": "Find a topic in your market. Follow branches in Mind Map or filter Explorer. Save favorites and add them to a brief.",
     "seo-content-template": "Preview a brief with a saved crawl. Compare headings and sentence lengths, then export an editable Word document.",
     "sources-overview": "Enter one brand per line. Separate alternate names with |. Compare repeated prompts and open answers without citations.",
-    "backlinks": "In Overview, compare runs. Select a link type to see its evidence. A pair with two types can count in both bars.",
+    "backlinks": "Compare samples in Overview. In Network, open Explain all connections to see which links were left out and why.",
     "referring-domains": "Choose an earlier sample and open Reconcile inbound links to check which domains remain active. Missing links alone cannot prove a loss.",
     "backlink-audit": "Save a target and source in Campaign settings. Open Overview to compare dates. Check source coverage in About.",
     "sensor": "Choose a date range and list your queries. Check which ones were excluded. Set a percentage to flag high turnover.",

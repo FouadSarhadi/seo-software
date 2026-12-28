@@ -9,6 +9,15 @@
 </nav>
 {% if graph.missing_focus %}<p role="status">The selected domain is outside this view. Showing the nearest available center.</p>{% endif %}
 <p>{{ graph.nodes|length }} domains / {{ network|length }} connections / {{ edge_count }} distinct URL pairs. Export includes the evidence rows behind these connections.{% if graph.truncated %} Additional domains omitted at the display limit.{% endif %}</p>
+<details id="network-accounting"><summary>Explain all {{ graph.connections }} connections</summary>
+<p>Each source and destination domain combination counts once within the selected target scope. {{ graph.excluded_rows }} evidence rows failed filters. A connection stays eligible if any row passes.</p>
+<div class="table"><table aria-label="Connection counts"><tbody>
+{% for reason in ['Displayed','Filtered out','Outside incoming network','Beyond depth','Domain limit'] %}
+<tr><th scope="row">{{ reason }}</th><td>{{ graph.accounting[reason] }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p>Starting at {{ graph.center }}, follow incoming links only. Depth uses the shortest path to the destination before applying the domain limit. Each destination favors sources with more distinct URL pairs, then alphabetical order. The center counts toward the limit.</p>
+<a href="{{ go(network_csv=1) }}">Export included and excluded evidence</a>
+</details>
 <div class="network-panel">
 <div class="network-map" tabindex="0" aria-label="Scrollable domain map">
 <svg width="{{ graph.width }}" height="{{ graph.height }}" role="group" aria-label="Directed referring domain network">

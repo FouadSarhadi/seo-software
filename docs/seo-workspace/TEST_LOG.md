@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R6 network evidence, 28 December 2026
+
+- [ ] Run case 212. Match the four arrows at three tiers to the export. Expand new.test and check that second.test becomes a direct source.
+- [ ] Use a larger authorized dataset. Compare 18 and 72 domains. Confirm omitted connections remain in the full evidence export and duplicate anchors do not increase the arrow count.
+
+Seventeen focused tests passed. A separate reachability calculation matched all connection classifications on 300 seeded random graphs with cycles, filters, different centers and limits. Both guides, 120 browser combinations, lint and type checks passed. Network Graph stays at 56.25 and overall parity at 62.91/100. Broader coverage and sourced topic categories remain open.
+
 ## R6 prospect monitoring, 28 December 2026
 
 - [ ] Complete case 211. Check the original decision, inspect the target links and compare the monitor export with the source files.

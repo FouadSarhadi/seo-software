@@ -297,6 +297,38 @@ def review_flags(row, status):
     return flags
 
 
+def network_accounting(rows, eligible, graph):
+    """Classify directed domain connections before display caps, after target scoping."""
+    incoming = defaultdict(set)
+    for r in eligible:
+        incoming[r["dest"]].add(r["ref"])
+    pending = [graph["center"]]
+    distance = {pending[0]:0}
+    for dest in pending:
+        for ref in incoming[dest]:
+            if ref not in distance:
+                distance[ref] = distance[dest]+1
+                pending.append(ref)
+
+    reasons = {}
+    for r in rows:
+        ref,dest = edge = (r["ref"],r["dest"])
+        if edge in reasons:
+            continue
+        if edge in graph["displayed"]:
+            reason = "Displayed"
+        elif ref not in incoming.get(dest,()):
+            reason = "Filtered out"
+        elif dest not in distance:
+            reason = "Outside incoming network"
+        elif distance[dest]>=graph["depth"]:
+            reason = "Beyond depth"
+        else:
+            reason = "Domain limit"
+        reasons[edge] = reason
+    return reasons, Counter(reasons.values()), distance
+
+
 def network_slice(rows, target, center, node, depth, limit):
     """Only follow observed inbound edges, even when recentering beyond the initial tiers."""
     inbound = defaultdict(lambda: defaultdict(set))

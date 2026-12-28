@@ -62,6 +62,7 @@ R5.13,SEO Writing Assistant,Source checks,Local,Verify exact normalized passages
 R5.14,SEO Writing Assistant,Revision scope,Local,Retain the original revision for source evidence and reject unrelated run types,test_editorial.py
 R6.01,Backlinks,Source reconciliation,Local,Reconstruct both input counts before filters and export source rows for all paired evidence,test_studio_links.py
 R6.02,Referring Domains,Domain changes,Local,Distinguish confirmed losses from missing or conflicting pairs and retain domains with other active links,test_studio_links.py
+R6.03,Backlink Network Graph,Network scope,Local,Reconstruct displayed and excluded connections across depth and domain limits from dated source rows,test_studio_links.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Local,Reconcile prospect decisions and acquired evidence across projects without sending mail,test_studio_links.py
