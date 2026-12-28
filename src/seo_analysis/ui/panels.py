@@ -111,10 +111,13 @@ def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,pub
                                 (prefix+[r["host"],r["place"],r["score"],r["move"],term,*hit,r["old_place"],r["old_score"],r["old_hits"].get(term,(None,))[0]]
                                  for r in data["ranking"] if not state["host"] or r["host"]==state["host"]
                                  for term,hit in r["hits"].items()))
-        return table_export("sensor",header+["Previous","Query","Turnover percent","Measured slots","Changed slots","Capture","Previous capture","Replacements","Newly observed","No longer observed","Threshold","Alert"],
+        reading = data["reading"]
+        header.extend(["Interval days","Panel turnover percent","Prior seven median","Deviation pp","Matched queries","Panel matched percent"])
+        prefix.extend([reading[k] for k in ("gap","value","baseline","delta","matched_queries","matched")])
+        return table_export("sensor",header+["Previous","Query","Turnover percent","Measured slots","Changed slots","Capture","Previous capture","Replacements","Newly observed","No longer observed","Threshold","Alert","Shared slots","Matched turnover percent"],
                             (prefix+[data["previous"],r["term"],r["score"],r["slots"],json.dumps(r["changed"],ensure_ascii=False),
                                      r["capture"],r["prior_capture"],r["replaced"],r["entered"],r["missing"],
-                                     data["limit"],data["day"] in data["alert_days"]] for r in data["changes"]))
+                                     data["limit"],data["day"] in data["alert_days"],r["shared"],r["matched"]] for r in data["changes"]))
 
     jobs = app.state.exports = Exports(history,lambda p,r,a:export(p,r,a).body)
 

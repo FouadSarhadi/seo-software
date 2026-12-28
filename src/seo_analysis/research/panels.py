@@ -1,6 +1,7 @@
 """Versioned, offline panel measures. No modeled traffic or AI inference."""
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from statistics import median
 from fractions import Fraction
 from hashlib import sha256
 import json
@@ -140,6 +141,7 @@ def panel_model(days, params):
     fingerprint = sha256(json.dumps([FORMULA,dates,panel]).encode()).hexdigest()[:12]
     timeline, changes, scores = [], [], {}
     prior = None
+    stable = []
     for day in dates:
         ranks, observed = {}, {}
         diff = []
@@ -155,7 +157,10 @@ def panel_model(days, params):
                 changed = [(slot,before.get(slot),positions.get(slot)) for slot in union
                            if before.get(slot)!=positions.get(slot)]
                 if union:
-                    diff.append(dict(term=term,changed=changed,slots=len(union),
+                    shared = before.keys() & positions.keys()
+                    replacements = sum(before[k]!=positions[k] for k in shared)
+                    diff.append(dict(term=term,changed=changed,slots=len(union),shared=len(shared),
+                                     matched=100*replacements/len(shared) if shared else None,
                                      score=100*len(changed)/len(union),capture=capture.id))
         scores[day] = {host:(sum((Fraction(1,v[0]) for v in rows.values()),Fraction()),rows)
                        for host,rows in ranks.items()}
@@ -164,7 +169,20 @@ def panel_model(days, params):
         point = timeline[-1]
         point.update(retained=len(panel),available=sum(q in days[day] and bool(slots(days[day][q])) for q in eligible),
                      alert=limit is not None and point["value"] is not None and point["value"]>=limit)
+        gap = (date.fromisoformat(day)-date.fromisoformat(timeline[-2]["day"])).days if prior is not None else None
+        same_slots = bool(diff) and all(c["shared"]==c["slots"] for c in diff)
+        matched = [c["matched"] for c in diff if c["matched"] is not None]
+        if gap!=1 or not same_slots:
+            stable.clear()
+        baseline = median(stable[-7:]) if len(stable)>=7 else None
+        point.update(gap=gap,shared=sum(c["shared"] for c in diff),union=sum(c["slots"] for c in diff),
+                     matched=sum(matched)/len(matched) if matched else None,matched_queries=len(matched),
+                     baseline=baseline,delta=point["value"]-baseline if baseline is not None else None,
+                     stable_days=min(len(stable),7))
+        if gap==1 and same_slots:
+            stable.append(point["value"])
         if chosen==day:
+            reading = point
             changes = sorted(diff,key=lambda d:(-d["score"],d["term"]))
         prior = observed
 
@@ -197,7 +215,7 @@ def panel_model(days, params):
         change["missing"] = sum(new is None for _,old,new in change["changed"])
         change["replaced"] = len(change["changed"])-change["entered"]-change["missing"]
         change["prior_capture"] = days[previous][change["term"]].id
-    return dict(dates=dates,day=chosen,previous=previous,timeline=timeline,ranking=ranking,
+    return dict(reading=reading,dates=dates,day=chosen,previous=previous,timeline=timeline,ranking=ranking,
                 all_dates=all_dates,omitted=omitted,eligible=len(eligible),limit=limit,
                 alert_days=[p["day"] for p in timeline if p["alert"]],
                 panel=panel,changes=changes,fingerprint=fingerprint,departed=sorted(old.keys()-current.keys()))

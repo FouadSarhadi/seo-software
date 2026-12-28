@@ -70,9 +70,15 @@
 <span style="display:block;background:{{ '#b35310' if point.alert else '#1764bb' }};height:{{ point.value or 0 }}px"></span>{{ point.day }}{% if point.alert %} · Alert{% endif %}</a>{% endfor %}</div>
 <div class="table"><table><tr><th>Date UTC</th><th>Available queries</th><th>Compared</th><th>Turnover</th></tr>
 {% for r in timeline %}<tr><td><a href="{{ go(day=r.day) }}">{{ r.day }}</a></td><td>{{ r.available }}</td><td>{{ r.measured }}</td><td>{% if r.value is not none %}<meter value="{{ r.value }}" max="100"></meter> {{ r.value|round(2) }}%{% else %}—{% endif %}</td></tr>{% endfor %}</table></div>
+<h3>Coverage and deviations</h3>
+<p>Matched turnover compares only positions seen on both dates, averaging queries with at least one shared position. Raw alerts also count newly seen or missing positions. Check coverage before interpreting an alert.</p>
+<p>The local baseline is the median of the previous seven daily turnover readings. Gaps and changes in observed positions reset the comparison. A dash means evidence is insufficient. Deviations are in percentage points.</p>
+<div class="table"><table aria-label="Sensor deviations"><thead><tr><th>Date UTC</th><th>Days apart</th><th>Shared / total positions</th><th>Matched queries</th><th>Matched turnover</th><th>Prior median</th><th>Deviation</th></tr></thead><tbody>
+{% for r in timeline %}<tr><td><a href="{{ go(day=r.day) }}">{{ r.day }}</a></td><td>{{ r.gap or '&ndash;'|safe }}</td><td>{{ r.shared }} / {{ r.union }}</td><td>{{ r.matched_queries }}</td>
+{% for value in [r.matched,r.baseline,r.delta] %}<td>{% if value is not none %}{{ value|round(2) }}{{ ' pp' if loop.last else '%' }}{% else %}&ndash;{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
 <h2>{{ day }}{% if previous %} vs {{ previous }}{% endif %}</h2><a href="{{ go('semrush-rank',order='gains') }}">Open domain movers</a>
 {% for c in changes %}<details><summary><bdi>{{ c.term }}</bdi> · {{ c.changed|length }}/{{ c.slots }} slots changed · {{ c.score|round(2) }}%</summary>
-<p>{{ c.replaced }} replaced · {{ c.entered }} newly observed · {{ c.missing }} no longer observed. An unobserved slot is not proof of a lost ranking.</p>
+<p>{{ c.shared }} shared positions. {% if c.matched is not none %}Matched turnover {{ c.matched|round(2) }}%.{% else %}No positions in common.{% endif %} {{ c.replaced }} replaced · {{ c.entered }} newly observed · {{ c.missing }} no longer observed. An unobserved slot is not proof of a lost ranking.</p>
 <a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=c.prior_capture) }}">Previous SERP</a>
 {% for rank,old,new in c.changed %}<p>#{{ rank }} · {{ old or 'Unobserved' }} → {{ new or 'Unobserved' }}</p>{% endfor %}
 <a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=c.capture) }}">Open dated SERP</a></details>{% endfor %}

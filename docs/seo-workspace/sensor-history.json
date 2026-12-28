@@ -1,0 +1,313 @@
+{
+  "schema_version": 1,
+  "kind": "serp",
+  "collector": "Fixture",
+  "collector_version": "1",
+  "source_run_id": "sensor-history",
+  "target": "a.test",
+  "captures_sha256": "a77bbbdc20eef6fc30a5463e388b0933c73982f105bb1921c8fed8bf064943d0",
+  "captures": [
+    {
+      "id": "sensor-1",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-01T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-2",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-02T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-3",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-03T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-4",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-04T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-5",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-05T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-6",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-06T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-7",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-07T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-8",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-08T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://b.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-9",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-09T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://c.test/item",
+          "title": "",
+          "evidence": null
+        },
+        {
+          "id": "r2",
+          "kind": "organic",
+          "rank": 2,
+          "url": "https://a.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    },
+    {
+      "id": "sensor-10",
+      "query": "red car",
+      "engine": "Google",
+      "language": "fa",
+      "device": "mobile",
+      "requested_market": "IR",
+      "effective_market": "IR",
+      "observed_at": "2026-01-10T08:00:00Z",
+      "status": "complete",
+      "depth": 10,
+      "reason": null,
+      "results": [
+        {
+          "id": "r1",
+          "kind": "organic",
+          "rank": 1,
+          "url": "https://c.test/item",
+          "title": "",
+          "evidence": null
+        }
+      ]
+    }
+  ]
+}

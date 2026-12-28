@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R6 Sensor deviations, 28 December 2026
+
+- [ ] Use case 213 to distinguish a replacement from reduced coverage. Verify the selected date in the export and repeat after narrowing the interval.
+- [ ] Check an authorized daily panel with at least nine dates. Compare a week of readings with the median and check any missing days before interpreting alerts.
+
+Nine focused tests passed. An independent calculation on 90 simulated dates with five queries matched all 89 turnover readings and 82 deviations. Both guides, 120 browser combinations, lint and type checks passed. Sensor remains at 62.5 and historical parity at 62.91/100 pending representative category and calibration evidence.
+
 ## R6 network evidence, 28 December 2026
 
 - [ ] Run case 212. Match the four arrows at three tiers to the export. Expand new.test and check that second.test becomes a direct source.

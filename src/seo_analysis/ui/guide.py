@@ -24,7 +24,7 @@ TOOL_HELP = {
     "backlinks": "Compare samples in Overview. In Network, open Explain all connections to see which links were left out and why.",
     "referring-domains": "Choose an earlier sample and open Reconcile inbound links to check which domains remain active. Missing links alone cannot prove a loss.",
     "backlink-audit": "Save a target and source in Campaign settings. Open Overview to compare dates. Check source coverage in About.",
-    "sensor": "Choose a date range and list your queries. Check which ones were excluded. Set a percentage to flag high turnover.",
+    "sensor": "Check matched turnover before acting on an alert. Missing results can raise raw turnover. Compare stable days under Coverage and deviations.",
     "seoquake": "Find the external browser extension guide and local alternatives. Studio does not install an extension.",
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",
     "search-discovery": "Enter a seed and explore related searches from saved pages or a CSV. Choose Focused to require every seed word. Check Review for useful synonyms and choose Keep before saving.",

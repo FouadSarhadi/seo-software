@@ -40,6 +40,36 @@ def test_independent_measures():
     assert not panel_model(days,dict(q="green"))["panel"]
 
 
+def test_sensor_stable_baseline_and_coverage(tmp_path):
+    bundle=ObservationBundle.model_validate_json((DOCS/"sensor-history.json").read_bytes())
+    days=scopes_for(bundle)[0]["google","IR","fa","mobile",10]
+    data=panel_model(days,dict(threshold="45"))
+    early,changed,partial=data["timeline"][-3:]
+    assert early["baseline"] is None
+    assert (changed["baseline"],changed["delta"],changed["matched"])==(0,50,50)
+    assert partial["baseline"] is None and partial["delta"] is None
+    assert partial["value"]==50 and partial["matched"]==0 and partial["alert"]
+    assert partial["shared"]==1 and partial["union"]==2
+    gap=panel_model({k:v for k,v in days.items() if k!="2026-01-08"},dict(day="2026-01-09"))
+    assert gap["reading"]["gap"]==2 and gap["reading"]["baseline"] is None
+    term=next(iter(days["2026-01-10"]))
+    last=days["2026-01-10"][term]
+    days["2026-01-10"][term]=last.model_copy(update={"results":[last.results[0].model_copy(update={"rank":3})]})
+    assert panel_model(days,{})["reading"]["matched"] is None
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("QA")
+    rid=save_bundle(history,"QA",bundle)
+    args=dict(project="QA",dataset=rid,day="2026-01-09")
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as c:
+        page=BeautifulSoup(c.get("/seo/sensor",params=args).text,"html.parser")
+        rows=page.select("table[aria-label='Sensor deviations'] tbody tr")
+        assert len(rows)==10 and "50.0 pp" in rows[-2].text
+        response=c.get("/seo/sensor",params=dict(args,download=1))
+        row,=csv.DictReader(StringIO(response.content.decode("utf-8-sig")))
+        assert float(row["Deviation pp"])==50 and row["Shared slots"]=="2"
+
+
 def test_reports_and_jobs(tmp_path):
     ws=studio_workspace(tmp_path)
     history=History(ws)
