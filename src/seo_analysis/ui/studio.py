@@ -16,6 +16,7 @@ from seo_analysis.ui.providers import register_providers
 from seo_analysis.ui.discovery import register_discovery
 from seo_analysis.ui.insights import register_insights
 from seo_analysis.ui.guide import TOOL_HELP
+from seo_analysis.ui.project_locales import LANGUAGES, MARKETS
 from seo_analysis.ui.dashboard import project_cards, register_dashboard
 
 PORT = 8766
@@ -39,7 +40,11 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
         return RedirectResponse(report_url(destination, project=project), 303)
 
     def preferences(fields):
-        return (fields.get("market","IR").strip(),fields.get("language","fa").strip(),fields.get("device","mobile"))
+        country = fields.get("market","IR").strip().upper()
+        language = fields.get("language","fa").strip().lower()
+        if country not in MARKETS or language not in LANGUAGES:
+            raise ValueError("Select a market and language from the lists.")
+        return (country, language)
 
     @app.post("/seo/projects/defaults")
     async def update_defaults(request: Request):
@@ -72,6 +77,8 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
         return RedirectResponse(report_url("dashboard", project=name), 303)
 
     def render(view, *, status_code=200, **fields):
+        if fields["report"] in ("projects","dashboard"):
+            fields.update(markets=MARKETS,languages=LANGUAGES)
         if fields["report"] == "projects":
             fields["portfolio"] = project_cards(history, fields.get("project_order", "name"))
         if fields.get("project") and fields["report"] in ("dashboard","search-discovery"):
@@ -109,7 +116,7 @@ def practice_app(root, samples, port):
     workspace = studio_workspace(root)
     history = History(workspace)
     project = "Practice - example.test"
-    history.add_project(project,website="https://example.test",search_defaults=("IR","fa","mobile"))
+    history.add_project(project,website="https://example.test",search_defaults=("IR","fa"))
     save(history,project,dict(property="sc-domain:example.test",start="2026-01-01",end="2026-01-04"),
          [(samples/f"w2-{part}.csv").read_bytes() for part in ("chart","pages","page-queries")])
     for name in ("search","reference"):

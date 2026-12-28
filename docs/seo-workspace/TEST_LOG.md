@@ -1,5 +1,9 @@
 # SEO Studio developer regression log
 
+## Project defaults and first Google connection
+
+From 663ae45. Search Market and Language by English or Persian name or code on creation and in Dashboard research settings. Old project device values are ignored. Device remains explicit on individual captures. First sync suggests 56 days. Windows Copy as path quotes are accepted. Run `python docs/seo-workspace/check.py tests/test_dashboard.py tests/test_insights.py tests/test_local_capture.py tests/test_studio.py tests/test_discovery.py tests/test_w3.py --browser`. 23 tests and 120 route/width checks passed including keyboard and mouse locale selection at 390 and 1440. One TestClient deprecation warning. Guide validation, Ruff and mypy passed. Live OAuth and real numbers remain unverified. See [first connection](OWNER_REVIEW.md).
+
 ## M1 keyword research and repair verification with M2 observations
 
 From `36b97d2` on SR. [Owner preview](OWNER_REVIEW.md) is optional. No extra owner checklist. The saved Keyword Magic All Keywords page shows group filters, keyword transfer and export. Saved Keywords shows list creation. The local Site Audit capture covers the project entry, not a populated verification result. See [Semrush Saved Keywords](https://www.semrush.com/knowledge-base/en/articles/18624221-saved-keywords) and [Site Audit reports](https://www.semrush.com/knowledge-base/en/articles/18180164-exporting-site-audit-results). Studio uses its own transparent priority ordering and explicit confirmation of local access.

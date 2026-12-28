@@ -573,6 +573,8 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         if workbench_path != "/" and not known_project(project):
             raise HTTPException(404)
         client_file = (fields.get("client_file") or "").strip()
+        if len(client_file)>=2 and client_file[0]==client_file[-1]=='"':
+            client_file = client_file[1:-1]
         dashboard = service=="gsc" and fields.get("dashboard")=="1"
         if not client_file:
             return connection_back(project, dashboard, error="Choose the desktop client JSON file you downloaded from Google Cloud.")

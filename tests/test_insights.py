@@ -34,6 +34,7 @@ def test_sync_and_drilldown(tmp_path, monkeypatch,from_dashboard):
         yield connections[connection.service], object()
 
     def connect(connection, client_file, choose):
+        assert client_file=="fixture"
         identity = connections[connection.service]
         assert choose({identity: "Test site"}) == identity
         history.set_google_connection(connection.project,connection.service,identity,"Test site")
@@ -89,7 +90,7 @@ def test_sync_and_drilldown(tmp_path, monkeypatch,from_dashboard):
             path="/tools/search-traffic/connect/"+service
             on_board=from_dashboard and service=="gsc"
             route=dict(dashboard="1") if on_board else {}
-            location=post(path,client_file="fixture",**route)
+            location=post(path,client_file='"fixture"',**route)
             assert location.startswith("/seo/dashboard" if on_board else "/seo/organic-traffic-insights")
             if on_board:
                 assert c.get(location.replace("project=Site","project=Other")).status_code==404

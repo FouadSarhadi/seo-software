@@ -154,15 +154,22 @@ def test_project_search_setup(tmp_path):
         result=c.post("/seo/projects",data=args)
         assert result.status_code==200
         assert history.targets("New")[0]["url"]=="https://example.test"
-        assert history.search_defaults("New")==dict(project="New",market="IR",language="fa",device="mobile")
+        assert history.search_defaults("New")==dict(project="New",market="IR",language="fa")
+        with history.transaction() as db:
+            db.execute("UPDATE studio_search_defaults SET device='mobile' WHERE project='New'")
+        assert "device" not in History(ws).search_defaults("New")
         links=BeautifulSoup(c.get("/seo/projects").text,"html.parser")
         connect=links.find("a",string="Connect GSC")["href"]
         setup=BeautifulSoup(c.get(connect).text,"html.parser")
         assert setup.select_one("#gsc-setup details[open] [name=client_file]")
         assert setup.select_one("#gsc-import input[type=file]")
         assert c.post("/seo/projects/defaults",data=dict(args,project="New",device="desktop")).status_code==200
-        assert c.post("/seo/projects/defaults",data=dict(args,project="New",device="tv")).status_code==400
-        assert History(ws).search_defaults("New")["device"]=="desktop"
+        assert c.post("/seo/projects/defaults",data=dict(args,project="New",market="XX")).status_code==400
+        assert c.post("/seo/projects/defaults",data=dict(args,project="New",language="zz")).status_code==400
+        assert History(ws).search_defaults("New")==dict(project="New",market="IR",language="fa")
+        assert not setup.select(".market-settings [name=device]")
+        assert len(setup.select(".market-settings select[name=market] option"))==249
+        assert len(setup.select(".market-settings select[name=language] option"))==184
         assert c.post("/seo/projects/defaults",data=dict(args,project="Missing")).status_code==404
 
 

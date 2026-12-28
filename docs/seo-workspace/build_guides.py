@@ -71,7 +71,7 @@ def guide(testing, check=False):
     doc.add_heading("Open Studio",2)
     step(doc,"1. Start the app.","Open Start SEO Studio.bat for your projects or Try SEO Studio.bat for practice. Keep the window open.")
     step(doc,"2. Open your browser.","Go to http://127.0.0.1:8766/ for your projects or http://127.0.0.1:8767/ for practice. Practice resets on exit.")
-    step(doc,"3. Create a practice project.","Open Projects, name it QA and leave Website blank. Choose Create project. Dashboard opens for QA.")
+    step(doc,"3. Create a practice project.","Name it QA, leave Website blank and choose a market and language. Create project opens Dashboard. All devices are included.")
     doc.add_heading("Make your first report",2)
     step(doc,"4. Find the samples.","In practice, try Research keywords or Audit a sample site. For regular setup, use the fictional examples in docs/seo-workspace.")
     step(doc,"5. Import two files.","In Dashboard, open Import Google Search Console data. Enter sc-domain:example.test and select January 1–28, 2026. Hold Ctrl to select example-chart.csv and example-pages.csv together. Choose Import snapshot.")

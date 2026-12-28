@@ -41,11 +41,11 @@
 <label>From<input type="date" name="start" value="{{ g.from_day }}" required></label>
 <label>Through<input type="date" name="end" value="{{ g.through_day }}" required></label>
 <label><input type="checkbox" name="refresh" value="1"> Refresh saved days</label><button>Sync GSC</button></form>
-<small>Web search across countries and devices, Pacific dates. Up to 90 days. Successful days are reused unless refreshed.</small></details>
+<small>Web search across countries and devices, Pacific dates. Up to 90 days. Successful days are reused unless refreshed. Sync 56 days to compare two 28-day periods.</small></details>
 {% else %}
 {% if not source %}<p>See clicks, impressions and the searches bringing people to your site.</p>{% endif %}
 <details {% if g.mode=='connect' or g.connection_error %}open{% endif %}><summary>Connect GSC</summary>
-<p>Use a Google Desktop OAuth client file on this computer. Sign in for read-only access, then choose the property for this website.</p>
+<p>In File Explorer, right-click your Desktop OAuth JSON file and choose Copy as path. Paste the path below. Sign in for read-only access and select the property for this website.</p>
 <form class="controls" action="/tools/search-traffic/connect/gsc" method="post">{{ google_fields() }}
 <label>Desktop client JSON path<input name="client_file" required placeholder="Path to client JSON"></label><button>Continue with Google</button></form></details>
 {% endif %}

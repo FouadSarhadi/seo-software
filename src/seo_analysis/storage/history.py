@@ -199,21 +199,20 @@ class History:
 
     @staticmethod
     def store_search_defaults(db,project,settings):
-        market,language,device = settings
+        market,language = settings[:2]
         if not (market.isascii() and market.isalpha() and len(market)==2
-                and language.isascii() and language.isalpha() and 2<=len(language)<=3
-                and device in ("desktop","mobile")):
-            raise ValueError("Use a two-letter market, a language code and mobile or desktop.")
+                and language.isascii() and language.isalpha() and 2<=len(language)<=3):
+            raise ValueError("Use a two-letter market and a language code.")
         db.execute("""CREATE TABLE IF NOT EXISTS studio_search_defaults (
             project TEXT PRIMARY KEY REFERENCES projects(name) ON DELETE CASCADE ON UPDATE CASCADE,
             market TEXT NOT NULL, language TEXT NOT NULL, device TEXT NOT NULL)""")
         db.execute("INSERT OR REPLACE INTO studio_search_defaults VALUES (?,?,?,?)",
-                   (project,market.upper(),language.lower(),device))
+                   (project,market.upper(),language.lower(),"all"))
 
     def search_defaults(self,project):
         with self.transaction() as db:
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='studio_search_defaults'").fetchone():
-                row=db.execute("SELECT * FROM studio_search_defaults WHERE project=?",(project,)).fetchone()
+                row=db.execute("SELECT project,market,language FROM studio_search_defaults WHERE project=?",(project,)).fetchone()
                 if row:
                     return dict(row)
         return {}

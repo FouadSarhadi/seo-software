@@ -40,7 +40,14 @@ button:hover,.button:hover{filter:brightness(.92)}
 .create{display:flex;align-items:end;gap:16px;flex-wrap:wrap}
 .create label{flex:1 1 220px;min-width:0}
 .create input,.create select{display:block;margin-top:5px;width:100%}
-.create label:nth-of-type(n+3){flex:1 1 105px}
+.create label:nth-of-type(n+3){flex:1 1 180px}
+.locale-picker{position:relative;min-width:0;max-width:100%}
+.locale-picker select[hidden]{display:none}
+.locale-picker input[role=combobox]{width:100%;padding-right:26px;text-overflow:ellipsis;cursor:pointer;background:white}
+.locale-picker:has(input)::after{content:"\25be";position:absolute;right:10px;bottom:8px;color:#516581;pointer-events:none}
+.locale-picker [role=listbox]{position:absolute;z-index:20;left:0;top:100%;margin-top:4px;min-width:100%;width:min(265px,80vw);max-height:215px;overflow:auto;background:white;border:1px solid #c5d1df;border-radius:7px;box-shadow:0 6px 18px #19284325;font-weight:400}
+.locale-picker [role=option],.locale-picker [role=status]{padding:7px 10px;cursor:pointer;color:var(--ink)}
+.locale-picker [role=option]:hover,.locale-picker [role=option][aria-selected=true]{background:#e7f2ff;color:var(--blue)}
 .market-settings{display:inline-block;margin:0 0 6px;padding:6px 12px}
 .market-settings[open]{display:block}
 #gsc-setup details{margin:8px 0 0;padding:9px 12px}

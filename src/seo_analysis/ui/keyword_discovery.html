@@ -16,7 +16,7 @@
 <a href="{{ seo_url('search-discovery',project=project,intake=1,seed=criteria.seed,market=criteria.region or project_scope.market) }}">Add Google observations</a>
 <a href="{{ seo_url('saved-keywords',project=project) }}">Saved Keywords</a>
 {% if catalogs and project_scope.market %}
-<a href="{{ catalog_href(region=project_scope.market,language=project_scope.language,device=project_scope.device,page=1) }}">Use project scope &middot; {{ project_scope.market }} / {{ project_scope.language }} / {{ project_scope.device }}</a>
+<a href="{{ catalog_href(region=project_scope.market,language=project_scope.language,device='',page=1) }}">Use project scope &middot; {{ project_scope.market }} / {{ project_scope.language }} / All devices</a>
 {% endif %}</div>
 {% endif %}
 <details class="source-import" {% if not catalogs %}open{% endif %}><summary>Import keyword catalog</summary>

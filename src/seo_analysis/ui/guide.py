@@ -1,7 +1,7 @@
 """Beginner help shared by the Studio sidebar and Word tool directory."""
 
 TOOL_HELP = {
-    "projects": "Compare clicks or campaigns across projects. Check the dates. Enter a website and research defaults. Use Connect GSC to bring Google data to its Dashboard.",
+    "projects": "Compare clicks or campaigns across projects. Check the dates. Enter a site and search for a market and language. Projects include all devices. Use Connect GSC to bring Google data to its Dashboard.",
     "dashboard": "Connect GSC or import a report. Choose the property for this site and sync. Open a losing page to see its queries.",
     "site-audit": "Start a crawl. Open a top issue and an affected page. Fix your site, then choose Recrawl and verify. Unassessed means the fix is still unknown.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",

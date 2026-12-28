@@ -361,7 +361,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
             connection_error=args.get("error") or ("Connection expired. Try again." if args.get("connect") and not job else ""),
             property_matches={prop:mapping(targets,prop) for prop in job["available"]} if job else {},
             binding_status=mapping(targets,bound["property_id"]) if bound else "",
-            from_day=end_day-timedelta(days=27),through_day=end_day)
+            from_day=end_day-timedelta(days=55 if not source else 27),through_day=end_day)
         view = {}
         if source:
             if source not in choices:
