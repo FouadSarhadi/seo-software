@@ -1,8 +1,8 @@
 # SEO Studio documentation
 
-[Beginner guide](SEO-Studio-Guide.docx) · [Guided testing workbook](SEO-Studio-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
+[Beginner guide](SEO-Studio-Guide.docx) · [First preview feedback](OWNER_REVIEW.md) / [Developer workbook](SEO-Studio-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
 
-The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Review both Word files after regenerating. The generator checks the report names against the menu.
+The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) for structural checks and selective visual review. The generator checks the report names against the menu.
 
 ## Keyword research and tracking
 
@@ -10,7 +10,7 @@ Use [the W3 guide and samples](W3.md) to compare imported keyword metrics, track
 
 ## Investigate a search decline
 
-Open [W2](W2.md) for a four-day example, expected totals and how to interpret incomplete evidence. The testing workbook covers cases 36–40. The next milestone continues from Saved Keywords into tracking.
+Open [W2](W2.md) for a four-day example, expected totals and how to interpret incomplete evidence. The testing workbook covers cases 36–40. See the [product inventory](PRODUCT_COVERAGE.md) for delivery priorities.
 
 ## Data providers and position changes
 

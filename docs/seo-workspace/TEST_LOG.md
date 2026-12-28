@@ -1,8 +1,14 @@
-# SEO Studio · Manual test log
+# SEO Studio developer regression log
 
-Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 are the [user guide](SEO-Studio-Guide.docx). The remaining pages group checks by task. Case numbers identify checks and do not prescribe the order. Keep the Links project separate from QA. For case 31 check the full backlink sample before case 08 or reimport the full sample in a fresh project.
+**No owner checklist is due.** The [three preview tasks](OWNER_REVIEW.md) replace the full workbook as the request for owner feedback. The [active workflow](DEVELOPMENT_WORKFLOW.md) governs new development. This log preserves prior checks, including unverified live conditions. A case here is not automatically a user assignment or evidence of a pass.
 
-Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
+Developer reference only. Use the [workbook](SEO-Studio-Testing-Guide.docx) to reproduce individual cases. Pages 1-4 are the [beginner guide](SEO-Studio-Guide.docx). Keep Links and QA separate. Check case 31 before 08 or reimport the full sample in a fresh project. Use fresh data when repeating a cycle.
+
+## SR checkpoint and planning review, 28 December 2026
+
+[Initial CI](https://github.com/FouadSarhadi/seo-software/actions/runs/52248463445) exposed a provider test that counted rows from the new coverage table as ranking changes. The test now selects the changes table and verifies the Persian query and both positions. Thirteen focused local checks passed. [CI for 85cce20](https://github.com/FouadSarhadi/seo-software/actions/runs/52249021015) passed all six jobs. Ubuntu 3.12 reported 370 passes, one optional Hazm skip and one warning. Desktop packaging is a separate workflow. No production features were changed in this review.
+
+The following local planning revision only changes documentation. It preserves the historical score and [archived plan](DELIVERY_HISTORY.md). The [product inventory](PRODUCT_COVERAGE.md) is unrated until evidence has been mapped. No owner action is due.
 
 ## R7 recovery and account changes, 28 December 2026
 

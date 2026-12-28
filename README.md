@@ -8,7 +8,7 @@ Try [the W2 traffic decline example](docs/seo-workspace/W2.md) to follow a drop 
 
 Open **Data providers** in the top bar to import [a fictional Persian Google results sample](docs/seo-workspace/example-serpapi.json). Use **example.test**, **IR**, **fa** and **mobile**, then open **Position Changes**. See the [provider plan and updated score](docs/seo-workspace/PROVIDER_PLAN.md) for limits and upcoming work.
 
-**Start here** with the [four-page Word guide](docs/seo-workspace/SEO-Studio-Guide.docx) or the [testing workbook](docs/seo-workspace/SEO-Studio-Testing-Guide.docx). The workbook repeats the guide and adds hands-on checks from page 5.
+The [four-page guide](docs/seo-workspace/SEO-Studio-Guide.docx) is optional. The [first preview review](docs/seo-workspace/OWNER_REVIEW.md) is for a future build. The numbered workbook is a developer reference.
 
 On Windows, double-click [Start SEO Studio.bat](Start%20SEO%20Studio.bat) and leave its console open. An initial setup needs uv and Python 3.12. Open http://127.0.0.1:8766/ and create a practice project. Hover over, focus or tap the question mark beside any SEO report for a short explanation. Escape dismisses it.
 

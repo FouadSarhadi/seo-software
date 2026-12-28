@@ -1,0 +1,56 @@
+# Product coverage v1 | fixed before implementation
+
+## Two different questions
+
+**How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **62.91/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.
+
+**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The initial product value is **unrated** pending M0 evidence mapping. The [74 recorded acceptance checks](R_ACCEPTANCE.csv) at planning time contain 67 local and seven external checks. They are evidence candidates, never the denominator. A separate test per edge case does not raise the score.
+
+## Product outcomes
+
+The proof column names an existing starting point or the needed evidence. It does not assert passage. M1 uses parts of later outcomes, with final evidence recorded once for each ID.
+
+| ID | Points | Outcome and minimum demonstration | Proof to inspect |
+|---|---:|---|---|
+| UI1 | 5 | Find a project and the separate Dashboard, switch sites and return with scope intact | 43 and 40, pilot |
+| UI2 | 6 | Use shared scope, charts, tabs, tables and drills on populated and empty reports | 3, 17–19, 40, 42 side by side |
+| UI3 | 4 | Navigate priority reports on mobile, keyboard and mixed RTL/LTR text | Focus, Back, overflow and text review |
+| A1 | 5 | Locate page and query losses with comparable periods and competing explanations | W2 and R2 |
+| A2 | 5 | Expand a seed into relevant groups, questions, variants and intent | W3, labelled Persian control |
+| A3 | 4 | Build and edit a topic tree, assign pages, prioritize terms and draft a brief | 9, 12–13, 20–26 |
+| A4 | 5 | Prioritize crawl issues and distinguish verified fixes from unassessed pages | 14, 42, R5 |
+| A5 | 4 | Discover peers and compare pages, ranking ownership, keyword and link gaps | 1–8, 27–38 |
+| A6 | 2 | Review writing, AI citations and volatility without conflating observations | 10–11, 15–16, 39 |
+| D1 | 6 | Import and refresh owned GSC and GA4 data within property and time scope | W2, authorized account |
+| D2 | 5 | Acquire permitted search observations, related queries and market-specific history | W3, W8, IR host |
+| D3 | 4 | Collect HTML, rendered pages and performance evidence with bounded retries | R5 and real site |
+| D4 | 5 | Refresh dated competitor and link samples with usable coverage and deduplication | W4, W5 and R6 |
+| J1 | 5 | Complete decline investigation, action and later comparison after restart | First preview task 1, R7 |
+| J2 | 5 | Carry seed through shortlist, plan, brief, tracking and refresh | First preview task 2 |
+| J3 | 5 | Carry site through discovery, audit, repair verification and dashboard return | First preview task 3 |
+| Q1 | 4 | Reconcile source, denominator, raw variants, period and exports independently | Hand-calculated examples and source IDs |
+| Q2 | 3 | Preserve unknown, missing, partial, unassessed and measured zero throughout | Sparse and failed samples |
+| Q3 | 3 | Validate labels or estimates on held-out observations and suppress unsupported metrics | W8D and regional evidence |
+| R1 | 4 | Isolate projects and accounts, recover from interruption and damaged evidence | R7, recovery rehearsal |
+| R2 | 3 | Complete large imports, pagination, cancellation and exports within measured limits | M8 benchmark |
+| R3 | 3 | Launch and upgrade the Windows build, restore a backup and use it on the target host | Installed build record |
+| H1 | 3 | Complete three preview tasks without a walkthrough or developer help | Owner observation |
+| H2 | 2 | Recover from a missing source through contextual help and a next step | Empty and failed state walkthrough |
+
+Weights by dimension are UI 15, analysis 25, data acquisition 20, journeys 15, quality 10, reliability 10 and help 5. IDs here are local to this table. R1–R3 rows refer to reliability, separate from the former R cycles.
+
+## Scoring discipline
+
+For each ID record the build, concrete input, expected result, actual result, evidence link, weakest unsupported step, dependency and date. Apply the highest level demonstrated for the outcome as a whole. A single subfeature cannot stand in for a complete journey.
+
+| Credit | Evidence |
+|---:|---|
+| 0% | Reviewed and absent |
+| 10% | Entry or contract only |
+| 30% | A real step works, with material steps missing |
+| 55% | Complete outcome demonstrated on controlled fixtures |
+| 75% | Integrated from normal user entry through saved result or handoff with relevant error states |
+| 90% | Independently confirmed on representative inputs including the intended market where relevant |
+| 100% | Meets documented release criteria on the target setup, with stable repeat behavior |
+
+Sum points multiplied by credit. Keep unreviewed distinct from absent. Until every row has been reviewed, publish assessed weight and known points only. Keep externally blocked rows in the denominator and name the missing evidence. Group blockers as local engineering, owner/account, regional host, data history or optional provider. Do not invent thresholds for unavailable data. A regression can lower credit. Freeze this inventory for the cycle. When scope materially changes, version it and display both baselines before switching. Report a working example alongside every numerical change.
