@@ -52,6 +52,8 @@ R5.03,Site Audit,Internal links,Local,Group normalized destinations by source an
 R5.04,Site Audit,Link repairs,Local,Distinguish a restored destination from removal or redirect and guard missing or ambiguous observations,test_studio_audit.py
 R5.05,Site Audit,Structured data,Local,Inspect nested entity types and block syntax locations and export page evidence,test_extract.py and test_studio_audit.py
 R5.06,Site Audit,Structured data,Local,Distinguish a parseable script from removed markup and incomplete recrawl evidence,test_studio_audit.py
+R5.07,Site Audit,Browser evidence,Local,Check dynamic title and H1 against a local JavaScript fixture and retain the resolved canonical,review.cjs
+R5.08,Site Audit,Browser evidence,Local,Bind captures to the exact audit page with dated comparisons and reject invalid inputs,test_studio_audit.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

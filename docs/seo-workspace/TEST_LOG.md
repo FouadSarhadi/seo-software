@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 browser evidence, 28 December 2026
+
+- [ ] Workbook 205. On an authorized test page use the bookmark after dynamic content appears. Compare the two timestamps, title, first H1, count and canonical addresses. Save another capture and reopen the first.
+- [ ] Confirm a different query string is rejected. If site policy prevents running the bookmark, record that limitation. Avoid pages containing private information.
+
+Forty-one focused tests, the 120 browser combinations and a synthetic JavaScript page passed. The browser check exercised the capture prompt and verified dynamic fields and a resolved canonical. Both guides, lint and type checks passed. Site Audit remains 75 and historical parity 62.91/100. This workflow requires a user-provided capture and does not render an entire site automatically.
+
 ## R5 structured data, 28 December 2026
 
 - [ ] Workbook 204. Check JSON-LD script numbers and any reported error locations against the original response. Export the filtered rows and verify page evidence.

@@ -38,6 +38,8 @@ class PageRow:
     link_details: tuple[dict, ...] = ()
     schema: tuple[dict, ...] = ()
     schema_complete: bool = False
+    observed_at: str = ""
+    h1_count: int | None = None
 
     @property
     def fingerprint(self) -> str:
@@ -167,6 +169,8 @@ def load_audit(directory, manifest: dict) -> Audit:
                 h1=str(record.get("h1") or ""),
                 canonicals=tuple(str(item) for item in (record.get("canonicals_html") or ())),
                 links=tuple(str(item) for item in ((record.get("markup") or {}).get("links") or ())),
+                observed_at=str(record.get("observed_at") or ""),
+                h1_count=_number(record.get("h1_count")),
                 depth=_number(record.get("depth")),
                 links_complete=("links" in (record.get("markup") or {})
                                 and not record["markup"].get("limited")),

@@ -62,6 +62,25 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         pages = dom(issues.main.select_one('a[href*="seo.missing-title"]')["href"])
         page = dom(pages.main.select_one("table a")["href"])
         url = page.select_one("main input[name=url][type=hidden]")["value"]
+        import json
+        from datetime import datetime, timezone
+        from urllib.parse import unquote
+        tool=page.select_one("#rendered a")["href"]
+        assert unquote(tool).startswith("javascript:(()=>")
+        sample=dict(version=1,url=url,observed=datetime.now(timezone.utc).isoformat(),
+                    title="<em>New title</em>",heading="Heading",headings=1,canonical=[],description="")
+        def compare_browser(**changes):
+            return c.post(ROOT+"/rendered",headers={"Origin":ORIGIN},data=dict(project="First",audit=first,url=url,
+                          token=token,capture=json.dumps(sample|changes)),follow_redirects=False)
+        for changes in (dict(url=url+"?other"),dict(observed="2099-01-01T00:00:00Z"),
+                        dict(observed="2026-01-01"),dict(extra="private"),dict(headings=-1)):
+            assert compare_browser(**changes).status_code==400
+        saved=compare_browser()
+        assert saved.status_code==303
+        assert compare_browser().headers["location"]==saved.headers["location"]
+        result=dom(saved.headers["location"]).select_one("#rendered")
+        assert "Different" in result.text and "<em>New title</em>" in result.text and not result.select("em")
+        assert c.get(saved.headers["location"].replace("First","Second")).status_code==404
         from seo_analysis.ui.dashboard import save
         source=save(history,"First",dict(property=site.base+"/",start="2026-01-01",end="2026-01-01"),
                     [f"Date,Page,Query,Clicks,Impressions\n2026-01-01,{url},sample,1,10\n".encode()])

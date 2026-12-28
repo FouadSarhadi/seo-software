@@ -1,6 +1,10 @@
 """Studio Site Audit routes over project-scoped crawl evidence."""
 from collections import Counter
 from functools import partial
+from hashlib import sha256
+from pathlib import Path
+from urllib.parse import quote
+from seo_analysis.research import render_comparison as dom
 import json
 
 from fastapi import HTTPException, Request
@@ -18,7 +22,7 @@ from seo_analysis.research.audit_schema import CATEGORIES, observation, recheck_
 from seo_analysis.research.audit_links import links, recheck
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.audit_workspace import audit_scope, audit_workspace, saved_audit
-from seo_analysis.ui.seo_reports import report_url
+from seo_analysis.ui.seo_reports import report_url, publish
 from seo_analysis.web.crawl import CrawlConfig
 
 
@@ -68,6 +72,22 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         if not page:
             raise HTTPException(404, "URL outside this audit.")
         return page
+
+    @app.post("/seo/site-audit/rendered")
+    async def rendered(request: Request):
+        data = await form(request,max_bytes=200000)
+        project,rid,url = (data.get(k,"") for k in ("project","audit","url"))
+        if not project:
+            raise HTTPException(404)
+        page = find(read(runs(project),rid),url)
+        try:
+            capture = dom.parse_capture(data.get("capture",""),page)
+        except (ValueError,OverflowError) as exc:
+            raise HTTPException(400,str(exc)) from exc
+        identity = sha256(json.dumps([dom.TOOL,project,rid,url,capture],sort_keys=True).encode()).hexdigest()
+        run = await run_in_threadpool(publish,history,project,identity,dom.TOOL,dom.FILE,capture,
+                                      dict(audit=rid,url=url,observed=capture["observed"]),{})
+        return RedirectResponse(link(project,audit=rid,url=url,rendered=run)+"#rendered",303)
 
     @app.post("/seo/site-audit/action")
     async def action(request: Request):
@@ -200,6 +220,21 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             ctx.update(pages=pages, reviews={(r["page_key"],r["rule"]):r for r in history.finding_reviews(project)})
             if url:
                 page = find(audit, url)
+                if usable(page) and page.observed_at:
+                    captures = {}
+                    for run in history.list_runs(project,archived=False):
+                        if run["tool"]==dom.TOOL:
+                            params = detail(run["id"])["manifest"]["parameters"]
+                            if params.get("audit")==rid and params.get("url")==url:
+                                captures[run["id"]] = params["observed"]
+                    chosen = args.get("rendered") or next(iter(captures),"")
+                    if chosen and chosen not in captures:
+                        raise HTTPException(404,"Unknown capture for this audit page.")
+                    script = Path(__file__).with_name("render_capture.js").read_text("utf8")
+                    ctx.update(bookmark="javascript:"+quote(script,safe=""),captures=captures,chosen=chosen)
+                    if chosen:
+                        capture = json.loads(artifact(detail(chosen),dom.FILE).read_text("utf8"))
+                        ctx.update(rendered=dom.comparison(capture,page))
                 ctx.update(focus=page,schema_focus=observation(page), fingerprint=page.fingerprint, observations=list(observations(project, url)),
                            findings=[f for f in audit.findings if page.evidence_id in f.evidence_ids])
             if section=="schema":

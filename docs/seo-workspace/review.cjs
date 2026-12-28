@@ -372,6 +372,37 @@ module.exports=async function review(browser,p,root){
   await projectChart.getByRole('button',{name:'Campaigns'}).press('Enter');
   assert.equal(await projectChart.locator('[data-measure]:visible').getAttribute('data-measure'),'Campaigns');
   assert((await projectChart.locator('[data-measure]:visible a').first().getAttribute('href')).includes('position-tracking'));
+  {
+    const fixture=await browser.newPage();
+    const address=root+'rendered-fixture';
+    await fixture.route(address,r=>r.fulfill({contentType:'text/html',body:`<title>Start</title>
+      <link rel="canonical" href="/review"><h1>Before</h1>
+      <script>document.title="After";document.querySelector("h1").textContent="Updated";</script>`}));
+    await fixture.goto(address);
+    const script=fs.readFileSync(path.join(__dirname,'../../src/seo_analysis/ui/render_capture.js'),'utf8');
+    await fixture.evaluate(code=>{
+      const a=document.createElement('a');
+      a.href='javascript:'+encodeURIComponent(code);
+      a.textContent='Capture';
+      document.body.append(a);
+    },script);
+    const [capture]=await Promise.all([
+      fixture.waitForEvent('dialog',{timeout:5000}).then(async dialog=>{
+        const text=dialog.defaultValue();
+        await dialog.dismiss();
+        return JSON.parse(text);
+      }),
+      fixture.getByRole('link',{name:'Capture'}).click()
+    ]);
+    assert.equal(capture.url,address);
+    assert.equal(capture.title,'After');
+    assert.equal(capture.heading,'Updated');
+    assert.equal(capture.headings,1);
+    assert.equal(capture.canonical[0],new URL('/review',address).href);
+    assert(Number.isFinite(Date.parse(capture.observed)));
+    await fixture.close();
+    console.log('Rendered DOM capture on local JavaScript fixture OK');
+  }
   await p.goto(root+'site-audit?order=health');
   const auditChart=p.locator('[data-chart="Audit comparison"]');
   await auditChart.getByRole('button',{name:'Errors'}).click();

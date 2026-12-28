@@ -63,6 +63,19 @@
 <label>{{ labels.get(key,key) }}<select name="status">{% for status in ['open','reviewed','ignored'] %}<option {% if decision and decision.status==status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
 <label>Review note<input name="note" maxlength="500" value="{{ decision.note if decision }}"></label><button name="op" value="review">Save review</button>
 {% if decision %}<small>Reviewed {{ decision.updated_at }} · {{ decision.run_id }} {% if fingerprint!=decision.fingerprint %} · Evidence changed, check again{% endif %}</small>{% endif %}</form>{% endfor %}
+<details id="rendered" {% if rendered %}open{% endif %}><summary>Compare browser content</summary>
+{% if bookmark %}
+<p>Drag <a href="{{ bookmark }}" draggable="true">Capture for SEO Studio</a> to your bookmarks bar. Open this exact page on a site you may inspect. After it loads, select the bookmark. Copy the text from the prompt and paste it here.</p>
+<p>The bookmark reads the address, title, description, H1 and canonical links. It sends nothing. Check for private details before saving. Some sites block bookmarks that run scripts.</p>
+<form method="post" action="/seo/site-audit/rendered">{{ fields(project) }}{{ hidden('audit',rid) }}{{ hidden('url',focus.url) }}
+<label>Browser capture<textarea rows="3" name="capture" required></textarea></label><button>Save and compare</button></form>
+{% if rendered %}<nav class="match-strip" aria-label="Browser observations">{% for id,date in captures.items() %}<a href="{{ audit_link(project,audit=rid,url=focus.url,rendered=id) }}#rendered" {% if id==chosen %}aria-current="page"{% endif %}>{{ date }}</a>{% endfor %}</nav>
+<p>Crawl {{ focus.observed_at }} / Browser {{ rendered.observed }} / {{ rendered.lag|abs }} minutes {{ 'earlier' if rendered.lag<0 else 'later' }}.</p>
+<p>These are separate observations. Timing, personalization and JavaScript can all affect the result. A browser capture does not show what Google indexed.</p>
+<div class="table"><table aria-label="Browser comparison"><thead><tr><th>Field</th><th>Crawl HTML</th><th>Browser</th><th>Result</th></tr></thead><tbody>
+{% for label,a,b,status in rendered.rows %}<tr><td>{{ label }}</td>{% for v in [a,b] %}<td><bdi>{% if v is none %}Unknown{% elif v==0 %}0{% elif not v %}Missing{% elif label=='Canonical URLs' %}{{ v|join(', ') }}{% else %}{{ v }}{% endif %}</bdi></td>{% endfor %}<td>{{ status }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+{% else %}<p>Choose a dated, complete HTML page without redirects.</p>{% endif %}</details>
 <details class="schema-focus"><summary>JSON-LD / {{ schema_focus.status }}</summary>
 <p>Captured HTML only. Block numbers and line numbers refer to the saved scripts. Limited responses cannot establish syntax errors.</p>
 {% if schema_focus.status!='Unassessed' %}{% for b in focus.schema %}<p>Block {{ loop.index }} / {{ b.state }} {{ b.types|join(', ') }}
