@@ -13,7 +13,8 @@ from seo_analysis.connectors.search_console import InspectionInput
 from seo_analysis.core import tools
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.ui.audit_read import load_audit
-from seo_analysis.research.audit_duplicates import duplicate_groups, overlap_population
+from seo_analysis.research.audit_duplicates import duplicate_groups, overlap_population, usable
+from seo_analysis.research.audit_links import links, recheck
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.audit_workspace import audit_scope, audit_workspace, saved_audit
 from seo_analysis.ui.seo_reports import report_url
@@ -200,6 +201,31 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 page = find(audit, url)
                 ctx.update(focus=page, fingerprint=page.fingerprint, observations=list(observations(project, url)),
                            findings=[f for f in audit.findings if page.evidence_id in f.evidence_ids])
+            if section=="links":
+                category = args.get("category","All")
+                options = ("All","HTTP error","Redirect","Unobserved","Inconclusive","Ambiguous","Direct")
+                if category not in options:
+                    raise HTTPException(400,"Unknown link status.")
+                try:
+                    offset = max(0,int(args.get("offset","0")))
+                except ValueError:
+                    raise HTTPException(400,"Invalid link offset.") from None
+                if args.get("download"):
+                    return table_export("internal-links",["Audit","Source","Destination","Status","First HTTP","Final HTTP",
+                        "Final URL","Anchor","Placement","Rel","Source evidence","Destination evidence"],
+                        ([rid,r["source"].url,r["url"],r["status"],p.first_status if p else None,p.status if p else None,
+                          p.final_url if p else "",r["detail"].get("anchor"),r["detail"].get("placement"),
+                          r["detail"].get("rel"),r["source"].evidence_id,p.evidence_id if p else ""]
+                         for r in links(audit.pages) if category in ("All",r["status"]) for p in (r["page"],)))
+                counts = Counter()
+                visible = []
+                for row in links(audit.pages):
+                    counts["All"] += 1
+                    counts[row["status"]] += 1
+                    if category in ("All",row["status"]) and offset<counts[category]<=offset+50:
+                        visible.append(row)
+                ctx.update(link_rows=visible,link_counts=counts,category=category,options=options,offset=offset,
+                           incomplete=sum(not (usable(p) and p.links_complete) for p in audit.pages))
             if section=="duplicates":
                 groups = list(duplicate_groups(audit.pages))
                 if args.get("download"):
@@ -220,7 +246,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     base = args.get("base", older[0]["id"])
                     previous = read(older, base)
                     differences = list(changes(previous, audit))
-                    ctx.update(duplicate_checks=list(duplicate_groups(previous.pages,audit.pages)),
+                    ctx.update(link_checks=list(recheck(previous.pages,audit.pages)),
+                               duplicate_checks=list(duplicate_groups(previous.pages,audit.pages)),
                                base=base, differences=differences, counts=Counter(s for _, _, s in differences),
                                old_urls={p.url for p in previous.pages}, new_urls={p.url for p in audit.pages})
         return render("seo_report", **ctx)

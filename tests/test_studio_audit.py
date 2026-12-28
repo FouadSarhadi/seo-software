@@ -138,6 +138,45 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         comparison=dom(ROOT+"?"+urlencode(dict(project="First",audit=last,section="compare",base=fourth)))
         assert [h.text for h in comparison.select(".duplicate-checks h3")]==[
             "Title / Now distinct","Extracted text / Now distinct"]
+        site.add("/",'<html><main><a href="/later">Read more</a><a href="/later#info">More</a>'
+                     '<a href="/redirect">Old</a><a href="/outside">Other</a>'
+                     '<a href="https://elsewhere.test/">External</a></main></html>')
+        site.add("/later",status=404)
+        broken, fresh=crawl(5)
+        links=dom(fresh.main.select_one('a[href*="section=links"]')["href"])
+        assert "HTTP error (2)" in links.main.text and "Unobserved (1)" in links.main.text
+        errors=dom(links.main.find("a",string="HTTP error (2)")["href"])
+        assert "Read more" in errors.main.text and "elsewhere.test" not in errors.main.text
+        export=c.get(errors.main.find("a",string="Export filtered links")["href"])
+        assert "Read more" in export.text and "/outside" not in export.text
+        def rechecked(limit):
+            later,_=crawl(limit)
+            comparison=dom(ROOT+"?"+urlencode(dict(project="First",audit=later,section="compare",base=broken)))
+            return [s.text for s in comparison.select(".link-checks strong")]
+        assert rechecked(1)==["Unassessed","Unassessed"]
+        site.add("/later","<html><main>Working again</main></html>")
+        assert rechecked(5)==["Responding","Redirect"]
+        site.add("/","<html><main>No more links</main></html>")
+        assert rechecked(5)==["Link removed","Link removed"]
+
+
+def test_link_coverage_guardrails():
+    from types import SimpleNamespace
+    from seo_analysis.research.audit_links import links, recheck
+
+    def page(path, status=200, state="ok", hrefs=(), complete=True):
+        return SimpleNamespace(url="https://example.test/"+path,fetch_state=state,status=status,
+            rules=[],redirect_count=0,redirect_to="",links=hrefs,link_details=(),links_complete=complete)
+    source=page("",hrefs=["https://example.test/a","https://example.test/a#top",
+                          "https://example.test:bad/a","https://example.test.evil/a"])
+    broken=page("a",404,"client_error")
+    before=[source,broken]
+    assert [r["status"] for r in links(before)]==["HTTP error"]
+    assert [r["status"] for r in links([*before,page("a#alt")])]==["Ambiguous"]
+    for current in ([source,page("a",None,"robots_disallowed")],[source,page("a",200,"ok_truncated")],
+                    [page("",complete=False),page("a")],[source],[source,page("a"),page("a#alt")]):
+        assert [r["verdict"] for r in recheck(before,current)]==["Unassessed"]
+    assert [r["verdict"] for r in recheck(before,before)]==["Still failing"]
 
 
 def test_ineligible_peer_cannot_close_overlap():

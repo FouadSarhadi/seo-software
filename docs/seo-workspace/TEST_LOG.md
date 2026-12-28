@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 internal links, 28 December 2026
+
+- [ ] Workbook 203. Compare the HTTP error filter with the downloaded source URLs and anchors. Check that repeated links differing only by a fragment count once.
+- [ ] Compare the original crawl against a limited run and another after a repair. Verify which links remain, redirect or were removed. Confirm a blocked destination stays unassessed.
+
+Thirty-one focused tests passed, including repeated local crawls and separate ambiguous, truncated and blocked observations. The 120 browser route and viewport checks, guide validation, lint and type checks passed. Site Audit remains 75 and historical parity 62.91/100. This adds deeper evidence beyond the gated reference project list. Large-site export performance remains open.
+
 ## R5 duplicate review, 27 December 2026
 
 - [ ] Workbook 202. Review duplicate groups and exported evidence. Compare against a limited crawl and a complete recrawl after changing one title. Check that the missing member prevents a clean result.

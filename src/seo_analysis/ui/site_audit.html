@@ -51,7 +51,7 @@
 {% for warning in a.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
 {% if a.rules is none %}<p>Checks unavailable. Retry this crawl to collect evidence.</p>{% else %}
 <div class="tiles">{% for label,value in [('Health',health(a)),('Observed',a.observed),('Unassessed',a.unassessed),('Findings',a.findings)] %}<article>{{ label }}<strong>{{ value if value is not none else '—' }}</strong></article>{% endfor %}</div>
-<nav class="tabs">{% for key,label in [('issues','Issues'),('themes','Themes'),('pages','Crawled pages'),('duplicates','Duplicates'),('compare','Compare crawls')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}" {% if key==section %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<nav class="tabs">{% for key,label in [('issues','Issues'),('themes','Themes'),('pages','Crawled pages'),('duplicates','Duplicates'),('links','Internal links'),('compare','Compare crawls')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}" {% if key==section %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if focus %}
 <a href="{{ audit_link(project,audit=rid,rule=rule,section='pages') }}">Back to affected pages</a>
 <h2>{{ focus.url }}</h2><p>HTTP {{ focus.first_status or "Unknown" }} → {{ focus.status_text }} · {{ focus.final_url }} · Depth {{ focus.depth if focus.depth is not none else "Unknown" }} · {{ focus.indexability_text }}</p>
@@ -75,6 +75,19 @@
 {% elif data.kind=='lab' %}<h3>Lighthouse · lab test</h3><p>{{ data.source }} · {{ data.device or data.requested_strategy }}</p>{% endif %}
 {% for k,m in data.get('metrics',{}).items() %}{% set measurement=m.p75 if data.kind=='field' else m.value %}<p>{{ k }} · {{ measurement if measurement is not none else '—' }} {{ m.unit }}</p>{% endfor %}
 {% for w in warnings %}<p>{{ w }}</p>{% endfor %}</section>{% endfor %}
+{% elif section=='links' %}
+<h2>Internal links</h2>
+<p>Each source and destination counts once. The first recorded anchor is shown. {{ incomplete }} pages lack complete link evidence. Unobserved destinations need a crawl before you can judge them.</p>
+<nav class="match-strip" aria-label="Internal link status">{% for option in options %}<a href="{{ audit_link(project,audit=rid,section='links',category=option) }}" {% if category==option %}aria-current="page"{% endif %}>{{ option }} ({{ link_counts[option] }})</a>{% endfor %}</nav>
+<p><a href="{{ audit_link(project,audit=rid,section='links',category=category,download=1) }}">Export filtered links</a></p>
+<div class="table"><table aria-label="Internal links"><thead><tr><th>Source</th><th>Anchor</th><th>Destination</th><th>Observation</th></tr></thead><tbody>
+{% for r in link_rows %}<tr><td><a href="{{ audit_link(project,audit=rid,url=r.source.url) }}"><bdi>{{ r.source.url }}</bdi></a></td>
+<td><bdi>{{ r.detail.anchor or 'No recorded text' }}</bdi><br>{{ r.detail.placement }} {{ r.detail.rel }}</td>
+<td>{% if r.page %}<a href="{{ audit_link(project,audit=rid,url=r.page.url) }}"><bdi>{{ r.url }}</bdi></a>{% else %}<bdi>{{ r.url }}</bdi>{% endif %}</td>
+<td>{{ r.status }}{% if r.page %} / {{ r.page.status_text }}{% if r.page.redirect_to %}<br>Final URL <bdi>{{ r.page.redirect_to }}</bdi>{% endif %}{% endif %}</td></tr>
+{% else %}<tr><td colspan="4">No matching links in captured evidence.</td></tr>{% endfor %}</tbody></table></div>
+{% if offset %}<a href="{{ audit_link(project,audit=rid,section='links',category=category,offset=[0,offset-50]|max) }}">Previous links</a>{% endif %}
+{% if offset+50<link_counts[category] %}<a href="{{ audit_link(project,audit=rid,section='links',category=category,offset=offset+50) }}">Next links</a>{% endif %}
 {% elif section=='duplicates' %}
 <h2>Duplicate groups / {{ duplicate_groups|length }}</h2>
 <p>Titles and descriptions ignore case and extra spaces. Text matches require identical extracted content. Only complete direct pages qualify. Review the pages before making changes. These groups do not change site health.</p>
@@ -86,6 +99,10 @@
 {% if older %}<form class="controls">{{ hidden('project',project) }}{{ hidden('audit',rid) }}{{ hidden('section','compare') }}
 <label>Earlier crawl<select name="base">{% for r in older %}<option value="{{ r.id }}" {% if r.id==base %}selected{% endif %}>{{ r.started }} · {{ r.status }}</option>{% endfor %}</select></label><button>Compare</button></form>
 <div class="tiles">{% for label in ['New','Fixed','Persistent','Unassessed'] %}<article>{{ label }}<strong>{{ counts[label] }}</strong></article>{% endfor %}</div>
+{% if link_checks %}<details class="link-checks"><summary>Recheck earlier HTTP errors ({{ link_checks|length }})</summary>
+<p>Responding requires the same link and a direct successful response. Removing a link does not confirm its destination was repaired.</p>
+{% for r in link_checks %}<p><a href="{{ audit_link(project,audit=base,url=r.source) }}"><bdi>{{ r.source }}</bdi></a> &rarr; <bdi>{{ r.url }}</bdi> / {{ r.prior }} / <strong>{{ r.verdict }}</strong>
+{% if r.source in new_urls %}<a href="{{ audit_link(project,audit=rid,url=r.source) }}">Current source</a>{% endif %}</p>{% endfor %}</details>{% endif %}
 {% if duplicate_checks %}<details class="duplicate-checks"><summary>Recheck earlier duplicate groups ({{ duplicate_checks|length }})</summary>
 <p>Now distinct requires a different measured value for every original member. Check Duplicates separately for new groups.</p>
 {% for g in duplicate_checks %}<h3>{{ g.label }} / {{ g.status }}</h3>

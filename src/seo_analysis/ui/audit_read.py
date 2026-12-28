@@ -34,6 +34,8 @@ class PageRow:
     depth: int | None
     rules: list[str] = field(default_factory=list)
     fetch_state: str = ""
+    links_complete: bool = False
+    link_details: tuple[dict, ...] = ()
 
     @property
     def fingerprint(self) -> str:
@@ -164,6 +166,9 @@ def load_audit(directory, manifest: dict) -> Audit:
                 canonicals=tuple(str(item) for item in (record.get("canonicals_html") or ())),
                 links=tuple(str(item) for item in ((record.get("markup") or {}).get("links") or ())),
                 depth=_number(record.get("depth")),
+                links_complete=("links" in (record.get("markup") or {})
+                                and not record["markup"].get("limited")),
+                link_details=tuple((record.get("markup") or {}).get("link_details") or ()),
             )
             pages.append(page)
             if page.evidence_id:
