@@ -4,6 +4,10 @@
 
 Developer reference only. Use the [workbook](SEO-Studio-Testing-Guide.docx) to reproduce individual cases. Pages 1-4 are the [beginner guide](SEO-Studio-Guide.docx). Keep Links and QA separate. Check case 31 before 08 or reimport the full sample in a fresh project. Use fresh data when repeating a cycle.
 
+## Pending owner questions
+
+None due today. For unresolved interactions record the screen, attempted action, references checked, missing result, affected outcome and smallest owner request. Close on receipt of evidence. Invite the first GSC comparison when the project path is ready.
+
 ## SR checkpoint and planning review, 28 December 2026
 
 [Initial CI](https://github.com/FouadSarhadi/seo-software/actions/runs/52248463445) exposed a provider test that counted rows from the new coverage table as ranking changes. The test now selects the changes table and verifies the Persian query and both positions. Thirteen focused local checks passed. [CI for 85cce20](https://github.com/FouadSarhadi/seo-software/actions/runs/52249021015) passed all six jobs. Ubuntu 3.12 reported 370 passes, one optional Hazm skip and one warning. Desktop packaging is a separate workflow. No production features were changed in this review.

@@ -2,10 +2,16 @@
 
 Use the [active roadmap](REMAINING_ROADMAP.md). This document changes the working method. It does not enable a scheduler, install tools, change CI configuration or grant push or spending permission.
 
+## One plan for every development run
+
+Direct requests and scheduled heartbeats follow the same roadmap, priorities, batch size, quality bar, source research, verification, commit and push rules. Resume the same unfinished outcome and reuse its evidence. A heartbeat is a wake-up signal only. Never interrupt an active run, duplicate work, split work to meet an interval or substitute a small patch for the planned outcome.
+
+The difference is how to handle missing input. In conversation ask for the smallest decision, authorization or example that unblocks the path. In autonomous work record the request once with its impact, notify the owner if needed and move to independent work. Revisit it when answered. Neither silence nor elapsed time grants permission. If nothing useful remains, wait. Keep a single list of pending owner questions in the developer log. Do not assign routine tests to the owner.
+
 ## Deliver one user outcome at a time
 
 1. Resume interrupted work only if it serves the active milestone. Check branch, worktree status and outstanding runs. No duplicate workers. An automation interval is never a deadline. The former R7 scale check belongs to M8 unless performance blocks the first preview.
-2. Choose an inventory ID and define the starting screen, input, visible result, failure state and next action. Check the relevant saved Semrush DOM and current implementation. Reuse analysis, collectors, history and controls. Record which steps already work before writing anything. Keep the original branch of evidence accessible.
+2. Choose an inventory ID and define the starting screen, input, visible result, failure state and next action. Check the relevant saved Semrush DOM and current implementation. For gaps apply the online research and owner handoff sequence in the [reference method](REMAINING_ROADMAP.md#reference-method). Reuse analysis, collectors, history and controls. Record which steps already work before writing anything. Keep the original branch of evidence accessible.
 3. Implement the missing path end to end. Group related interface, analysis, storage, integration and tests together. A small local commit is fine for a reversible change. A notification, review or score update is warranted by a useful outcome, a blocker or a decision. Avoid spending a cycle on an extra tooltip, proof export or minor filter unless it unblocks the path.
 4. Verify the path against independently known values. Exercise offline, empty, partial and wrong-scope cases where applicable. Keep data and UI gaps separate. A test proving arithmetic cannot prove layout fidelity. An unknown vendor interaction stays unverified. Keep this evidence compact.
 5. Commit local work on SR. Use an approved checkpoint push when a complete path is ready, before a major integration or when local changes have accumulated. Ask once for a specific checkpoint if necessary. Follow an authorized push through CI and correct regressions on SR. No automatic push, merge, paid calls or change of deployment target. Continue other actionable work when an external check is unavailable.
@@ -34,8 +40,6 @@ Use the [active roadmap](REMAINING_ROADMAP.md). This document changes the workin
 - Show inventory ID, old and new evidence level, one linked proof, owner feedback if any, and what remains unverified. Report the historical rubric only when reviewed. Record meaningful regressions immediately.
 - Identify the tested commit, local versus remote results and external checks. Keep detailed cases in the [developer log](TEST_LOG.md). Route user feedback to [three short journeys](OWNER_REVIEW.md). There is no routine user test quota.
 
-## Local checkout and cleanup
+## Local checkout
 
-The active directory is `C:\Users\ASUS\Desktop\personal\seo tools\seo-software-SR`. It is a linked worktree. The Git common directory is `v5\seo-software\.git`. Keep v5 until separation has been completed. The legacy files are not the application entry point. No active development or identified Git dependency in v2, v3, v3.1, v4 or v2.zip. This is not an inventory of their private contents.
-
-For an eventual separately authorized cleanup, first preserve all refs, stashes, ignored project data, settings and any uncommitted files in both worktrees. Back up locally outside the old directories. Verify a standalone clone in a sibling directory with SR checked out at the intended commit, canonical remote, and its own Git directory. Reconcile local-only refs and untracked data explicitly. Recreate the environment, smoke-test launch and verify project data. Switch directories reversibly, retain a rollback copy and check that no worktree or path still points into v5 before retiring the old repository. A push of SR alone does not preserve local data or make this worktree independent.
+Use the standalone repository in `seo tools/seo-software-SR` with its own .git directory and canonical origin https://github.com/FouadSarhadi/seo-software.git. SR remains the working branch. Main is a release checkpoint. Sync only when authorized. The legacy v5 checkout is independent and no longer provides Git metadata. Studio stores its live workspace in the user data directory outside both checkouts. Never commit local account data or backups.

@@ -21,7 +21,7 @@ The proof column names an existing starting point or the needed evidence. It doe
 | A4 | 5 | Prioritize crawl issues and distinguish verified fixes from unassessed pages | 14, 42, R5 |
 | A5 | 4 | Discover peers and compare pages, ranking ownership, keyword and link gaps | 1–8, 27–38 |
 | A6 | 2 | Review writing, AI citations and volatility without conflating observations | 10–11, 15–16, 39 |
-| D1 | 6 | Import and refresh owned GSC and GA4 data within property and time scope | W2, authorized account |
+| D1 | 6 | Connect GSC at project creation, verify the first Dashboard, then import and refresh GSC and GA4 within property and time scope | W2, authorized account |
 | D2 | 5 | Acquire permitted search observations, related queries and market-specific history | W3, W8, IR host |
 | D3 | 4 | Collect HTML, rendered pages and performance evidence with bounded retries | R5 and real site |
 | D4 | 5 | Refresh dated competitor and link samples with usable coverage and deduplication | W4, W5 and R6 |
