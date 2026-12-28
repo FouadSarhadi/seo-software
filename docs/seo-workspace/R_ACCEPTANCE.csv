@@ -64,6 +64,6 @@ R6.01,Backlinks,Source reconciliation,Local,Reconstruct both input counts before
 R6.02,Referring Domains,Domain changes,Local,Distinguish confirmed losses from missing or conflicting pairs and retain domains with other active links,test_studio_links.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
-S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md
+S.03,Link Building,Secondary,Local,Reconcile prospect decisions and acquired evidence across projects without sending mail,test_studio_links.py
 S.04,SEOquake,Secondary,External,Observe extension handoff and compare the local alternative,W7.md
 S.05,Search Discovery,Secondary,External,Validate repeated queries and Persian topic drift against a labelled sample,Manual check 26

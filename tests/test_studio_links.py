@@ -255,6 +255,31 @@ def test_studio_links(tmp_path):
         assert "3 distinct inbound URL pairs. 3 appear in multiple runs and 3 appear under" in about.text
         assert len(list(csv.DictReader(StringIO(c.get(series_url).content.decode("utf-8-sig")))))==4
 
+        # A manual decision and observed inbound evidence are independent.
+        def monitor_rows(run,baseline="",**filters):
+            page=doc(c.get("/seo/link-building",params=dict(params,source=run,baseline=baseline,**filters)))
+            panel=page.select_one("#prospect-monitor")
+            if not panel.find("table"):
+                return []
+            assert c.get(panel.find("a",string="Inspect links")["href"]).status_code==200
+            response=c.get(panel.find("a",string="Export prospect checks")["href"])
+            return list(csv.DictReader(StringIO(response.content.decode("utf-8-sig"))))
+        absent,=monitor_rows(short,rid)
+        assert absent["Change"]=="Absent from both" and absent["Decision"]=="Contacted"
+        acquired=upload("2026-01-05",SAMPLE.replace(b"rival.test/home",b"example.test/home"))
+        active,=monitor_rows(acquired,rid,stage="Contacted")
+        assert active["Change"]=="First in sample" and active["Check"]=="Check active link"
+        assert not monitor_rows(acquired,rid,stage="Acquired")
+        doc(decide(acquired,"Acquired"))
+        assert monitor_rows(acquired)[0]["Check"]==""
+        lost=upload("2026-01-06",SAMPLE.replace(b"rival.test/home",b"example.test/home").replace(
+            b"Reference,,yes,text,content,yes,active",b"Reference,,yes,text,content,yes,lost"))
+        recheck,=monitor_rows(lost,acquired)
+        assert recheck["Change"]=="Reported lost" and recheck["Check"]=="Review acquisition"
+        assert recheck["Decision"]=="Acquired" and recheck["Original run"]==rid
+        assert history.task("Site","links.prospect.example.test","gamma.test")["progress"]=="Acquired"
+        assert not history.tasks("Other")
+
 
 def test_campaign_history_excludes_partial_and_parallel_runs():
     from seo_analysis.ui.links import campaign_series

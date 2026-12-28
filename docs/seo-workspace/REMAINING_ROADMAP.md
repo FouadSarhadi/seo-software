@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** Continue [R6](R6.md) with Link Building prospect rechecks against dated acquisition and loss evidence. Then reconcile network edges and compare Sensor and AI mentions. Backlinks and Referring Domains now account for inbound rows across comparable dates. Representative provider checks remain in the testing log.
+**Next batch.** Continue [R6](R6.md) with Network Graph. Reconstruct displayed edges and explain exclusions for each depth and domain limit. Then compare Sensor and AI mentions. Saved Link Building prospects now support dated rechecks independently of manual outreach decisions.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

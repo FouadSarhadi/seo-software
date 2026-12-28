@@ -502,6 +502,29 @@ def register_links(app,history,detail,artifact,form,verify,link):
         kind = "audit" if report=="backlink-audit" else "prospect"
         rule = "links."+kind+"."+target
         tasks = {r["page_key"]:r for r in history.tasks(project) if r["rule"]==rule}
+        if report=="link-building":
+            evidence = inbound_ledger(before,rows,target,earlier_counts,current_counts)
+            by_domain = {r["domain"]:r for r in evidence["domains"]}
+            monitor = []
+            for domain,task in sorted(tasks.items()):
+                if needle not in domain.casefold() or (state["stage"] and task["progress"]!=state["stage"]):
+                    continue
+                item = by_domain.get(domain,{})
+                now = item.get("last","Absent")
+                change = item.get("change","Absent from both") if base else ""
+                check = "Review acquisition" if task["progress"]=="Acquired" and now!="Active" else (
+                    "Check active link" if now=="Active" and task["progress"]!="Acquired" else "")
+                monitor.append(dict(domain=domain,stage=task["progress"],current=now,change=change,
+                    prior=item.get("first","Absent") if base else "",check=check,
+                    original=task["baseline_run"],count=item.get("after",0)))
+            ctx.update(monitor=monitor)
+            if args.get("monitor_csv"):
+                return table_export("prospect-monitor",["Target","Scope","Provider","Earlier date","Current date",
+                    "Earlier run","Current run","Referring domain","Decision","Original run","Earlier evidence",
+                    "Current evidence","Current pairs","Change","Check"],
+                    ([target_url or target,scope,meta["provider"],earlier[base]["day"] if base else "",meta["day"],
+                      base,rid,m["domain"],m["stage"],m["original"],m["prior"],m["current"],m["count"],
+                      m["change"],m["check"]] for m in monitor))
         if report in ("link-building","backlink-gap") or panel=="Bulk":
             matrix = [m for m in matrix if (panel=="Bulk" or report=="backlink-gap" or m[2]=="Prospect" or m[0] in tasks or not rivals)
                       and needle in m[0].casefold()]

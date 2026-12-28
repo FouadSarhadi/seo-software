@@ -78,7 +78,7 @@
 {% if kind=='audit' %}<h2>Review referring domains</h2>
 <nav class="match-strip" aria-label="Audit decisions">{% for s in stages %}<a href="{{ go(stage=s,audit_tab='Audit') }}" {% if state.stage==s %}aria-current="page"{% endif %}>{{ s }} {{ decisions[s] }}</a>{% endfor %}<a href="{{ go(stage='') }}">All</a></nav>
 <p>Flags explain which evidence to inspect. A sponsored link or a missing anchor alone says nothing about penalties. Open the links to review individual URL pairs separately.</p><p>Inspect the source evidence before choosing a disposition. Decisions are manual. Nothing is submitted to a search engine.</p>
-{% else %}<h2>Domain overlap</h2><p>Prospects link to a comparison domain but have no observed link to the target in this sample. Inactive and conflicting pairs are excluded. Unknown status can still show an observation. Use Active for confirmed links only. Outreach stages are manual. No emails are sent.</p>
+{% else %}{% if report=='link-building' %}{% include 'prospect_monitor.html' %}{% endif %}<h2>Domain overlap</h2><p>Prospects link to a comparison domain but have no observed link to the target in this sample. Inactive and conflicting pairs are excluded. Unknown status can still show an observation. Use Active for confirmed links only. Outreach stages are manual. No emails are sent.</p>
 {% if sites|length==1 %}<p>Add comparison domains above to find prospective sources.</p>{% endif %}
 <div class="tiles">{% for d in sites %}<article>{{ d }}<strong>{{ domains[d]|length if coverage[d] else '—' }}</strong>{{ 'referring domains' if coverage[d] else 'No source coverage' }}</article>{% endfor %}</div>{% endif %}
 {% if state.panel=='Bulk' or report=='backlink-gap' %}

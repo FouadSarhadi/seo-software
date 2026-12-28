@@ -30,5 +30,5 @@ TOOL_HELP = {
     "search-discovery": "Enter a seed and explore related searches from saved pages or a CSV. Choose Focused to require every seed word. Check Review for useful synonyms and choose Keep before saving.",
     "on-page-seo-checker": "Start a page campaign. Paste phrases, choose a saved crawl and review suggested pages. Check High first.",
     "organic-traffic-insights": "Use Lower CTR or Repeated declines to find pages. Open a page for Shared queries. Choose Investigate to save an action.",
-    "link-building": "Keep track of possible link opportunities. Review a prospect, save a note and update its status after you contact it.",
+    "link-building": "Save a decision for a prospect. Open Monitor saved prospects to check for active links. Compare dates before changing a decision.",
 }

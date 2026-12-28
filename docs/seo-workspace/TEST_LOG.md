@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R6 prospect monitoring, 28 December 2026
+
+- [ ] Complete case 211. Check the original decision, inspect the target links and compare the monitor export with the source files.
+- [ ] For an authorized acquired link, compare two dated exports. Confirm a missing observation prompts review without recording a loss. Check the same domain in a separate project for isolation.
+
+Seventeen focused tests passed including active, absent and explicitly lost evidence, project isolation, CSV and unchanged manual decisions. Both guides, 120 browser combinations, lint and type checks passed. Link Building is secondary, so the historical score remains 62.91/100.
+
 ## R6 inbound reconciliation, 28 December 2026
 
 - [ ] Follow case 210. Verify the missing alpha.co.ir pair against both files and check that beta.test is the only reported domain loss.

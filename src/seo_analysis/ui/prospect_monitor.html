@@ -1,0 +1,16 @@
+<details id="prospect-monitor" open><summary>Monitor saved prospects ({{ monitor|length }})</summary>
+{% if monitor %}
+<p>Compare your decisions with links to the selected target. Only the domain search and decision filter apply here. An absent link is missing from this sample. An active link does not prove outreach caused it. No decisions change automatically.</p>
+{% if not state.baseline %}<p>Choose an earlier sample under Compare with to see changes.</p>{% endif %}
+<a href="{{ go(monitor_csv=1) }}">Export prospect checks</a>
+{% if monitor|length>50 %}<p>Showing the first 50. Search by domain or export all matches.</p>{% endif %}
+<div class="table"><table aria-label="Prospect checks"><thead><tr><th>Referring domain</th><th>Decision</th>
+{% if state.baseline %}<th>{{ earlier[state.baseline].day }}</th>{% endif %}<th>{{ meta.day }}</th>
+{% if state.baseline %}<th>Change</th>{% endif %}<th>Next check</th></tr></thead><tbody>
+{% for m in monitor[:50] %}<tr><td>{{ m.domain }}</td><td>{{ m.stage }}</td>
+{% if state.baseline %}<td>{{ m.prior }}</td>{% endif %}<td>{{ m.current }} ({{ m.count }} pairs)</td>
+{% if state.baseline %}<td>{{ m.change }}</td>{% endif %}
+<td>{{ m.check }} <a href="{{ go('backlinks',panel='All',direction='',ref=m.domain,rivals='',stage='',q='',flag='',status='',change='',follow='',link_type='',placement='',mobile='',dest='',anchor='',blank='',destination='') }}">Inspect links</a></td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p>Save a prospect decision below or clear filters to see saved prospects here.</p>{% endif %}
+</details>
