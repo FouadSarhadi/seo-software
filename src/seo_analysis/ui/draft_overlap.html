@@ -1,0 +1,20 @@
+<section id="draft-overlap"><h2>Check for repeated wording</h2>
+<p>Compare this saved revision with one project crawl. Shared wording can include quotes and standard phrases. This check covers only the selected pages and cannot establish plagiarism.</p>
+{% if crawls %}<form class="controls" id="overlap-form" action="#draft-overlap">{{ field('project',project) }}{{ field('doc',doc) }}{{ field('version',current.version) }}
+{{ crawl_picker('corpus','Compare against',corpus or '') }}<button>Check saved text</button></form>
+{% else %}<a href="{{ seo_url('site-audit',project=project) }}">Crawl a site to collect comparison text</a>{% endif %}
+<div id="overlap-result" aria-live="polite">
+{% if overlap %}<p>Revision {{ current.version }} / {{ corpus_run.started }} / {{ corpus_run.status }} / {{ corpus }}</p>
+{% for warning in corpus_run.data.manifest.warnings %}<p>{{ warning }}</p>{% endfor %}
+{% if not overlap.total %}<p>Write at least {{ overlap.width }} words to compare.</p>
+{% elif not overlap.eligible %}<p>No comparable pages in this crawl.</p>
+{% else %}<p>{{ overlap.matched }} of {{ overlap.total }} distinct {{ overlap.width }}-word sequences also appear on {{ overlap.rows|length }} of {{ overlap.eligible }} checked pages. Punctuation, spacing and Persian letter variants are normalized. Overlapping sequences count separately.</p>
+{% if overlap.rows %}<a href="{{ seo_url(report,project=project,doc=doc,version=current.version,corpus=corpus,match_csv=1) }}">Export matching sources</a>
+<p>First matching passage per source. Showing up to 50 sources.</p>
+{% for r in overlap.rows[:50] %}<details class="draft-source"><summary>{{ r.count }} shared / <bdi>{{ r.url }}</bdi></summary>
+<p>Draft</p><blockquote dir="auto">{{ r.draft }}</blockquote>
+{% if current.version==saved[0].version %}<button type="button" data-match-start="{{ r.start }}" data-match-end="{{ r.end }}">Select in draft</button>{% endif %}
+<p>Crawl / {{ r.evidence }}</p><blockquote dir="auto">{{ r.source }}</blockquote>
+{% if audit_source %}<a href="{{ seo_url('site-audit',project=project,audit=corpus,url=r.url) }}">Open source evidence</a>{% endif %}</details>{% endfor %}{% endif %}{% endif %}
+{% for label,n in overlap.skipped.items() %}<p>{{ label }} / {{ n }} skipped</p>{% endfor %}
+{% endif %}</div></section>

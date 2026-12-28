@@ -195,6 +195,14 @@ if (editableDraft) {
   const body = draftForm.elements.namedItem('body');
   const fileInput = byId('draft-file');
   const review = byId('passage-review');
+  const comparison = byId('overlap-form');
+  const results = byId('overlap-result');
+  for (const button of results.querySelectorAll('[data-match-start]')) {
+    button.addEventListener('click', () => {
+      body.focus();
+      body.setSelectionRange(Number(button.dataset.matchStart),Number(button.dataset.matchEnd));
+    });
+  }
   const phrases = byId('phrase-review');
   function showPhrases(rows) {
     phrases.replaceChildren();
@@ -279,6 +287,11 @@ if (editableDraft) {
         }
       }
       base.value = version;
+      if (comparison && !dirty) {
+        comparison.elements.namedItem('version').value = version;
+        comparison.querySelector('button').disabled = false;
+        results.textContent = 'Check again to compare the saved revision.';
+      }
       const download = new URL(byId('draft-download').href);
       download.searchParams.set('version', version);
       byId('draft-download').href = download.href;
@@ -318,6 +331,10 @@ if (editableDraft) {
   draftForm.addEventListener('input', event => {
     if (event.target === fileInput) return;
     review.replaceChildren();
+    if (comparison) {
+      comparison.querySelector('button').disabled = true;
+      results.textContent = 'Save before checking the revised text.';
+    }
     phrases.textContent = 'Waiting for saved text';
     dirty = true;
     if (blocked) return;

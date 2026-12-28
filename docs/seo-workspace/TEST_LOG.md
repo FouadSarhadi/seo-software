@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 repeated wording, 28 December 2026
+
+- [ ] Workbook 209. Compare a saved draft with one authorized crawl. Inspect skipped pages and matching passages. Confirm the editor selects the original wording, including Persian half-spaces. Edit, save, rerun and reopen the earlier revision.
+- [ ] Review the evidence with a writer. Identify quotations and reusable boilerplate. An unavailable comparison or zero matches cannot establish originality.
+
+Thirty focused checks passed including real local fixture crawls, revision changes, source exports, Persian normalization and repeated-source counting. The browser suite passed 120 combinations. Both guides, lint and type checks passed. The source selection button still needs manual review on a real draft. Historical parity remains 62.91/100 and the editor remains 62.5. Broader tone, originality and readability validation remain open.
+
 ## R5 writing and export, 28 December 2026
 
 - [ ] Workbook 207. Test Persian letter variants and half-spaces. Cycle through repeated matches, replace one and check the new count after saving. Review which long sentences would actually benefit from editing.

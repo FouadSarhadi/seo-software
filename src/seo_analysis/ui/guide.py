@@ -17,7 +17,7 @@ TOOL_HELP = {
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
     "keyword-strategy-builder": "Compare phrases sharing search results. Choose a matching catalog for volume and intent. Save a plan, then assign URLs and parent pages in Page map.",
     "saved-keywords": "Choose a market and paste one phrase per line. Plan entire list previews all phrases. Choose a matching search snapshot to group them or start with one page per phrase.",
-    "seo-writing-assistant": "Paste or import text. Under Writing checks, select a phrase match or a long sentence to edit it. Wait for Saved before closing.",
+    "seo-writing-assistant": "Select a phrase or sentence to edit it. After saving, choose a project crawl to check for repeated wording. Review shared passages in context.",
     "topic-research": "Find a topic in your market. Follow branches in Mind Map or filter Explorer. Save favorites and add them to a brief.",
     "seo-content-template": "Preview a brief with a saved crawl. Compare headings and sentence lengths, then export an editable Word document.",
     "sources-overview": "Enter one brand per line. Separate alternate names with |. Compare repeated prompts and open answers without citations.",

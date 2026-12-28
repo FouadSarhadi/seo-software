@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** R5 now includes editable Persian phrase matches and semantic HTML export. Complete source-scoped content verification in Writing Assistant. Compare saved revisions with available project crawl text, identify matching passages and sources, exclude the target itself and label limited coverage. Avoid unsupported web-wide originality or tone scores. Then review R5 and proceed to R6.
+**Next batch.** Start R6 with source reconciliation for backlink and referring-domain reports. Review archived screens and link identity rules. Reproduce active, new, lost and excluded counts across comparable dated sources. R5 now verifies repeated passages in a specified crawl. Live rendering, independent Persian review and field outcomes remain recorded in the testing log.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

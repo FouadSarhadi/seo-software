@@ -163,8 +163,44 @@ def test_editorial(site,tmp_path):
         for _ in range(2):
             assert "Cycle" in dom(post("collect",project="QA",source=source,seed="car",pick="6")).text
         assert len(history.brief_items("QA"))==1
+        shared="Read the red car reference manual before choosing a shade"
+        site.add("/passage",f"<html><main>{shared}</main></html>")
+        site.add("/self",f"<html><main>{shared}</main></html>")
+        corpus=crawl(["passage","self","red"])
+        article=post("import",project="QA",target=site.base+"/self",terms="red car",body=shared)
+        path=str(article.url)+"&corpus="+corpus
+        panel=dom(c.get(path)).select_one("#overlap-result")
+        assert "3 of 3" in panel.text and "1 of 1 checked pages" in panel.text
+        assert "Target or redirect to target" in panel.text
+        assert len(panel.select(".draft-source"))==1
+        assert "/passage" in dom(c.get(panel.find("a",string="Open source evidence")["href"])).text
+        download=c.get(panel.find("a",string="Export matching sources")["href"])
+        assert "/passage" in download.text and corpus in download.text
+        assert c.get(str(article.url)+"&corpus="+rid).status_code==404
+        assert post("auto",project="QA",doc=article.url.params["doc"],base=1,title="red",body="new text").is_success
+        assert "Write at least 8 words" in dom(c.get(path)).text
+        assert "3 of 3" in dom(c.get(path+"&version=1")).text
     with TestClient(create_studio(ws),base_url=ORIGIN) as reopened:
         assert data["body"] in dom(reopened.get(created.url)).textarea.text
+
+
+def test_persian_source_overlap(tmp_path):
+    import json
+    from seo_analysis.research.draft_overlap import review
+    body="\U0001f4d6 \u062e\u0631\u06cc\u062f\u200c\u06a9\u062a\u0627\u0628 one two three four five six"
+    source=body.replace("\u06cc","\u064a").replace("\u06a9","\u0643").replace("\u200c"," ")
+    record=dict(url="https://example.test/a",text=source,final_status=200,fetch_state="ok")
+    target="https://example.test/b"
+    rows=[record,record,dict(record,url=target),dict(record,url=target+"x",final_url=target),
+          dict(record,url=target+"y",fetch_state="ok_truncated"),dict(record,url=target+"z")]
+    file=tmp_path/"snapshot.jsonl"
+    file.write_text("\n".join(map(json.dumps,rows)),encoding="utf8")
+    result=review(body,target,file)
+    assert result["total"]==result["matched"]==1 and result["eligible"]==2
+    assert len(result["rows"])==2 and sum(result["skipped"].values())==4
+    first=result["rows"][0]
+    assert first["start"]==3 and first["draft"]==body[2:] and first["source"]==source[2:]
+    assert not review("short",target,file)["total"]
 
 
 def test_topic_dedup_and_capture_isolation():

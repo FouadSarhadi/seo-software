@@ -15,7 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 
 from seo_analysis.core import tools
-from seo_analysis.research import page_campaign as campaign
+from seo_analysis.research import page_campaign as campaign, draft_overlap
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.competitive import index, snapshot_key
@@ -39,10 +39,12 @@ CONTENT = {STRATEGY:"Strategy",TOPICS:"Topics",TEMPLATE:"Template",WRITER:"Edito
 
 
 def register_content(app,history,detail,artifact,load_bundle,form,link,render):
-    def sources(project):
+    def sources(project, *, crawl_only=False):
         result = {}
         for r in history.list_runs(project,archived=False):
             tool = r["tool"]
+            if crawl_only and tool not in (tools.AUDIT.id,tools.CRAWL.id):
+                continue
             if tool not in (tools.AUDIT.id,tools.CRAWL.id,tools.WORDPRESS.id,tools.IMPORT.id,BUNDLE_TOOL,"studio.discovery",campaign.TOOL):
                 continue
             data = detail(r["id"])
@@ -333,7 +335,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             return render("seo_report",**(ctx | dict(content_reports=CONTENT) | extra))
         if not project:
             return show()
-        items = {} if report==WRITER else sources(project)
+        items = {} if report==WRITER and not args.get("doc") else sources(project,crawl_only=report==WRITER)
         docs = documents(history,project)
         brief = history.brief_items(project)
         doc = args.get("doc","")
@@ -614,6 +616,17 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         ev = current["evidence"]
         ctx.update(current=current,ev=ev,suggestions=reference_terms(ev["refs"],ev["terms"]))
         if report==WRITER:
+            corpus = args.get("corpus","")
+            if corpus:
+                path = source(items,corpus,tools.AUDIT.id,tools.CRAWL.id)
+                overlap = draft_overlap.review(current["body"],current["target"],path)
+                if args.get("match_csv"):
+                    return table_export("draft-matches",["Document","Revision","Target","Crawl","Source URL","Evidence",
+                        "Matching windows","Draft example","Source example","Compared pages","Distinct draft windows"],
+                        ([doc,current["version"],current["target"],corpus,r["url"],r["evidence"],r["count"],
+                          r["draft"],r["source"],overlap["eligible"],overlap["total"]] for r in overlap["rows"]))
+                ctx.update(overlap=overlap,corpus=corpus,corpus_run=items[corpus],
+                           audit_source=items[corpus]["tool"]==tools.AUDIT.id)
             if args.get("download") and args.get("format")=="html":
                 title = escape(current["title"])
                 language = args.get("language","")

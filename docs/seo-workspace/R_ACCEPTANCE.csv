@@ -58,6 +58,8 @@ R5.09,Site Audit,Performance,Local,Pair lab observations by final URL and matchi
 R5.10,Site Audit,Performance,Local,Compare only non-overlapping equal-length field periods and preserve zero versus missing values in exports,test_performance.py and test_studio_audit.py
 R5.11,SEO Writing Assistant,Persian editing,Local,Select repeated normalized matches in original text after emoji and half-spaces and update after autosave,test_editorial.py and review.cjs
 R5.12,SEO Writing Assistant,Accessible export,Local,Export the selected language and grouped semantic lists with direction detection,test_editorial.py
+R5.13,SEO Writing Assistant,Source checks,Local,Verify exact normalized passages across crawled pages with target exclusion and distinct counts,test_editorial.py
+R5.14,SEO Writing Assistant,Revision scope,Local,Retain the original revision for source evidence and reject unrelated run types,test_editorial.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

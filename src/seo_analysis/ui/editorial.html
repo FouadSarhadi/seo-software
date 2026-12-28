@@ -180,7 +180,8 @@
 {% else %}<p>Add text to start checking phrases.</p>{% endfor %}</div>
 <ul id="draft-ideas">{% for idea in score.ideas %}<li>{{ idea }}</li>{% endfor %}</ul>
 <div id="passage-review">{% for text in score.passages %}<p dir="auto"><mark>{{ text }}</mark></p>{% endfor %}</div>
-<p>Matches ignore Persian letter variants and treat half-spaces as spaces. Select up to 25 matches per phrase. The 30-token sentence check is a reading aid. Originality and tone are unmeasured.</p></section></div>
+<p>Matches ignore Persian letter variants and treat half-spaces as spaces. Select up to 25 matches per phrase. The 30-token sentence check is a reading aid. Tone is unmeasured. Use the crawl comparison below to review repeated wording.</p></section></div>
+{% include 'draft_overlap.html' %}
 <form class="controls" id="compare-versions">{{ field('project',project) }}{{ field('doc',doc) }}
 {% for k,label in [('version','Revision'),('before','Compare with')] %}<label>{{ label }}<select name="{{ k }}">{% for r in saved %}<option value="{{ r.version }}" {% if (k=='version' and r.version==current.version) or (k=='before' and r.version|string==before) %}selected{% endif %}>v{{ r.version }} · {{ r.saved }}</option>{% endfor %}</select></label>{% endfor %}<button>Compare</button></form>
 {% if delta %}{{ delta_view(delta) }}<pre dir="auto">{{ diff }}</pre>{% endif %}{{ evidence(ev) }}
