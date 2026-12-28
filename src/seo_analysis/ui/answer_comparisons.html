@@ -1,0 +1,20 @@
+{% if counts %}
+<h2>Sources alongside brand mentions</h2>
+<p>Each domain counts once per answer mentioning the brand. A link in the same answer does not establish that it supports the mention.</p>
+<div class="table"><table aria-label="Sources alongside mentions"><thead><tr><th>Brand</th><th>Answers mentioning brand</th><th>Without citations</th><th>Domains and answer counts</th></tr></thead><tbody>
+{% for name,value in counts.items() %}<tr><td><bdi>{{ name }}</bdi></td><td>{{ value }}</td><td>{{ no_source[name] }}</td><td>{% for site,n in associated[name].most_common() %}{{ site }} ({{ n }}){% if not loop.last %}, {% endif %}{% else %}&ndash;{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+<h2>Changes by prompt</h2>
+<p>{{ comparisons|length }} of {{ series|length }} prompt groups span multiple UTC dates. Each group matches platform, model, language and exact wording. Compare all answers on its first and last dates. Dates can differ between groups. Evidence filters below do not change this comparison.</p>
+{% if comparisons %}
+<a href="{{ go(download=1,paired=1,site='',prompt='',uncited='') }}">Export paired answers</a>
+{% for group in comparisons %}
+<details><summary><bdi>{{ group.key[3] }}</bdi> &middot; {{ group.key[:3]|join(' / ') }} &middot; {{ group.snapshots[0].day }} to {{ group.snapshots[1].day }}</summary>
+<div class="table"><table aria-label="Dated prompt evidence"><thead><tr><th>UTC date</th><th>Answers</th>{% for name in counts %}<th>{{ name }} mentions</th>{% endfor %}<th>With citations</th><th>Domains and answer counts</th></tr></thead><tbody>
+{% for snap in group.snapshots %}<tr><td><a href="{{ go(prompt=group.key[3],platform=group.key[0],model=group.key[1],language=group.key[2],start=snap.day,end=snap.day,site='',uncited='') }}#answers">{{ snap.day }}</a></td><td>{{ snap.n }}</td>
+{% for name in counts %}<td>{{ snap.mentions[name] }} / {{ snap.n }}</td>{% endfor %}<td>{{ snap.cited }} / {{ snap.n }}</td>
+<td>{% for site,n in snap.domains.most_common() %}{{ site }} ({{ n }}){% if not loop.last %}, {% endif %}{% else %}No citations{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div></details>
+{% endfor %}
+{% else %}<p>Import responses to the same prompt on another date in the same file to compare them.</p>{% endif %}

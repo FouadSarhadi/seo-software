@@ -1,5 +1,5 @@
 """Versioned, offline panel measures. No modeled traffic or AI inference."""
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date, datetime, timezone
 from statistics import median
 from fractions import Fraction
@@ -81,7 +81,7 @@ def answers_model(rows, filters):
         sites = {endpoint(url)[1] for url in r["citations"]}
         for site in sites:
             citations[site].add(r["id"])
-        answers.append(dict(r,mentions=mentions,sites=sites))
+        answers.append(dict(r,mentions=mentions,sites=sites,day=day))
     repeats = defaultdict(list)
     urls = defaultdict(set)
     for r in answers:
@@ -89,15 +89,34 @@ def answers_model(rows, filters):
         for url in r["citations"]:
             urls[url_key(url)].add(r["id"])
     series = []
+    comparisons = []
+    associated = {n:Counter() for n in names}
+    no_source = Counter()
+    for answer in answers:
+        for name in answer["mentions"]:
+            associated[name].update(answer["sites"])
+            if not answer["sites"]:
+                no_source[name] += 1
     for key,records in sorted(repeats.items()):
         records.sort(key=lambda r:(datetime.fromisoformat(r["observed_at"]),r["id"]))
+        first,last = records[0]["day"],records[-1]["day"]
+        if first!=last:
+            snapshots = []
+            for day in (first,last):
+                subset = [r for r in records if r["day"]==day]
+                domains = Counter(site for r in subset for site in r["sites"])
+                snapshots.append(dict(day=day,records=subset,n=len(subset),domains=domains,
+                    cited=sum(bool(r["sites"]) for r in subset),
+                    mentions=Counter(n for r in subset for n in r["mentions"])))
+            comparisons.append(dict(key=key,snapshots=snapshots))
         series.append(dict(key=key,n=len(records),first=records[0]["observed_at"],last=records[-1]["observed_at"],
                            mentions={n:sum(n in r["mentions"] for r in records) for n in names},
                            cited=sum(bool(r["sites"]) for r in records)))
     shown = [r for r in answers if (not filters.get("site") or filters["site"] in r["sites"])
              and (not filters.get("prompt") or filters["prompt"]==r["prompt"])
              and (not filters.get("uncited") or not r["sites"])]
-    return dict(options=options,counts=counts,answers=shown,total=len(answers),series=series,
+    return dict(comparisons=comparisons,associated=associated,no_source=no_source,
+                options=options,counts=counts,answers=shown,total=len(answers),series=series,
                 urls=sorted(urls.items(),key=lambda i:(-len(i[1]),i[0])),aliases=aliases,
                 uncited=sum(not r["sites"] for r in answers),
                 citations=sorted(citations.items(),key=lambda i:(-len(i[1]),i[0])))

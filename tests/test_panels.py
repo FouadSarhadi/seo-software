@@ -199,11 +199,42 @@ def test_w7_panel_membership_alert_and_ties():
     assert [r["place"] for r in panel_model(sample,{})["ranking"]]==[1,1,3]
 
 
+def test_paired_answer_evidence(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    history.add_project("QA")
+    with TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN}) as c:
+        root="/seo/sources-overview"
+        token=BeautifulSoup(c.get(root+"?project=QA").text,"html.parser").select_one("[name=token]")["value"]
+        response=c.post("/seo/panels/answers",data=dict(project="QA",token=token),
+                        files={"file":("a.json",(DOCS/"w7-answers.json").read_bytes())})
+        args=dict(project="QA",dataset=response.url.params["dataset"],brands="Atlas Bikes | Atlas Cycles")
+        page=BeautifulSoup(c.get(root,params=args).text,"html.parser")
+        link=page.select_one("table[aria-label='Dated prompt evidence'] a")
+        drill=BeautifulSoup(c.get(link["href"]).text,"html.parser")
+        assert "Answer evidence" in drill.select_one("#answers").text and "1" in drill.select_one("#answers").text
+        data=c.get(page.find("a",string="Export paired answers")["href"])
+        assert data.status_code==200
+        records=list(csv.DictReader(StringIO(data.content.decode("utf-8-sig"))))
+        assert [r["ID"] for r in records]==["answer-0","answer-3"]
+        assert all(r["Mentions"]=='["Atlas Bikes"]' and r["Cited domains"]=="[]" for r in records)
+
+
 def test_w7_alias_and_prompt_repeats():
     rows=parse_answers((DOCS/"w7-answers.json").read_bytes())
     opts=dict(brands="Atlas Bikes | Atlas Cycles\nRiver Cycles")
     result=answers_model(rows,opts)
     assert result["counts"]=={"Atlas Bikes":3,"River Cycles":1}
+    assert result["associated"]["Atlas Bikes"]=={"review.test":1}
+    assert result["no_source"]["Atlas Bikes"]==2
+    group,=result["comparisons"]
+    assert [s["day"] for s in group["snapshots"]]==["2026-02-01","2026-02-04"]
+    assert all(s["mentions"]["Atlas Bikes"]==1 and not s["cited"] for s in group["snapshots"])
+    extra=dict(rows[3],id="second",observed_at="2026-02-05T01:00:00+03:30",citations=rows[1]["citations"])
+    comparison,=answers_model([*rows,extra],opts)["comparisons"]
+    last=comparison["snapshots"][-1]
+    assert last["n"]==2 and last["domains"]=={"atlas.test":1} and last["cited"]==1
+    assert not answers_model(rows,opts|dict(end="2026-02-03"))["comparisons"]
     assert result["uncited"]==2
     assert sorted(r["n"] for r in result["series"])==[1,1,2]
     assert len(dict(result["citations"])["atlas.test"])==1

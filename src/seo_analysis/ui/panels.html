@@ -29,6 +29,7 @@
 {% for n,count in counts.items() %}<article>{{ n }} mentions<strong>{{ count }} / {{ total }}</strong></article>{% endfor %}</div>
 <nav class="match-strip"><a href="{{ go(site='',prompt='',uncited='') }}#answers">All filtered answers {{ total }}</a><a href="{{ go(site='',prompt='',uncited=1) }}#answers">Without citations {{ uncited }}</a></nav>
 <p>Enter your brand first, then up to four competitors. A matching name or alias counts once per brand per answer. Citation share counts answers citing a domain at least once, divided by all filtered answers. Multiple domains can appear in the same answer.</p>
+{% include "answer_comparisons.html" %}
 <h2>Prompt comparisons</h2>
 {% if state.prompt or state.uncited or state.site %}<p>Summary counts use all {{ total }} filtered answers. The evidence section and export use the selected {{ answers|length }} answers.</p>{% endif %}<p>Each row keeps the same platform, model, language and exact prompt. Counts include uncited answers. A single response cannot establish consistency.</p>
 <div class="table"><table><tr><th>Prompt</th><th>Source</th><th>First / last observation</th><th>Answers</th>{% for name in counts %}<th>{{ name }}</th>{% endfor %}<th>With citations</th></tr>

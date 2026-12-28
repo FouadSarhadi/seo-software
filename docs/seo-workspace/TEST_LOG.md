@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R6 AI sources, 28 December 2026
+
+- [ ] Follow case 214. Check the two answer IDs, the alias on February 4 and the absence of citations on both comparison dates.
+- [ ] Use authorized responses from multiple dates. Check a repeated prompt with multiple answers on one date, multiple links on the same domain and one changed model. Verify local UTC grouping and review the underlying answer before attributing a source to a brand.
+
+The new export test caught an invalid download parameter. After correction all ten focused checks passed, including paired CSV, date drill, aliases, timezone boundaries and duplicate domains. Both guides, 120 browser combinations, lint and type checks passed. Sources Overview remains at 62.5 and overall parity at 62.91/100. Representative collection and industry coverage remain open.
+
 ## R6 Sensor deviations, 28 December 2026
 
 - [ ] Use case 213 to distinguish a replacement from reduced coverage. Verify the selected date in the export and repeat after narrowing the interval.

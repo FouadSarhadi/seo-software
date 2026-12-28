@@ -95,6 +95,15 @@ def register_panels(app,history,detail,artifact,load_bundle,form,verify,link,pub
         data = model(project,report,args)
         state = data["state"]
         if report==AI:
+            if args.get("paired")=="1":
+                return table_export("prompt-comparisons",
+                    ["Source","Platform","Model","Language","Prompt","First UTC","Last UTC","Day UTC",
+                     "Day answers","ID","Observed","Brand definitions","Mentions","Cited domains","Cited URLs"],
+                    ([state["dataset"],*group["key"],group["snapshots"][0]["day"],group["snapshots"][1]["day"],
+                      snap["day"],snap["n"],r["id"],r["observed_at"],state["brands"],
+                      json.dumps(r["mentions"],ensure_ascii=False),json.dumps(sorted(r["sites"]),ensure_ascii=False),
+                      json.dumps(r["citations"],ensure_ascii=False)]
+                     for group in data["comparisons"] for snap in group["snapshots"] for r in snap["records"]))
             return table_export("answer-evidence",["Source","Denominator","ID","Platform","Model","Language",
                                 "Observed","Prompt","Answer","Mentioned brands","Citations","Brand definitions","Uncited"],
                                 ([state["dataset"],data["total"],r["id"],r["platform"],r["model"],r["language"],
