@@ -81,7 +81,10 @@ def test_provider_journey(tmp_path):
         assert "خرید خودرو" in doc(urls["Inspect search results"]).text
         report = doc(urls["Position Changes"])
         assert "Improved +1" in report.text and "1 of 2" in report.text
-        assert len(report.select("tbody tr")) == 1
+        change, = report.select('table[data-layout="changes"] tbody tr')
+        assert [cell.get_text(strip=True) for cell in change.select("td")[:3]] == [
+            rows[0]["search_parameters"]["q"], "2", "1"
+        ]
         assert "Unmeasured" in doc(urls["Position Changes"].replace("changes", "positions")).text
         for label, expected in [("Improved", 1), ("Lost", 0)]:
             link = next(a["href"] for a in report.select("a") if a.text.startswith(label))
