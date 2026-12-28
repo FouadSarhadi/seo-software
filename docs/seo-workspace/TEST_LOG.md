@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 structured data, 28 December 2026
+
+- [ ] Workbook 204. Check JSON-LD script numbers and any reported error locations against the original response. Export the filtered rows and verify page evidence.
+- [ ] Compare an invalid page against later crawls with a corrected script and with the script removed. Confirm that the intended entities remain after a repair. Separately review browser-rendered markup and provider eligibility.
+
+Forty-one focused tests passed. The browser suite covered 120 route and viewport combinations. Both guides, lint and type checks passed. Site Audit remains 75 and historical parity 62.91/100. JSON-LD checks extend the local workflow beyond the saved project list. They cover captured HTML, with separate browser evidence still needed.
+
 ## R5 internal links, 28 December 2026
 
 - [ ] Workbook 203. Compare the HTTP error filter with the downloaded source URLs and anchors. Check that repeated links differing only by a fragment count once.

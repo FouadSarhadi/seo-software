@@ -68,3 +68,13 @@ def test_javascript_notice_and_headline_do_not_count_as_article_text():
     assert (page.state, page.words, page.text) == ("empty", 0, "")
     assert page.extraction["javascript_notice"] is True
     assert any(a["outcome"] == "headings only" for a in page.extraction["attempts"])
+
+
+def test_jsonld_nested_types_and_invalid_numbers():
+    from seo_analysis.web.extract import extract_page
+    page=extract_page("""<html><script type="Application/ld+json; charset=UTF-8">
+    {"@context":{"name":{"@type":"@id"}},"@graph":[{"@type":"Product","offers":{"@type":["Offer",""]}}]}
+    </script><script type="application/ld+json">{"price":NaN}</script></html>""","https://example.test/")
+    good,bad=page.markup["schema"]
+    assert good["types"]==["Offer","Product"]
+    assert bad["state"]=="invalid JSON-LD"

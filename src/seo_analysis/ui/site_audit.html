@@ -51,7 +51,7 @@
 {% for warning in a.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
 {% if a.rules is none %}<p>Checks unavailable. Retry this crawl to collect evidence.</p>{% else %}
 <div class="tiles">{% for label,value in [('Health',health(a)),('Observed',a.observed),('Unassessed',a.unassessed),('Findings',a.findings)] %}<article>{{ label }}<strong>{{ value if value is not none else '—' }}</strong></article>{% endfor %}</div>
-<nav class="tabs">{% for key,label in [('issues','Issues'),('themes','Themes'),('pages','Crawled pages'),('duplicates','Duplicates'),('links','Internal links'),('compare','Compare crawls')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}" {% if key==section %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<nav class="tabs">{% for key,label in [('issues','Issues'),('themes','Themes'),('pages','Crawled pages'),('duplicates','Duplicates'),('links','Internal links'),('schema','Structured data'),('compare','Compare crawls')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}" {% if key==section %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if focus %}
 <a href="{{ audit_link(project,audit=rid,rule=rule,section='pages') }}">Back to affected pages</a>
 <h2>{{ focus.url }}</h2><p>HTTP {{ focus.first_status or "Unknown" }} → {{ focus.status_text }} · {{ focus.final_url }} · Depth {{ focus.depth if focus.depth is not none else "Unknown" }} · {{ focus.indexability_text }}</p>
@@ -63,6 +63,10 @@
 <label>{{ labels.get(key,key) }}<select name="status">{% for status in ['open','reviewed','ignored'] %}<option {% if decision and decision.status==status %}selected{% endif %}>{{ status }}</option>{% endfor %}</select></label>
 <label>Review note<input name="note" maxlength="500" value="{{ decision.note if decision }}"></label><button name="op" value="review">Save review</button>
 {% if decision %}<small>Reviewed {{ decision.updated_at }} · {{ decision.run_id }} {% if fingerprint!=decision.fingerprint %} · Evidence changed, check again{% endif %}</small>{% endif %}</form>{% endfor %}
+<details class="schema-focus"><summary>JSON-LD / {{ schema_focus.status }}</summary>
+<p>Captured HTML only. Block numbers and line numbers refer to the saved scripts. Limited responses cannot establish syntax errors.</p>
+{% if schema_focus.status!='Unassessed' %}{% for b in focus.schema %}<p>Block {{ loop.index }} / {{ b.state }} {{ b.types|join(', ') }}
+{% if b.error %} / {{ b.error }}{% if b.line %} at line {{ b.line }}, column {{ b.column }}{% endif %}{% endif %}</p>{% endfor %}{% endif %}</details>
 <h2>Google observations</h2><p>Each check sends this URL to Google. Index inspection uses the connected Search Console property.</p>
 <form method="post" class="controls" action="/seo/site-audit/action">{{ fields(project) }}{{ hidden('audit',rid) }}{{ hidden('url',focus.url) }}{{ hidden('rule',rule) }}
 <button name="op" value="inspect">Inspect indexed URL</button><button name="op" value="speed">Run mobile PageSpeed</button>
@@ -75,6 +79,15 @@
 {% elif data.kind=='lab' %}<h3>Lighthouse · lab test</h3><p>{{ data.source }} · {{ data.device or data.requested_strategy }}</p>{% endif %}
 {% for k,m in data.get('metrics',{}).items() %}{% set measurement=m.p75 if data.kind=='field' else m.value %}<p>{{ k }} · {{ measurement if measurement is not none else '—' }} {{ m.unit }}</p>{% endfor %}
 {% for w in warnings %}<p>{{ w }}</p>{% endfor %}</section>{% endfor %}
+{% elif section=='schema' %}
+<h2>Structured data / JSON-LD</h2>
+<p>These observations cover the original HTML. JavaScript may change it later. Finding a type does not establish rich result eligibility. Incomplete pages and unavailable markup remain unassessed.</p>
+<nav class="match-strip" aria-label="Structured data filters">
+{% for label in ['All'] + schema_categories|list %}<a href="{{ audit_link(project,audit=rid,section='schema',category=label) }}" {% if label==category %}aria-current="page"{% endif %}>{{ label }} ({{ schema_counts.values()|sum if label=='All' else schema_counts[label] }})</a>{% endfor %}</nav>
+<p><a href="{{ audit_link(project,audit=rid,section='schema',category=category,download=1) }}">Export JSON-LD observations</a></p>
+<div class="table"><table aria-label="Structured data"><thead><tr><th>Page</th><th>Result</th><th>Captured blocks</th><th>Observed types</th></tr></thead><tbody>
+{% for r in schema_rows %}<tr><td><a href="{{ audit_link(project,audit=rid,url=r.page.url) }}"><bdi>{{ r.page.url }}</bdi></a></td><td>{{ r.status }}</td><td>{{ r.page.schema|length if r.status!='Unassessed' else 'Unknown' }}</td><td>{{ r.types|join(', ') }}</td></tr>
+{% else %}<tr><td colspan="4">No matching pages.</td></tr>{% endfor %}</tbody></table></div>
 {% elif section=='links' %}
 <h2>Internal links</h2>
 <p>Each source and destination counts once. The first recorded anchor is shown. {{ incomplete }} pages lack complete link evidence. Unobserved destinations need a crawl before you can judge them.</p>
@@ -99,6 +112,10 @@
 {% if older %}<form class="controls">{{ hidden('project',project) }}{{ hidden('audit',rid) }}{{ hidden('section','compare') }}
 <label>Earlier crawl<select name="base">{% for r in older %}<option value="{{ r.id }}" {% if r.id==base %}selected{% endif %}>{{ r.started }} · {{ r.status }}</option>{% endfor %}</select></label><button>Compare</button></form>
 <div class="tiles">{% for label in ['New','Fixed','Persistent','Unassessed'] %}<article>{{ label }}<strong>{{ counts[label] }}</strong></article>{% endfor %}</div>
+{% if schema_checks %}<details class="schema-checks"><summary>Recheck JSON-LD syntax ({{ schema_checks|length }})</summary>
+<p>Check whether the intended types remain. A removed script can also make an error disappear.</p>
+{% for url,result in schema_checks %}<p><a href="{{ audit_link(project,audit=base,url=url) }}"><bdi>{{ url }}</bdi></a> / <strong>{{ result }}</strong>
+{% if url in new_urls %}<a href="{{ audit_link(project,audit=rid,url=url) }}">Current page</a>{% endif %}</p>{% endfor %}</details>{% endif %}
 {% if link_checks %}<details class="link-checks"><summary>Recheck earlier HTTP errors ({{ link_checks|length }})</summary>
 <p>Responding requires the same link and a direct successful response. Removing a link does not confirm its destination was repaired.</p>
 {% for r in link_checks %}<p><a href="{{ audit_link(project,audit=base,url=r.source) }}"><bdi>{{ r.source }}</bdi></a> &rarr; <bdi>{{ r.url }}</bdi> / {{ r.prior }} / <strong>{{ r.verdict }}</strong>

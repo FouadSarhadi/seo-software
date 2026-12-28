@@ -36,6 +36,8 @@ class PageRow:
     fetch_state: str = ""
     links_complete: bool = False
     link_details: tuple[dict, ...] = ()
+    schema: tuple[dict, ...] = ()
+    schema_complete: bool = False
 
     @property
     def fingerprint(self) -> str:
@@ -168,6 +170,8 @@ def load_audit(directory, manifest: dict) -> Audit:
                 depth=_number(record.get("depth")),
                 links_complete=("links" in (record.get("markup") or {})
                                 and not record["markup"].get("limited")),
+                schema=tuple((record.get("markup") or {}).get("schema") or ()),
+                schema_complete=("schema" in (record.get("markup") or {}) and not record["markup"].get("limited")),
                 link_details=tuple((record.get("markup") or {}).get("link_details") or ()),
             )
             pages.append(page)

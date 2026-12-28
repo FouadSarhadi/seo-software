@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** R5 now traces internal links and rechecks HTTP errors. Review captured structured data and rendering support. Expose measured JSON-LD types and syntax errors in Site Audit with page evidence, coverage and fresh-crawl verification. Keep unrendered and unmeasured states distinct. Continue rendering, performance and content checks.
+**Next batch.** R5 now exposes HTML JSON-LD diagnostics. Add a scoped comparison of response HTML and browser-rendered evidence. Verify URL identity and timing and keep missing evidence explicit. Exercise a local JavaScript fixture and avoid automatic live browsing. Continue performance and content checks.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

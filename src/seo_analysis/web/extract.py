@@ -122,6 +122,10 @@ def extract_page(html: str, base_url: str, content_selector: str = "", exclude_s
             break
     return pd
 
+def _invalid_constant(value):
+    raise ValueError(f"Invalid JSON constant {value}")
+
+
 def capture_markup(soup, base):
     facts = {"link_details": [], "links": [], "alternates": [], "assets": [], "schema": [], "limited": False}
     limit = 2048
@@ -133,23 +137,34 @@ def capture_markup(soup, base):
             return ""
     seen = set()
     for tag in soup.find_all(["a", "img", "link", "script"]):
-        if tag.name == "script" and str(tag.get("type", "")).lower() == "application/ld+json":
+        if tag.name == "script" and str(tag.get("type", "")).split(";",1)[0].strip().lower() == "application/ld+json":
             field = "schema"
             try:
-                data = json.loads(tag.get_text())
+                # Only type strings are used. Avoid integer conversion limits on long numeric identifiers.
+                data = json.loads(tag.get_text(),parse_constant=_invalid_constant,parse_int=lambda _:0)
                 nodes = data if isinstance(data, list) else [data]
                 types = set()
                 while nodes:
                     node = nodes.pop()
                     if not isinstance(node, dict):
                         continue
-                    if isinstance(node.get("@graph"), list):
-                        nodes.extend(node["@graph"])
+                    for prop,child in node.items():
+                        if prop=="@context":
+                            continue
+                        if isinstance(child,list):
+                            nodes.extend(child)
+                        elif isinstance(child,dict):
+                            nodes.append(child)
                     value = node.get("@type", [])
-                    types.update(t for t in (value if isinstance(value, list) else [value]) if isinstance(t, str))
+                    types.update(t for t in (value if isinstance(value, list) else [value]) if isinstance(t, str) and t.strip())
                 item = {"state": "types observed" if types else "no typed entity", "types": sorted(types)}
-            except (ValueError, RecursionError):
-                item = {"state": "invalid JSON-LD", "types": []}
+            except json.JSONDecodeError as exc:
+                item = {"state":"invalid JSON-LD","types":[],"error":exc.msg,
+                        "line":exc.lineno,"column":exc.colno}
+            except RecursionError:
+                item = {"state":"parser limit","types":[]}
+            except ValueError as exc:
+                item = {"state":"invalid JSON-LD","types":[],"error":str(exc)}
         else:
             url = resolved(tag.get("href") or tag.get("src") or "") if tag.get("href") or tag.get("src") else ""
             if not url:

@@ -138,26 +138,49 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         comparison=dom(ROOT+"?"+urlencode(dict(project="First",audit=last,section="compare",base=fourth)))
         assert [h.text for h in comparison.select(".duplicate-checks h3")]==[
             "Title / Now distinct","Extracted text / Now distinct"]
-        site.add("/",'<html><main><a href="/later">Read more</a><a href="/later#info">More</a>'
+        site.add("/",'<html><script type="application/ld+json">{"@type":}</script><main><a href="/later">Read more</a><a href="/later#info">More</a>'
                      '<a href="/redirect">Old</a><a href="/outside">Other</a>'
                      '<a href="https://elsewhere.test/">External</a></main></html>')
         site.add("/later",status=404)
         broken, fresh=crawl(5)
+        schema=dom(fresh.main.select_one('a[href*="section=schema"]')["href"])
+        invalid=dom(schema.main.find("a",string="Syntax error (1)")["href"])
+        page=dom(invalid.select_one('table[aria-label="Structured data"] a')["href"])
+        assert "at line 1, column" in page.select_one(".schema-focus").text
+        data=c.get(invalid.main.find("a",string="Export JSON-LD observations")["href"])
+        assert "invalid JSON-LD" in data.text and "Expecting value" in data.text
         links=dom(fresh.main.select_one('a[href*="section=links"]')["href"])
         assert "HTTP error (2)" in links.main.text and "Unobserved (1)" in links.main.text
         errors=dom(links.main.find("a",string="HTTP error (2)")["href"])
         assert "Read more" in errors.main.text and "elsewhere.test" not in errors.main.text
         export=c.get(errors.main.find("a",string="Export filtered links")["href"])
         assert "Read more" in export.text and "/outside" not in export.text
-        def rechecked(limit):
+        def rechecked(limit,expected):
             later,_=crawl(limit)
             comparison=dom(ROOT+"?"+urlencode(dict(project="First",audit=later,section="compare",base=broken)))
+            assert comparison.select_one(".schema-checks strong").text==expected
             return [s.text for s in comparison.select(".link-checks strong")]
-        assert rechecked(1)==["Unassessed","Unassessed"]
+        assert rechecked(1,"Still invalid")==["Unassessed","Unassessed"]
         site.add("/later","<html><main>Working again</main></html>")
-        assert rechecked(5)==["Responding","Redirect"]
+        site.add("/",'<html><script type="application/ld+json">{"@type":"Product"}</script>'
+                     '<main><a href="/later">Read more</a><a href="/redirect">Old</a></main></html>')
+        assert rechecked(5,"Parses with types")==["Responding","Redirect"]
         site.add("/","<html><main>No more links</main></html>")
-        assert rechecked(5)==["Link removed","Link removed"]
+        assert rechecked(5,"No blocks remain")==["Link removed","Link removed"]
+
+
+def test_schema_incomplete_evidence():
+    from types import SimpleNamespace
+    from seo_analysis.research.audit_schema import observation, recheck_schema
+
+    def page(state="ok", complete=True, blocks=()):
+        return SimpleNamespace(url="https://example.test/",fetch_state=state,status=200,rules=[],
+                               redirect_count=0,redirect_to="",schema=blocks,schema_complete=complete)
+    broken=page(blocks=[dict(state="invalid JSON-LD",types=[])])
+    assert observation(page())["status"]=="No blocks"
+    assert observation(page(blocks=[dict(state="no typed entity")]))["status"]=="No type"
+    for later in ([],[page(complete=False)],[page("ok_truncated")],[page(blocks=[dict(state="parser limit")])]):
+        assert list(recheck_schema([broken],later))==[(broken.url,"Unassessed")]
 
 
 def test_link_coverage_guardrails():

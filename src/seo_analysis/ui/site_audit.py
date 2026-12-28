@@ -14,6 +14,7 @@ from seo_analysis.core import tools
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.research.audit_duplicates import duplicate_groups, overlap_population, usable
+from seo_analysis.research.audit_schema import CATEGORIES, observation, recheck_schema
 from seo_analysis.research.audit_links import links, recheck
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.audit_workspace import audit_scope, audit_workspace, saved_audit
@@ -199,8 +200,22 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             ctx.update(pages=pages, reviews={(r["page_key"],r["rule"]):r for r in history.finding_reviews(project)})
             if url:
                 page = find(audit, url)
-                ctx.update(focus=page, fingerprint=page.fingerprint, observations=list(observations(project, url)),
+                ctx.update(focus=page,schema_focus=observation(page), fingerprint=page.fingerprint, observations=list(observations(project, url)),
                            findings=[f for f in audit.findings if page.evidence_id in f.evidence_ids])
+            if section=="schema":
+                category = args.get("category","All")
+                if category not in ("All",*CATEGORIES):
+                    raise HTTPException(400,"Unknown structured data category.")
+                rows = [observation(p) for p in audit.pages]
+                selected = [r for r in rows if category in ("All",r["status"])]
+                if args.get("download"):
+                    return table_export("structured-data",["Audit","Page","Coverage or result","Block","State",
+                        "Types","Error","Line","Column","Evidence"],
+                        ([rid,p.url,r["status"],i if b else None,b.get("state"),", ".join(b.get("types",[])),
+                          b.get("error"),b.get("line"),b.get("column"),p.evidence_id]
+                         for r in selected for p in (r["page"],) for i,b in enumerate(p.schema or ({},),1)))
+                ctx.update(schema_rows=selected,schema_categories=CATEGORIES,category=category,
+                           schema_counts=Counter(r["status"] for r in rows))
             if section=="links":
                 category = args.get("category","All")
                 options = ("All","HTTP error","Redirect","Unobserved","Inconclusive","Ambiguous","Direct")
@@ -246,7 +261,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     base = args.get("base", older[0]["id"])
                     previous = read(older, base)
                     differences = list(changes(previous, audit))
-                    ctx.update(link_checks=list(recheck(previous.pages,audit.pages)),
+                    ctx.update(schema_checks=list(recheck_schema(previous.pages,audit.pages)),
+                               link_checks=list(recheck(previous.pages,audit.pages)),
                                duplicate_checks=list(duplicate_groups(previous.pages,audit.pages)),
                                base=base, differences=differences, counts=Counter(s for _, _, s in differences),
                                old_urls={p.url for p in previous.pages}, new_urls={p.url for p in audit.pages})
