@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** R5 now compares an analyst's browser capture with the selected crawl. Review performance observations next. Keep lab and field data, device, property, timestamps and unavailable states distinct. Verify comparisons with local fixtures before moving to writing and content checks.
+**Next batch.** R5 performance comparisons now separate lab settings and field periods. Inspect the saved Writing Assistant and SEO Content Template examples. Review Persian phrase matching, readability suggestions and accessible exports against the existing editor. Prioritize testable author workflows before R6. Live field coverage and browser policy checks remain manual.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

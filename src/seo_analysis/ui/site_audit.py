@@ -18,6 +18,7 @@ from seo_analysis.core import tools
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.ui.audit_read import load_audit
 from seo_analysis.research.audit_duplicates import duplicate_groups, overlap_population, usable
+from seo_analysis.research.performance_history import performance_history
 from seo_analysis.research.audit_schema import CATEGORIES, observation, recheck_schema
 from seo_analysis.research.audit_links import links, recheck
 from seo_analysis.ui.keyword_routes import table_export
@@ -154,7 +155,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 continue
             if r["tool"] == tools.CRUX.id and params.get("scope") != "url":
                 continue
-            reports.pop(r["tool"])
+            if r["tool"]==tools.URL_INSPECTION.id:
+                reports.pop(r["tool"])
             yield r, payload, manifest.get("warnings", [])
             if not reports:
                 break
@@ -235,7 +237,18 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     if chosen:
                         capture = json.loads(artifact(detail(chosen),dom.FILE).read_text("utf8"))
                         ctx.update(rendered=dom.comparison(capture,page))
-                ctx.update(focus=page,schema_focus=observation(page), fingerprint=page.fingerprint, observations=list(observations(project, url)),
+                evidence = list(observations(project,url))
+                performance = performance_history([r for r in evidence if r[0]["tool"]!=tools.URL_INSPECTION.id],url)
+                if args.get("performance_csv"):
+                    return table_export("page-performance",["Audit","Page","Run","Source","Kind","Device","Measured URL",
+                        "Version","Throttling","Start","End","Retrieved","Status","Metric","Value","Unit","Baseline run",
+                        "Baseline end","Change","Comparison note"],
+                        ([rid,url,r["run"],r["source"],"field p75" if r["field"] else "lab",r["device"],r["final"],
+                          r["version"],r["throttle"],r["start"],r["end"],r["retrieved"],r["status"],label,
+                          metric.get("value"),metric.get("unit"),r["base"],r["baseline"],metric.get("delta"),r["reason"]]
+                         for r in performance for label,metric in (r["metrics"] or {"":{}}).items()))
+                ctx.update(focus=page,schema_focus=observation(page), fingerprint=page.fingerprint,
+                           performance=performance,observations=[r for r in evidence if r[0]["tool"]==tools.URL_INSPECTION.id],
                            findings=[f for f in audit.findings if page.evidence_id in f.evidence_ids])
             if section=="schema":
                 category = args.get("category","All")

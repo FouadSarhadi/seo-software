@@ -3,7 +3,7 @@
 TOOL_HELP = {
     "projects": "Compare clicks or campaigns across projects. Check the dates. Select a site to open its report. Use Create project to add a site.",
     "dashboard": "Review one project. Under Search Console, choose a period. Open a losing page to see queries, then return with Dashboard.",
-    "site-audit": "Check links, duplicates and structured data. Open a page and choose Compare browser content to check changes after loading. Recrawl to verify repairs.",
+    "site-audit": "Check links, duplicates and structured data. Open a page to compare browser content or review performance history. Lab tests and real visits are separate.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",
     "domain-overview": "Choose a history period. Use Earlier sample to inspect an older date. Switch to Months for the last sample in each month.",
     "organic-rankings": "Compare dates and open Top coverage to see which sites ranked on the same searches. Add a matching catalog to weight each search by volume.",

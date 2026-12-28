@@ -118,6 +118,10 @@ def test_studio_audit(site, tmp_path, monkeypatch):
         observed = dom(result.headers["location"]).main.text
         assert "75th percentile" in observed and "2345 ms" in observed
         assert "lab test" in observed and "1234 ms" in observed
+        screen=dom(result.headers["location"])
+        export=c.get(screen.find("a",string="Export performance history")["href"])
+        assert "2345" in export.text and "1234" in export.text and "Missing measurement dates" in export.text
+        assert "field p75" in export.text and "lab" in export.text
         assert post("review", audit=first, url=url, rule="fake", status="ignored").status_code == 400
         response = post("review", audit=first, url=url, rule="seo.missing-title", status="reviewed", note="Check title")
         assert "Check title" in str(dom(response.headers["location"]))

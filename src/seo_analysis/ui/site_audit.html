@@ -86,12 +86,8 @@
 <button name="op" value="field">Check mobile CrUX</button><small>CrUX requires a configured performance API key and enough real visits.</small></form>
 {% for run,data,warnings in observations %}<section>{{ run.tool }} · {{ run.status }} · Local crawl {{ a.started }} · Retrieved {{ data.retrieved_at or run.started }}
 {% if data.result %}{% set index=data.result.get('indexStatusResult',{}) %}<p>Google last crawl {{ index.lastCrawlTime or 'Unknown' }} · {{ data.property }} · {{ index.coverageState }} · Google canonical {{ index.googleCanonical or 'Unknown' }}</p>{% endif %}
-{% if data.kind=='field' %}<h3>CrUX · real visits · 75th percentile</h3>
-<p>{{ data.form_factor }} · {{ data.scope }} · {{ data.status }}</p>
-{% if data.collection_period %}<p>Collection period {% for day in [data.collection_period.firstDate,data.collection_period.lastDate] %}{{ day.year }}-{{ day.month }}-{{ day.day }}{{ ' to ' if loop.first else '' }}{% endfor %}</p>{% endif %}
-{% elif data.kind=='lab' %}<h3>Lighthouse · lab test</h3><p>{{ data.source }} · {{ data.device or data.requested_strategy }}</p>{% endif %}
-{% for k,m in data.get('metrics',{}).items() %}{% set measurement=m.p75 if data.kind=='field' else m.value %}<p>{{ k }} · {{ measurement if measurement is not none else '—' }} {{ m.unit }}</p>{% endfor %}
 {% for w in warnings %}<p>{{ w }}</p>{% endfor %}</section>{% endfor %}
+{% include 'audit_performance.html' %}
 {% elif section=='schema' %}
 <h2>Structured data / JSON-LD</h2>
 <p>These observations cover the original HTML. JavaScript may change it later. Finding a type does not establish rich result eligibility. Incomplete pages and unavailable markup remain unassessed.</p>

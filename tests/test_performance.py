@@ -115,3 +115,39 @@ def test_pagespeed_rejects_nonpublic_targets_before_sending_requests(tmp_path, c
     run = json.loads(capsys.readouterr().out)
     assert run["data_egress"] == []
     assert "public website" in run["warnings"][0]
+
+
+def test_audit_performance_alignment():
+    from seo_analysis.research.performance_history import performance_history
+    url="https://example.test/"
+    def run(id,kind,value,**extra):
+        data=dict(kind=kind,device="mobile",form_factor="PHONE",status="available",url=url,
+                  requested_url=url,version="12",throttling_method="simulate",scope="url",target=url,
+                  record_key=dict(url=url,formFactor="PHONE"),
+                  metrics={"LCP":dict(value=value,p75=value,unit="ms")})
+        data.update(extra)
+        return dict(tool=kind,id=id,status="succeeded",started=id),data,[]
+    def field(id,start,end,value,**extra):
+        def day(n):
+            return dict(year=2026,month=1,day=n)
+        return run(id,"field",value,collection_period=dict(firstDate=day(start),lastDate=day(end)),**extra)
+    def lab(id,n,value,**extra):
+        return run(id,"lab",value,time=f"2026-01-{n:02d}T12:00:00Z",**extra)
+    records=[lab("latest",4,0),lab("older",1,100),lab("desktop",3,80,device="desktop"),
+             lab("version",2,50,version="13"),lab("redirect",3,1,url=url+"next"),
+             field("first",1,7,500),field("overlapping",6,12,510),field("second",8,14,450),
+             field("short",15,16,30),field("missing",15,21,None),
+             field("wrong",22,28,44,record_key=dict(url=url,formFactor="DESKTOP")),
+             field("origin",22,28,44,record_key=dict(origin=url,formFactor="PHONE")),
+             lab("failed",5,15,runtime_error="failure")]
+    result={r["run"]:r for r in performance_history(records,url)}
+    assert result["latest"]["base"]=="older" and result["latest"]["metrics"]["LCP"]["delta"]==-100
+    assert result["second"]["base"]=="first" and result["second"]["metrics"]["LCP"]["delta"]==-50
+    for name in ("overlapping","short","missing","wrong","origin","failed","redirect","desktop","version"):
+        assert result[name]["metrics"]["LCP"]["delta"] is None
+    records=[lab("a",1,40),lab("b",2,20,source="other"),lab("c",3,10,device="unknown")]
+    assert all(not row["base"] for row in performance_history(records,url))
+    failed=dict(tool="field",status="failed",id="failed",started="now")
+    assert performance_history([(failed,{},[])],url)[0]["metrics"]=={}
+    repeated=performance_history([lab("a",1,20),lab("b",1,40),lab("c",2,10)],url)
+    assert all(not row["base"] for row in repeated)

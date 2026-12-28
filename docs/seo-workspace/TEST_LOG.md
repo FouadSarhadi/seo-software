@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 performance history, 28 December 2026
+
+- [ ] Workbook 206. On a project with saved checks, verify the requested and measured URLs, form factor, test version and period. Check that the selected baseline matches the exported run ID. Confirm missing observations remain unavailable.
+- [ ] Compare field observations only for the same property URL and equal non-overlapping periods. Review lab variance independently. No paid or live provider checks were run for this batch.
+
+Forty-seven focused tests passed. The six performance tests passed again after adding guards for missing devices and changed sources. Both guides, 120 browser combinations, lint and type checks passed. Site Audit remains 75 and historical parity 62.91/100. Representative field coverage still requires real project observations.
+
 ## R5 browser evidence, 28 December 2026
 
 - [ ] Workbook 205. On an authorized test page use the bookmark after dynamic content appears. Compare the two timestamps, title, first H1, count and canonical addresses. Save another capture and reopen the first.

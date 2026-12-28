@@ -54,6 +54,8 @@ R5.05,Site Audit,Structured data,Local,Inspect nested entity types and block syn
 R5.06,Site Audit,Structured data,Local,Distinguish a parseable script from removed markup and incomplete recrawl evidence,test_studio_audit.py
 R5.07,Site Audit,Browser evidence,Local,Check dynamic title and H1 against a local JavaScript fixture and retain the resolved canonical,review.cjs
 R5.08,Site Audit,Browser evidence,Local,Bind captures to the exact audit page with dated comparisons and reject invalid inputs,test_studio_audit.py
+R5.09,Site Audit,Performance,Local,Pair lab observations by final URL and matching test configuration with distinct measurement times,test_performance.py
+R5.10,Site Audit,Performance,Local,Compare only non-overlapping equal-length field periods and preserve zero versus missing values in exports,test_performance.py and test_studio_audit.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

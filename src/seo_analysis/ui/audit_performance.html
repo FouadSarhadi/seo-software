@@ -1,0 +1,16 @@
+<h2>Performance history</h2>
+{% if performance %}
+<p>All saved checks for this exact page in the project, newest imports first. Changes use the earlier matching measurement shown below. Field periods must have equal lengths and no shared dates. Lab runs must match source, device, version and throttling.</p>
+<a href="{{ audit_link(project,audit=rid,url=focus.url,performance_csv=1) }}">Export performance history</a>
+{% for r in performance %}<details class="performance-run" {% if loop.first %}open{% endif %}>
+<summary>{{ 'CrUX / real visits / 75th percentile' if r.field else 'Lighthouse / lab test' }} / {{ r.device or 'Unknown device' }} / {{ r.status }} / {{ r.end or r.retrieved }}</summary>
+<p>{{ r.source }} / Retrieved {{ r.retrieved }} / Run {{ r.run }}</p>
+<p>Measured URL <bdi>{{ r.final or 'Unknown' }}</bdi></p>
+{% if r.field %}<p>Collection period {{ r.start or 'Unknown' }} to {{ r.end or 'Unknown' }}</p>
+{% else %}<p>Tested {{ r.start or 'Unknown' }} / Version {{ r.version or 'Unknown' }} / Throttling {{ r.throttle or 'Unknown' }}</p>{% endif %}
+<p>{% if r.reason %}{{ r.reason }}{% else %}Change from {{ r.baseline }} / {{ r.base }}{% endif %}</p>
+{% if r.metrics %}<div class="table"><table aria-label="Performance metrics"><thead><tr><th>Metric</th><th>Measurement</th><th>Change</th></tr></thead><tbody>
+{% for k,m in r.metrics.items() %}<tr><td>{{ k }}</td><td>{{ m.value if m.value is not none else 'Unavailable' }} {{ m.unit }}</td><td>{% if m.delta is not none %}{{ '+' if m.delta>0 }}{{ m.delta }} {{ m.unit }}{% else %}Unavailable{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No measurements available for this run.</p>{% endif %}
+{% for warning in r.warnings %}<p>{{ warning }}</p>{% endfor %}</details>{% endfor %}
+{% else %}<p>No performance observations saved for this page.</p>{% endif %}
