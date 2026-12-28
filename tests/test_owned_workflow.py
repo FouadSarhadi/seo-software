@@ -44,6 +44,53 @@ def test_daily_coverage_and_mapping():
         snapshot(*FIELDS.values(), [FILES[2].replace(b",Query", b",Unknown")])
 
 
+def test_agency_handoff_after_restart_and_archive(tmp_path):
+    ws=studio_workspace(tmp_path)
+    def session():
+        return TestClient(create_studio(ws),base_url=ORIGIN,headers={"Origin":ORIGIN})
+
+    def page(response):
+        assert response.status_code==200,response.text[:300]
+        return BeautifulSoup(response.content,"html.parser").main
+
+    def token(response):
+        return page(response).select_one("[name=token]")["value"]
+
+    with session() as client:
+        for project in ("Other","Agency"):
+            create=client.post("/seo/projects",data=dict(name=project,website="https://example.test",
+                                                        token=token(client.get("/seo/projects"))))
+            assert create.url.path=="/seo/dashboard"
+        result=client.post("/seo/dashboard/import",data=dict(FIELDS,project="Agency",token=token(create)),
+                           files=[("file",(f"{i}.csv",f)) for i,f in enumerate(FILES)])
+        source=result.url.params["source"]
+        detail=page(client.get(page(result).select_one(".recovery a.metric-point")["href"]))
+        url=detail.select_one('a[href*="investigate="]')["href"]
+        form=page(client.get(url)).select_one("form[action='/seo/insights/action']")
+        assert client.get(url.split("#")[0]+"&handoff=1").status_code==404
+        fields={i["name"]:i["value"] for i in form.select("input")}
+        result=client.post(form["action"],data=dict(fields,action="=Check headings"))
+        export=page(result).find("a",string="Export saved action and clicks")["href"]
+        original=client.get(export).content
+        row,=csv.DictReader(StringIO(original.decode("utf-8-sig")))
+        assert row["Action"]=="'=Check headings" and row["Snapshot"]==source
+        assert row["Project"]=="Agency" and row["Page"]=="https://example.test/cars"
+        assert row["Query"]==FILES[2].decode().splitlines()[1].split(",")[2]
+        assert (row["Clicks"],row["Click change"],row["Impressions"])==("16","-24","335")
+        assert client.get(export.replace("project=Agency","project=Other")).status_code==404
+
+    with session() as reopened:
+        path="/seo/organic-traffic-insights?project=Agency&source="+source
+        saved=page(reopened.get(path)).select_one("#saved-actions a")
+        detail=page(reopened.get(saved["href"]))
+        assert reopened.get(detail.find("a",string="Export saved action and clicks")["href"]).content==original
+        history=History(ws)
+        history.set_archived(source,True)
+        assert reopened.get(export).status_code==404
+        history.set_archived(source,False)
+        assert reopened.get(export).content==original
+
+
 def test_decline_to_list_and_property_change(tmp_path):
     ws = studio_workspace(tmp_path)
     history = History(ws)
@@ -183,6 +230,17 @@ def test_follow_up_only_pairs_complete_non_overlapping_dates(tmp_path):
         def compare(key):
             return BeautifulSoup(c.get(path+"&compare_source="+key).content,"html.parser").select_one("#search-check").text
         assert "+8 clicks" in compare(complete)
+        for key in (complete,missing,wrong):
+            page=BeautifulSoup(c.get(path+"&compare_source="+key).content,"html.parser")
+            export=page.find("a",string="Export saved action and clicks")["href"]
+            row,=csv.DictReader(StringIO(c.get(export).content.decode("utf-8-sig")))
+            assert row["Later snapshot"]==key
+            if key==complete:
+                assert row["Later change"]=="8" and row["Later clicks"]=="11"
+                assert not row["Comparison unavailable"]
+            else:
+                assert row["Later change"]==row["Later clicks"]==""
+                assert row["Comparison unavailable"]
         assert "every day" in compare(missing)
         assert "does not match" in compare(wrong)
         task,=history.tasks("Follow")

@@ -319,6 +319,21 @@ def register_insights(app, history, render, detail, artifact_path, form):
                 if selected:
                     investigation["later"] = later_search(investigation,view,read(selected,sources))
                     investigation["compare_source"] = selected
+        if args.get("handoff"):
+            if not investigation or not investigation["task"]:
+                raise HTTPException(404,"Open a saved action for this page, query and period.")
+            saved = investigation["task"]
+            evidence = investigation["row"]
+            later = investigation.get("later",{})
+            return table_export("search-action",
+                ["Project","GSC property","Snapshot","Page","Query","From","To","Clicks","Impressions",
+                 "Previous from","Previous to","Click change","Action","Updated","Follow-up criterion",
+                 "Later snapshot","Later from","Later to","Later clicks","Later change","Comparison unavailable"],
+                [[project,view["meta"].get("property"),source,page,investigation["query"],view["start"],view["end"],
+                  evidence["clicks"],evidence["impressions"],view["previous"],view["previous_end"],evidence["change"],
+                  saved["action"],saved["updated_at"],saved["criterion"],investigation.get("compare_source"),
+                  later.get("start"),later.get("end"),later.get("current"),later.get("change"),
+                  later.get("reason") if later else "No later snapshot selected"]])
         job = app.state.google_jobs.get(args.get("connect"))
         last = date.today()-timedelta(days=4)
         return render("seo_report", report=REPORT,title="Organic Traffic Insights",project=project,

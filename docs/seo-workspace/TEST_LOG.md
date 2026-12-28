@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R7 agency handoff, 28 December 2026
+
+- [ ] Follow case 215. Reopen the action after closing and restarting Studio. Check the Persian query, project, source dates, click change and saved instruction in the spreadsheet.
+- [ ] Select a later snapshot for the same property. Verify its period and change separately. Try another property and confirm that the CSV states why comparison is unavailable.
+
+Nine focused checks, both guides, lint and type checks passed. The local HTTP workflow checked project creation, import, investigation, action, export, restart, isolation, archive and restoration. The initial negative test placed a query parameter after a URL fragment. Correcting the test confirmed that an unsaved action cannot be exported. No full browser sweep for this report-specific change. Organic Traffic Insights is outside the 43-screen score. Historical parity remains 62.91/100.
+
 ## R6 AI sources, 28 December 2026
 
 - [ ] Follow case 214. Check the two answer IDs, the alias on February 4 and the absence of citations on both comparison dates.

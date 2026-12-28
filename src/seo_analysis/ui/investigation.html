@@ -22,7 +22,9 @@
 <form method="post" action="/seo/insights/action">{{ csrf() }}
 {% for k,v in state.items() if v %}{% for val in (v if k=='board_col' else [v]) %}<input type="hidden" name="{{ k }}" value="{{ val }}">{% endfor %}{% endfor %}
 <input type="hidden" name="investigate" value="{{ case.query }}"><input type="hidden" name="p" value="{{ n }}">
-{% if case.task %}<p role="status">Saved action / {{ case.task.note }}</p>{% endif %}
+{% if case.task %}<p role="status">Saved action / {{ case.task.note }}</p>
+<a href="{{ link(investigate=case.query,compare_source=case.compare_source or '',handoff=1) }}">Export saved action and clicks</a>
+<p>The CSV includes the saved text and the selected search comparison. Save edits first. Review private query and action details before sharing.</p>{% endif %}
 <label>Next action<textarea dir="auto" name="action" required maxlength="500" rows="2" placeholder="What will you check or change on this page?">{{ case.task.action if case.task else '' }}</textarea></label>
 <button>{{ 'Update action' if case.task else 'Save action' }}</button> <small>Saved locally for this query, URL, snapshot and period.</small>
 </form>
