@@ -12,7 +12,7 @@ module.exports=async function review(browser,p,root){
     await help.hover();
     const tip=p.getByRole('tooltip');
     await tip.waitFor();
-    assert.match(await tip.innerText(),/one project/);
+    assert.match(await tip.innerText(),/Connect GSC or import a report/);
     const rect=await tip.boundingBox();
     assert(rect.x>=0 && rect.x+rect.width<=width && rect.y>=0 && rect.y+rect.height<=820);
     await help.click();
@@ -326,6 +326,7 @@ module.exports=async function review(browser,p,root){
   await p.getByText('No matching rankings',{exact:false}).waitFor();
   console.log('Offline provider import, movement drill and mobile layout OK');
   await p.goto(root+'dashboard?project=Other');
+  await p.locator('#gsc-import summary').click();
   const upload=p.locator('form[action="/seo/dashboard/import"]');
   await upload.locator('[name=property]').fill('sc-domain:example.test');
   await upload.locator('[name=start]').fill('2026-01-01');
@@ -627,6 +628,39 @@ module.exports=async function review(browser,p,root){
     await p.getByRole('link',{name:/third.test → second.test/}).click();
     await p.getByText('https://third.test/page',{exact:true}).waitFor();
   }
+  for(const width of [390,1440]){
+    await p.setViewportSize({width,height:820});
+    await p.goto(root+'projects#create-project');
+    const create=p.locator('#create-project');
+    await create.locator('[name=name]').fill('Preview'+width);
+    await create.locator('[name=website]').fill('example.test');
+    await create.locator('button').click();
+    await p.locator('#gsc-setup').waitFor();
+    await p.getByRole('link',{name:'Google Search Console',exact:true}).click();
+    assert(await p.locator('#gsc-setup input[name=client_file]').isVisible());
+    await p.locator('#gsc-import summary').click();
+    const upload=p.locator('#gsc-import');
+    await upload.locator('[name=property]').fill('sc-domain:example.test');
+    await upload.locator('[name=start]').fill('2026-01-01');
+    await upload.locator('[name=end]').fill('2026-01-04');
+    await upload.locator('[name=file]').setInputFiles(['chart','pages','page-queries'].map(n=>'docs/seo-workspace/w2-'+n+'.csv'));
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'GSC setup overflow '+width);
+    await upload.locator('button').click();
+    await p.locator('[data-gsc-trend=clicks]').waitFor();
+    assert.equal(await p.locator('[data-gsc-trend=clicks] strong').innerText(),'170');
+    assert.equal(await p.locator('[data-gsc-trend=impressions] strong').innerText(),'1,800');
+    await p.locator('[data-gsc-trend=impressions]').click();
+    await p.waitForURL(url=>url.searchParams.get('metric')==='impressions');
+    await p.locator('.recovery .metric-point').first().click();
+    await p.locator('a[href*="investigate="]').first().click();
+    await p.locator('#investigation textarea').fill('Review headings');
+    await p.locator('#investigation form[action="/seo/insights/action"] button').click();
+    await p.locator('#investigation [role=status]').first().waitFor();
+    await p.reload();
+    assert.equal(await p.locator('#investigation textarea').inputValue(),'Review headings');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'GSC investigation overflow '+width);
+  }
+  console.log('M1 Projects, Search Console setup, import, charts and investigation saved at two widths OK');
   console.log('W5 comparison, pair decision and graph drill OK');
   console.log('W4 competitive reports and shared rival page return OK');
   console.log('W3 saved GSC query, campaign, comparison, queue and mobile bulk OK');

@@ -18,7 +18,8 @@ ORIGIN = "http://127.0.0.1:8766"
 PAGE = "/seo/organic-traffic-insights?project=Site"
 
 
-def test_sync_and_drilldown(tmp_path, monkeypatch):
+@pytest.mark.parametrize("from_dashboard",[False,True])
+def test_sync_and_drilldown(tmp_path, monkeypatch,from_dashboard):
     ws = studio_workspace(tmp_path)
     history = History(ws)
     history.add_project("Site")
@@ -86,14 +87,27 @@ def test_sync_and_drilldown(tmp_path, monkeypatch):
 
         for service,prop in connections.items():
             path="/tools/search-traffic/connect/"+service
-            location=post(path,client_file="fixture")
-            assert location.startswith("/seo/organic-traffic-insights")
+            on_board=from_dashboard and service=="gsc"
+            route=dict(dashboard="1") if on_board else {}
+            location=post(path,client_file="fixture",**route)
+            assert location.startswith("/seo/dashboard" if on_board else "/seo/organic-traffic-insights")
+            if on_board:
+                assert c.get(location.replace("project=Site","project=Other")).status_code==404
             choice=wait(location,"Use property")
             location=post(path+"/choose",job=choice.select_one("[name=job]")["value"],property_id=prop)
-            wait(location,"Connected to")
+            connected=wait(location,"Sync GSC" if on_board else "Connected to")
+            if on_board:
+                assert connected.select_one("#gsc-setup [name=binding]")["value"]==prop
             fields=dict(start="2026-01-01",end="2026-01-02",binding=prop,origin="https://example.test")
-            post("/seo/insights/sync",service=service,**fields)
-            wait(PAGE,"Open completed snapshot")
+            result=post("/seo/insights/sync",service=service,**fields,**route)
+            if on_board:
+                imported=wait(result,"Sync complete.")
+                assert len(imported.select("[data-gsc-trend]"))==2
+                assert "-5 clicks" in imported.select_one(".recovery").text
+                assert c.post("/seo/insights/sync",headers={"Origin":ORIGIN},data=dict(
+                    token=token,project="Site",service="gsc",dashboard="1",binding="wrong")).status_code==409
+            else:
+                wait(PAGE,"Open completed snapshot")
             progress={}
             collect(history,"Site",service,fields,progress)
             assert progress["reused"]==progress["total"]

@@ -1,0 +1,4 @@
+{% set prefs=research_defaults|default({}) %}
+<label>Market<input name="market" required maxlength="2" pattern="[A-Za-z]{2}" value="{{ prefs.market or 'IR' }}" size="4"></label>
+<label>Language<input name="language" required maxlength="3" pattern="[A-Za-z]{2,3}" value="{{ prefs.language or 'fa' }}" size="4"></label>
+<label>Device<select name="device">{% for device in ['mobile','desktop'] %}<option value="{{ device }}" {% if prefs.device==device %}selected{% endif %}>{{ device|capitalize }}</option>{% endfor %}</select></label>

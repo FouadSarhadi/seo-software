@@ -273,3 +273,51 @@ def test_cancel_queue(tmp_path):
             assert "Cancelled" in c.get(response.headers["location"]).text
         finally:
             jobs[first].cancel.set()
+
+
+def test_practice_crawl_and_repair(tmp_path):
+    from pathlib import Path
+    import socket
+    from threading import Thread
+
+    import httpx
+    import uvicorn
+
+    from seo_analysis.ui.studio import practice_app
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        app = practice_app(tmp_path, Path("docs/seo-workspace"), port)
+        server = uvicorn.Server(uvicorn.Config(app, log_level="error", ws="none"))
+        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            deadline = monotonic() + 10
+            while not server.started and monotonic() < deadline:
+                sleep(.05)
+            assert server.started
+            origin = f"http://127.0.0.1:{port}"
+            with httpx.Client(base_url=origin, headers={"Origin": origin}, trust_env=False,
+                              follow_redirects=True) as client:
+                home = BeautifulSoup(client.get("/").text, "html.parser")
+                research = home.find("a", string="Research keywords")["href"]
+                assert "group-layout" in client.get(research).text
+                path = home.find("a", string="Audit a sample site")["href"]
+                page = BeautifulSoup(client.get(path).text, "html.parser")
+                for op in ("practice-scan", "practice-fix"):
+                    form = page.select_one(f'button[value="{op}"]').find_parent("form")
+                    data = {i["name"]: i["value"] for i in form.select("input[name]")}
+                    result = client.post(form["action"], data=dict(data, op=op))
+                    deadline = monotonic() + 30
+                    while "audit" not in result.url.params and monotonic() < deadline:
+                        result.raise_for_status()
+                        sleep(.15)
+                        result = client.get(result.url)
+                    assert "audit" in result.url.params
+                    page = BeautifulSoup(result.text, "html.parser")
+                    missing = page.select_one('a[href*="seo.missing-title"]')
+                    assert bool(missing) == (op == "practice-scan")
+        finally:
+            server.should_exit = True
+            thread.join(10)

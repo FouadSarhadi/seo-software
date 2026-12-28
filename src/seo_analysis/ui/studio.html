@@ -39,7 +39,20 @@ button:hover,.button:hover{filter:brightness(.92)}
 .tabs [aria-current]{border-bottom:3px solid var(--blue);font-weight:650}
 .create{display:flex;align-items:end;gap:16px;flex-wrap:wrap}
 .create label{flex:1 1 220px;min-width:0}
-.create input{display:block;margin-top:5px;width:100%}
+.create input,.create select{display:block;margin-top:5px;width:100%}
+.create label:nth-of-type(n+3){flex:1 1 105px}
+.market-settings{display:inline-block;margin:0 0 6px;padding:6px 12px}
+.market-settings[open]{display:block}
+#gsc-setup details{margin:8px 0 0;padding:9px 12px}
+#gsc-setup details:not([open]){display:inline-block;margin-right:10px}
+#gsc-setup details:not([open]):first-of-type{background:#1565c0;border-color:#1565c0}
+#gsc-setup details:not([open]):first-of-type summary{color:white}
+.google-pair{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));margin:14px 0}
+.google-pair a{background:white;border:1px solid var(--line);border-radius:9px;padding:13px 16px;text-decoration:none;min-width:0}
+.google-pair a:hover{border-color:var(--blue)}
+.google-pair strong{display:block;font:600 24px var(--display);color:var(--ink)}
+.google-pair svg{display:block;width:100%;height:60px;margin:8px 0}
+#google-settings:target{outline:2px solid var(--blue)}
 [role=alert]{color:#a22416}
 aside a[aria-current]{scroll-margin:60px}
 @media(max-width:760px){.layout{display:block}aside{position:static;max-height:220px;border-bottom:1px solid var(--line);padding:4px 12px}
@@ -130,6 +143,9 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 <label for="project">Project</label><select id="project" name="project">{% for p in nav_projects %}
 <option value="{{ p.name }}"{% if p.name==project %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
 <button>Switch</button></form>{% endif %}</header>
+{% if practice %}<div role="status" style="background:#fff3cc;padding:8px 24px">Practice workspace &middot; Fictional data. Changes reset on exit. <a href="{{ seo_url('dashboard',project='Practice - example.test') }}">Dashboard</a> &middot;
+<a href="{{ seo_url('keyword-magic-tool',project='Practice - example.test',seed='خودرو') }}">Research keywords</a> &middot;
+<a href="{{ seo_url('site-audit',project='Practice - example.test',setup=1) }}">Audit a sample site</a></div>{% endif %}
 <div class="layout"><nav class="tools" id="toolkits" aria-label="Toolkits">
 <span aria-current="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21"/></svg>SEO</span>
 <span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 3L13 10L20 12L13 14L11 21L9 14L2 12L9 10ZM19 2V6M17 4H21"/></svg>AI</span>
@@ -166,7 +182,8 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 {% endif %}
 {% for item in portfolio %}
 <section data-id="{{ item.uid }}"><div class="page-head"><h2><a href="{{ seo_url('dashboard',project=item.project) }}"><bdi>{{ item.project }}</bdi></a></h2>
-<a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a></div>
+<div class="controls"><a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a>
+<a class="button" href="{{ seo_url('dashboard',project=item.project,google='connect') }}#gsc-setup">{{ 'Sync GSC' if item.gsc else 'Connect GSC' }}</a></div></div>
 <p>Search Console · {{ item.gsc.property_id if item.gsc else 'Not connected' }}{% if item.source %} · {{ item.mapping }}{% endif %} &nbsp; / &nbsp; GA4 · {{ item.ga4.property_id if item.ga4 else 'Not connected' }}</p>
 {% for t in item.targets %}<bdi data-target="{{ t.uid }}">{{ t.url }}</bdi>{% endfor %}
 <div class="tiles">

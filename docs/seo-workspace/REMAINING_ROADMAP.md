@@ -4,7 +4,9 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **Goal** — A private daily SEO workspace. An SEO practitioner should be able to enter a site or keyword, get a useful report, decide what to do and return later without learning the storage system. Follow the saved Semrush SEO toolkit closely. Keep Projects and SEO Dashboard separate, omit Home, keep reports in their own sections. Preserve existing toolkit navigation. Defer replication of unrelated toolkits, sales, multi-tenant administration and client access. Much later, a client dashboard may expose selected read-only analytics with separate access controls.
 
-**Next authorized build** — When development resumes, time-box M0 to the start of the first delivery. Then ship a usable path through M1 with the minimum M2 data work it requires. Do not resume isolated R7 patches or wait for complete competitor data. [Development workflow](DEVELOPMENT_WORKFLOW.md) governs verification and delivery. [Product inventory](PRODUCT_COVERAGE.md) fixes the scope before scoring.
+**Project preview on SR.** M0 is mapped in [Product coverage](PRODUCT_COVERAGE.md). M1 and the project and Search Console slice of M2 are integrated for the first local journey. Projects saves the site and research defaults. Dashboard offers consent, property selection, sync, saved results and CSV recovery. The [practice launcher](../../Try%20SEO%20Studio.bat) uses disposable examples. The saved Projects and Dashboard captures and [Semrush connection guide](https://www.semrush.com/blog/semrush-google-search-console/) informed the two entry points. The local OAuth client step is specific to Studio.
+
+**Next** — Compare one real property when available. Continue the Persian shortlist and technical fix journeys independently. Verify handoffs and recovery from ordinary navigation, compare the five pilots visually and transfer common controls to Domain Overview before closing M1. Remaining M2 work includes other sources, automated scheduling and health monitoring. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 

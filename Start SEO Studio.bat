@@ -16,6 +16,11 @@ if /I "%~1"=="--check" (
   if errorlevel 1 exit /b 1
   exit /b 0
 )
+if /I "%~1"=="--practice" (
+  ".venv\Scripts\python.exe" -m seo_analysis.ui.studio --practice
+  if errorlevel 1 goto failed
+  exit /b 0
+)
 echo Open http://127.0.0.1:8766/ in your browser. Press Ctrl+C to stop.
 ".venv\Scripts\python.exe" -m seo_analysis.ui.studio
 if not errorlevel 1 exit /b 0

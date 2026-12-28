@@ -1,5 +1,16 @@
 # SEO Studio developer regression log
 
+## M0 / M1 project preview with M2 Search Console
+
+[Owner preview](OWNER_REVIEW.md) is optional. From base `866ad8a`, run `python docs/seo-workspace/check.py tests/test_dashboard.py tests/test_owned_workflow.py tests/test_insights.py tests/test_studio.py tests/test_local_capture.py tests/test_studio_providers.py tests/test_atlas_acceptance.py tests/test_studio_audit.py --pilot`. Local result: 37 passed, one TestClient deprecation warning. Five reports at 390 and 1440 passed. Ruff, mypy, launcher dependency check and both regenerated guide checks passed.
+
+- In the shared browser run (`check.py --browser`), 120 route/width checks passed. The new project journey at both widths imports W2 (170 clicks, 1,800 impressions), follows the Persian loss and reopens a saved action. Clicks fall from 100 to 70. Cars lose 35 and bikes gain 5. The query loss of 24 is already included. Practice additions then passed the focused suite and pilot.
+- The practice test starts a loopback server on a temporary port, opens keyword research, runs a two-page crawl, checks for a missing title, repairs and recrawls. The regular audit test covers affected URL inspection. Practice uses local data, never a live Google account.
+- Pending account evidence: authorize a matching property locally, compare identical complete periods and one page/query using Web, Pacific dates and all countries/devices. Check refresh and retention of the last good report on failure. Owner feedback, live OAuth and regional observations remain open. No credentials or private reports in CI. See [evidence changes](PRODUCT_COVERAGE.md).
+- Remaining M1 evidence: finish shortlist and audit handoffs and visual comparison across the pilot screens. CI results attach to the SR commit in GitHub Actions.
+
+## Earlier regression archive
+
 **No owner checklist is due.** The [three preview tasks](OWNER_REVIEW.md) replace the full workbook as the request for owner feedback. The [active workflow](DEVELOPMENT_WORKFLOW.md) governs new development. This log preserves prior checks, including unverified live conditions. A case here is not automatically a user assignment or evidence of a pass.
 
 Developer reference only. Use the [workbook](SEO-Studio-Testing-Guide.docx) to reproduce individual cases. Pages 1-4 are the [beginner guide](SEO-Studio-Guide.docx). Keep Links and QA separate. Check case 31 before 08 or reimport the full sample in a fresh project. Use fresh data when repeating a cycle.

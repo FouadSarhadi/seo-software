@@ -11,7 +11,7 @@
 </details>{% endif %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if auth %}<section>
-{% if auth.state=='starting' %}Waiting for Google consent…<meta http-equiv="refresh" content="3">
+{% if auth.state in ['starting','finishing'] %}Waiting for Google consent…<meta http-equiv="refresh" content="3">
 {% elif auth.state=='choosing' %}<form class="controls" method="post" action="/tools/search-traffic/connect/{{ auth.service }}/choose">{{ context() }}
 <input type="hidden" name="job" value="{{ auth.id }}"><label>Google property<select name="property_id" required>
 {% for key,label in auth.available.items() %}<option value="{{ key }}">{{ label }} · {{ key }}</option>{% endfor %}</select></label><button>Use property</button></form>
@@ -22,7 +22,7 @@
 <form method="post" action="/seo/insights/sync">{{ context() }}<input type="hidden" name="service" value="{{ sync.service }}"><button name="stop" value="1">Stop after this request</button></form>
 {% elif sync.state=='failed' %}<p role="alert">{{ sync.message }}</p>
 {% else %}<a href="{{ link(source=sync.result,start='',end='',landing_page='',q='',signal='',back_signal='') if sync.service=='gsc' else link(ga4_source=sync.result) }}">Open completed snapshot</a>{% endif %}</section>{% endif %}
-<details {% if not sources and not ga_sources %}open{% endif %}><summary>Connections &amp; daily sync</summary>
+<details id="google-settings" {% if show_connections or (not sources and not ga_sources) %}open{% endif %}><summary>Connections &amp; daily sync</summary>
 <p>Use a Google Desktop OAuth client JSON on this computer. Each connection uses read-only access. Choose the same site for both services.</p>
 {% for key,label in [('gsc','Google Search Console'),('ga4','Google Analytics 4')] %}
 <section><h2>{{ label }}</h2>

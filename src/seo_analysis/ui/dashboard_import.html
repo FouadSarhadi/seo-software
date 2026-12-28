@@ -1,0 +1,9 @@
+<details id="gsc-import" {% if import_error %}open{% endif %}><summary>Import Google Search Console data</summary>
+<p>Choose up to three CSV files from the same Web search report. Use UTF-8 with English headers, ISO dates and complete URLs.</p>
+<p>Daily totals use Date, Clicks, Impressions, Position. Page rows use Page or Top pages, Clicks, Impressions, Position and optionally Date. For query drill-downs add a third file with Date, Page, Query, Clicks and Impressions. CTR is calculated here.</p>
+<form action="/seo/dashboard/import" method="post" enctype="multipart/form-data" class="controls">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Property<input name="property" required placeholder="sc-domain:example.com" value="{{ access.bound.property_id if access and access.bound else '' }}"></label>
+<label>From<input type="date" name="start" required></label><label>Through<input type="date" name="end" required></label>
+<label>CSV files<input type="file" name="file" multiple accept=".csv" required></label><button>Import snapshot</button></form>
+</details>

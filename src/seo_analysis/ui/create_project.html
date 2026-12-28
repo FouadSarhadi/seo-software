@@ -2,5 +2,6 @@
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 <form class="create" action="/seo/projects" method="post">{{ csrf() }}
 <label>Project name<input name="name" required maxlength="120" value="{{ name }}" dir="auto"></label>
-<label>Website (optional)<input type="url" name="website" maxlength="2048" placeholder="https://example.com" value="{{ website }}"></label>
+<label>Website (optional)<input type="text" inputmode="url" name="website" maxlength="2048" placeholder="https://example.com" value="{{ website }}"></label>
+{% include 'project_defaults.html' %}
 <button>Create project</button></form></section>

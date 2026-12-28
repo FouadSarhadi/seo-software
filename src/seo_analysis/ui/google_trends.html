@@ -1,0 +1,14 @@
+{% if trend %}
+<div class="google-pair" aria-label="Google Search Console trends">
+{% for column,label,tone in [('clicks','Clicks','#1969cd'),('impressions','Impressions','#7754c5')] %}
+<a href="{{ href(metric=column) }}#trend" data-gsc-trend="{{ column }}">
+<span style="color:{{ tone }}">{{ label }}</span><strong>{{ number(metrics[column]) }}</strong>
+<svg viewBox="0 0 400 62" preserveAspectRatio="none" role="img" aria-label="{{ label }} by day, {{ state.start }} to {{ state.end }}">
+{% for y in [3,31,59] %}<path d="M0 {{ y }}H400" stroke="#e1e8f2"/>{% endfor %}
+{% for line in curves[column] %}
+{% if line|length>1 %}<polyline points="{% for x,y in line %}{{ x }},{{ y }} {% endfor %}" fill="none" stroke="{{ tone }}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+{% else %}<circle cx="{{ line[0][0] }}" cy="{{ line[0][1] }}" r="2" fill="{{ tone }}"/>{% endif %}
+{% endfor %}</svg>
+<small>{{ state.start }} &ndash; {{ state.end }}{% if missing %} &middot; {{ missing }} missing days{% endif %} &middot; View trend</small>
+</a>{% endfor %}</div>
+{% endif %}

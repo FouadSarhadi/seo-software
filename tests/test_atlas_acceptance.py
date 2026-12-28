@@ -46,3 +46,8 @@ def test_witness_refresh(tmp_path):
     write(rows)
     with pytest.raises(ValueError, match="Changed atlas"):
         build()
+
+
+def test_product_evidence():
+    report = Path(__file__).resolve().parents[1] / "docs/seo-workspace/product_progress.py"
+    runpy.run_path(str(report))["measure"]()

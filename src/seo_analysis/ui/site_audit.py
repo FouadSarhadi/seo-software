@@ -97,6 +97,15 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         if not project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404)
         rid, url, rule = f.get("audit"), f.get("url"), f.get("rule")
+        if op in ("practice-scan","practice-fix") and getattr(app.state,"practice",False):
+            if project != "Practice - example.test":
+                raise HTTPException(404)
+            app.state.title_fixed = op == "practice-fix"
+            url = app.state.practice_site
+            cfg = CrawlConfig(url, "", source=url, kind="website", limit=3, max_depth=1,
+                              link_crawl=True, allow_local=True)
+            jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
+            return RedirectResponse(link(project, job=jid), 303)
         if op == "start":
             try:
                 HttpOrigin.from_url(url or "")

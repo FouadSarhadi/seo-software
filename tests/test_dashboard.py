@@ -140,3 +140,43 @@ def test_snapshot_period_controls():
     assert prior["q"]=="car" and prior["ranking_scope"]=="IR" and "pick" not in prior
     earlier=build_view("A","snapshot",payload,prior)
     assert not earlier["steps"][0][1] and earlier["steps"][1][1]==view["ranges"][0][1]
+
+
+def test_project_search_setup(tmp_path):
+    ws=studio_workspace(tmp_path)
+    history=History(ws)
+    origin="http://127.0.0.1:8766"
+    with TestClient(create_studio(ws),base_url=origin,headers={"Origin":origin}) as c:
+        token=BeautifulSoup(c.get("/seo/projects").text,"html.parser").select_one("[name=token]")["value"]
+        args=dict(token=token,name="New",website="example.test",market="ir",language="FA",device="mobile")
+        assert c.post("/seo/projects",data=dict(args,market="wrong")).status_code==400
+        assert not history.projects()
+        result=c.post("/seo/projects",data=args)
+        assert result.status_code==200
+        assert history.targets("New")[0]["url"]=="https://example.test"
+        assert history.search_defaults("New")==dict(project="New",market="IR",language="fa",device="mobile")
+        links=BeautifulSoup(c.get("/seo/projects").text,"html.parser")
+        connect=links.find("a",string="Connect GSC")["href"]
+        setup=BeautifulSoup(c.get(connect).text,"html.parser")
+        assert setup.select_one("#gsc-setup details[open] [name=client_file]")
+        assert setup.select_one("#gsc-import input[type=file]")
+        assert c.post("/seo/projects/defaults",data=dict(args,project="New",device="desktop")).status_code==200
+        assert c.post("/seo/projects/defaults",data=dict(args,project="New",device="tv")).status_code==400
+        assert History(ws).search_defaults("New")["device"]=="desktop"
+        assert c.post("/seo/projects/defaults",data=dict(args,project="Missing")).status_code==404
+
+
+def test_practice_is_separate(tmp_path):
+    from pathlib import Path
+    from seo_analysis.ui.studio import practice_app
+
+    origin="http://127.0.0.1:8767"
+    for name in ("first","reset"):
+        app=practice_app(tmp_path/name,Path("docs/seo-workspace"),8767)
+        with TestClient(app,base_url=origin,headers={"Origin":origin}) as c:
+            page=BeautifulSoup(c.get("/").text,"html.parser")
+            assert "Practice workspace" in page.text
+            assert page.select_one("[data-gsc-trend=clicks] strong").text=="170"
+            assert "-30 clicks" in page.select_one(".recovery").text
+            assert c.post("/tools/search-traffic/connect/gsc").status_code==400
+            assert not History(studio_workspace(tmp_path/"regular")).projects()

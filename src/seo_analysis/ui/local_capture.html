@@ -9,11 +9,12 @@
 </select></label>
 <label>Target domain<input name="target" required placeholder="example.com"></label>
 <label>Session start with offset<input name="observed" required placeholder="2026-01-02T10:00:00+03:30"></label>
-<label>Requested market<input name="market" required value="IR"></label>
+{% set prefs=research_defaults|default({}) %}
+<label>Requested market<input name="market" required value="{{ prefs.market or 'IR' }}"></label>
 <label>Actual market<input name="effective" placeholder="Country code" required></label>
 <label>Location evidence<input name="location" required placeholder="City shown in footer"></label>
-<label>Language<input name="language" required placeholder="fa"></label>
-<label>Device<select name="device" required><option value="">Choose</option><option>desktop</option><option>mobile</option></select></label>
+<label>Language<input name="language" required value="{{ prefs.language or '' }}" placeholder="fa"></label>
+<label>Device<select name="device" required><option value="">Choose</option>{% for device in ['desktop','mobile'] %}<option {% if prefs.device==device %}selected{% endif %}>{{ device }}</option>{% endfor %}</select></label>
 <label>Requested organic depth<input type="number" min="1" max="100" name="depth" value="10" required></label>
 </div>
 {% for page in preview %}{% set i=loop.index0 %}

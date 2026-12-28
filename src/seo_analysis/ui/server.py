@@ -556,12 +556,16 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
                       connect_job=google_jobs.get(connect), summary=summary, comparison=comparison,
                       compare=compare, ga4=ga4_summary(name, ga4_source), states=states)
 
-    def connection_back(project, **params):
+    def connection_back(project, dashboard=False, **params):
+        if dashboard and workbench_path != "/":
+            return RedirectResponse("/seo/dashboard?" + urlencode(dict(project=project,google="connect",**params)),303)
         path = "/seo/organic-traffic-insights" if workbench_path != "/" else "/tools/search-traffic"
         return RedirectResponse(path + "?" + urlencode(dict(project=project, **params)), 303)
 
     @app.post("/tools/search-traffic/connect/{service}")
     async def google_connect(service: str, request: Request):
+        if getattr(app.state,"practice",False):
+            raise HTTPException(400,"Connect Google only in your regular workspace.")
         if service not in ("gsc", "ga4", "sheets"):
             raise HTTPException(404)
         fields = await form(request)
@@ -569,11 +573,13 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         if workbench_path != "/" and not known_project(project):
             raise HTTPException(404)
         client_file = (fields.get("client_file") or "").strip()
+        dashboard = service=="gsc" and fields.get("dashboard")=="1"
         if not client_file:
-            return connection_back(project, error="Choose the desktop client JSON file you downloaded from Google Cloud.")
+            return connection_back(project, dashboard, error="Choose the desktop client JSON file you downloaded from Google Cloud.")
         jid = token_hex(8)
         job = {"id": jid, "service": service, "project": project, "state": "starting", "message": "",
                "available": {}, "choice": "", "event": Event()}
+        job["dashboard"] = dashboard
         google_jobs[jid] = job
         while len(google_jobs) > 8:
             google_jobs.pop(next(iter(google_jobs)))
@@ -596,7 +602,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
                 job["message"] = str(exc)
 
         Thread(target=run, name="google-connect", daemon=True).start()
-        return connection_back(project, connect=jid)
+        return connection_back(project, dashboard, connect=jid)
 
     @app.post("/tools/search-traffic/connect/{service}/choose")
     async def google_choose(service: str, request: Request):
@@ -609,12 +615,18 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
                                 error="That connection attempt has expired. Start it again.")
         if fields.get("property_id") not in job["available"]:
             return connection_back(job["project"], error="Select one of the properties listed for this account.")
+        if job["state"]!="choosing" or job["event"].is_set():
+            return connection_back(job["project"],job.get("dashboard"),error="Selection expired. Connect again.")
+        if job.get("dashboard"):
+            job["state"] = "finishing"
         job["choice"] = fields["property_id"]
         job["event"].set()
-        return connection_back(job["project"], connect=job["id"])
+        return connection_back(job["project"], job.get("dashboard"), connect=job["id"])
 
     @app.post("/tools/search-traffic/disconnect/{service}")
     async def google_disconnect(service: str, request: Request):
+        if getattr(app.state,"practice",False):
+            raise HTTPException(400,"Manage Google only in your regular workspace.")
         if service not in ("gsc", "ga4", "sheets"):
             raise HTTPException(404)
         fields = await form(request)

@@ -4,7 +4,15 @@
 
 **How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **62.91/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.
 
-**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The initial product value is **unrated** pending M0 evidence mapping. The [74 recorded acceptance checks](R_ACCEPTANCE.csv) at planning time contain 67 local and seven external checks. They are evidence candidates, never the denominator. A separate test per edge case does not raise the score.
+**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** and **39.85 in the project preview**. Both assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
+
+| Outcome | Before to preview | Example and limit |
+|---|---|---|
+| UI1 | 55 to 75 | [Project tests](../../tests/test_dashboard.py) and [browser journey](review.cjs) show saved market settings and navigation into a saved decision. Real project feedback pending. |
+| D1 | 30 to 55 | [Controlled Google workflow](../../tests/test_insights.py) covers the Dashboard connection, reuse, property change and existing GA4 flow. No live account tested. |
+| H2 | 30 to 55 | [Browser journey](review.cjs) starts empty and opens Search Console setup, then imports the sample and investigates a loss. Live consent recovery pending. |
+
+The [74 recorded acceptance checks](R_ACCEPTANCE.csv) at planning time contain 67 local and seven external checks. They are evidence candidates, never the denominator. A separate test per edge case does not raise the score.
 
 ## Product outcomes
 

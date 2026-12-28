@@ -123,7 +123,7 @@ def report(data, analytics, start, end, page, term, query_mode):
 
 
 def register_insights(app, history, render, detail, artifact_path, form):
-    jobs = {}
+    jobs = app.state.owned_jobs = {}
     guard = Lock()
     store = KeywordStore(history)
 
@@ -176,12 +176,15 @@ def register_insights(app, history, render, detail, artifact_path, form):
         project, service = f.get("project"), f.get("service")
         if service not in ("gsc","ga4") or not project or not history.google_connection(project, service):
             raise HTTPException(400, "Connect the project first.")
+        if f.get("dashboard") and not f.get("stop") and service=="gsc":
+            if history.google_connection(project,service)["property_id"]!=f.get("binding"):
+                raise HTTPException(409,"Connection changed. Reopen the Dashboard and check the property.")
         with guard:
             if f.get("stop"):
                 if project in jobs:
                     jobs[project]["stop"] = True
             elif jobs.get(project,{}).get("state") != "running":
-                job = jobs[project] = dict(service=service, state="running", completed=0, reused=0)
+                job = jobs[project] = dict(service=service, binding=f.get("binding"), state="running", completed=0, reused=0)
                 def work():
                     try:
                         result = collect(history,project,service,f,job)
@@ -191,6 +194,8 @@ def register_insights(app, history, render, detail, artifact_path, form):
                     except Exception:
                         job.update(state="failed", message="Collection interrupted. Retry to resume.")
                 Thread(target=work,daemon=True).start()
+        if service=="gsc" and f.get("dashboard"):
+            return RedirectResponse(report_url("dashboard",project=project,google="sync"),303)
         return RedirectResponse(report_url(REPORT,project=project),303)
 
     @app.post("/seo/insights/save")
@@ -343,6 +348,6 @@ def register_insights(app, history, render, detail, artifact_path, form):
                       selected={"name":project},connections={k:history.google_connection(project,k) for k in ("gsc","ga4")},
                       auth=job if job and job["project"]==project else None, sync=jobs.get(project),
                       error=args.get("error"),first_day=last-timedelta(days=55),last_day=last,
-                      ga_mismatch=ga_mismatch,reviews=reviews,investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
+                      show_connections=args.get("settings"),ga_mismatch=ga_mismatch,reviews=reviews,investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
                       lists=store.lists(project),campaigns=store.campaigns(project),**view)
     return insights

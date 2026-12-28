@@ -35,6 +35,13 @@
 {% if job.status in ['queued','running'] %}<meta http-equiv="refresh" content="3">
 <form action="/seo/site-audit/action" method="post">{{ fields(project) }}{{ hidden('job',jid) }}<button name="op" value="cancel">{{ 'Stopping…' if job.cancel.is_set() else 'Cancel audit' }}</button></form>{% endif %}</section>{% endif %}
 {% if not job or job.status not in ['queued','running'] %}
+{% if practice and project=='Practice - example.test' %}
+<form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
+<p>Practice on two pages served on this computer.</p>
+<button name="op" value="practice-scan">Audit sample site</button>
+{% if rid %}<button name="op" value="practice-fix">Fix the missing title and recrawl</button>{% endif %}
+</form>
+{% else %}
 <details {% if not rid %}open{% endif %}><summary>{{ 'Rerun or retry' if rid or job else 'Set up audit' }}</summary>
 <form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
 <label>Source<select name="kind"><option value="website">Website</option><option value="sitemap" {% if setup.kind=='sitemap' %}selected{% endif %}>Sitemap</option></select></label>
@@ -43,6 +50,7 @@
 <label>Max depth<input required type="number" name="depth" min="0" max="10" value="{{ setup.max_depth|default(2) }}"></label>
 <label><input type="checkbox" name="links" {% if setup.link_crawl|default(true) %}checked{% endif %}>Follow internal links</label>
 <label><input type="checkbox" name="local">Allow local addresses</label><button name="op" value="start">Start audit</button></form></details>
+{% endif %}
 {% endif %}
 {% if rid %}
 {% set a=selected_audit %}

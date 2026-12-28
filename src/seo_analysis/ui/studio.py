@@ -2,7 +2,7 @@
 from pathlib import Path
 import sqlite3
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from platformdirs import PlatformDirs
 import uvicorn
@@ -38,6 +38,22 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
         destination = "dashboard" if project or len(history.projects()) == 1 else "projects"
         return RedirectResponse(report_url(destination, project=project), 303)
 
+    def preferences(fields):
+        return (fields.get("market","IR").strip(),fields.get("language","fa").strip(),fields.get("device","mobile"))
+
+    @app.post("/seo/projects/defaults")
+    async def update_defaults(request: Request):
+        fields = await form(request)
+        project = fields.get("project","")
+        if not any(item["name"]==project for item in history.projects()):
+            raise HTTPException(404,"Unknown project.")
+        try:
+            with history.transaction() as db:
+                history.store_search_defaults(db,project,preferences(fields))
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
+        return RedirectResponse(report_url("dashboard",project=project),303)
+
     @app.post("/seo/projects")
     async def create_project(request: Request):
         fields = await form(request)
@@ -46,7 +62,9 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
         try:
             if len(name) > 120 or len(website) > 2048:
                 raise ValueError("Project name or website is too long.")
-            history.add_project(name, website=website)
+            if website and "://" not in website:
+                website = "https://"+website
+            history.add_project(name, website=website, search_defaults=preferences(fields))
         except (ValueError, sqlite3.IntegrityError) as exc:
             message = "Project name already in use." if isinstance(exc, sqlite3.IntegrityError) else str(exc)
             return render("seo_report", report="projects", title="Projects", project="",
@@ -56,6 +74,9 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
     def render(view, *, status_code=200, **fields):
         if fields["report"] == "projects":
             fields["portfolio"] = project_cards(history, fields.get("project_order", "name"))
+        if fields.get("project") and fields["report"] in ("dashboard","search-discovery"):
+            fields["research_defaults"] = history.search_defaults(fields["project"])
+        fields["practice"] = getattr(app.state,"practice",False)
         fields.update(tool_help=TOOL_HELP, seo_nav=SIDEBAR, seo_url=report_url,
                       projects_url="/seo/projects", existing_label="Open supporting tool")
         return render_template(view, template="studio.html", status_code=status_code, **fields)
@@ -75,7 +96,57 @@ def create_studio(workspace=None, port=PORT):
                       studio_script=Path(__file__).with_name("studio.js").read_text("utf8"))
 
 
+def practice_app(root, samples, port):
+    """Create an isolated preview using bundled fictional observations only."""
+    from seo_analysis.app.runner import ToolRunner
+    from seo_analysis.core import tools
+    from seo_analysis.research.imports import ExportInput
+    from seo_analysis.research.observation_bundle import ObservationBundle
+    from seo_analysis.storage.history import History
+    from seo_analysis.ui.dashboard import save
+    from seo_analysis.ui.seo_reports import save_bundle
+
+    workspace = studio_workspace(root)
+    history = History(workspace)
+    project = "Practice - example.test"
+    history.add_project(project,website="https://example.test",search_defaults=("IR","fa","mobile"))
+    save(history,project,dict(property="sc-domain:example.test",start="2026-01-01",end="2026-01-04"),
+         [(samples/f"w2-{part}.csv").read_bytes() for part in ("chart","pages","page-queries")])
+    for name in ("search","reference"):
+        save_bundle(history,project,ObservationBundle.model_validate_json((samples/f"w3-{name}.json").read_bytes()))
+    result = ToolRunner(workspace).run(tools.IMPORT,ExportInput(str(samples/"w3-catalog.csv"),"keywords",
+        "Practice","2026-01-01",locale="fa-IR"),project=project,log=lambda _:None)
+    if result.status!="succeeded":
+        raise ValueError("Unable to load the practice catalog.")
+    app = create_studio(workspace,port)
+    from fastapi.responses import HTMLResponse
+
+    app.state.practice = True
+    app.state.practice_site = f"http://127.0.0.1:{port}/practice-site/"
+    app.state.title_fixed = False
+
+    @app.get("/practice-site/", response_class=HTMLResponse)
+    def sample_home():
+        return '<html><head><title>Practice garage</title></head><body><a href="cars">Cars</a></body></html>'
+
+    @app.get("/practice-site/cars", response_class=HTMLResponse)
+    def sample_cars():
+        title = "<title>Cars for sale</title>" if app.state.title_fixed else ""
+        return f"<html><head>{title}</head><body><h1>Cars for sale</h1></body></html>"
+
+    return app
+
+
 def main():
+    import sys
+    from tempfile import TemporaryDirectory
+
+    if "--practice" in sys.argv:
+        with TemporaryDirectory(prefix="seo-practice-") as tmp:
+            demo = practice_app(Path(tmp),Path("docs/seo-workspace"),PORT+1)
+            print(f"Practice only. Open http://127.0.0.1:{PORT+1}/")
+            uvicorn.run(demo,host="127.0.0.1",port=PORT+1)
+        return
     print(f"Open http://127.0.0.1:{PORT}/")
     uvicorn.run(create_studio(), host="127.0.0.1", port=PORT)
 

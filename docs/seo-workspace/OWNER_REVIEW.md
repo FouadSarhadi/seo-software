@@ -1,6 +1,10 @@
 # First preview | three things to try
 
-**For the first usable preview. Nothing to test today.** Start by creating your project. When the connection is ready, connect one Search Console property in Studio or use a private export. We can check the first report together before the rest of the preview is finished. An optional fictional practice project will let you explore without accounts or files. Try this as you would use an SEO tool at work. Stop whenever something feels unclear.
+**Start with one site.** Open [Start SEO Studio.bat](../../Start%20SEO%20Studio.bat) and visit http://127.0.0.1:8766/. In Projects, create your site and choose **Connect GSC**. Enter the path to a Google Desktop OAuth client JSON file on this computer, sign in and choose a matching property. Keep credentials on your machine. Sync two complete weeks. You can also use the Dashboard import option for saved reports.
+
+Compare Web search for those Pacific dates across all countries and devices. Project research defaults do not filter Google totals. Check one page and a query on it. Some queries are hidden, so their rows may not sum to the total.
+
+**Prefer to explore first?** Open [Try SEO Studio.bat](../../Try%20SEO%20Studio.bat) and visit http://127.0.0.1:8767/. The practice banner links to fictional examples. Closing the server resets them. Try the first task now if useful. The other two are optional previews.
 
 | Try | What you want to learn |
 |---|---|

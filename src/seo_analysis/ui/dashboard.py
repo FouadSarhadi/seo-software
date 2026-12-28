@@ -123,7 +123,7 @@ def catalog(history, project):
         if r["tool"] == tools.IMPORT.id and params.get("kind") != "gsc":
             continue
         label = params.get("property") or params.get("provider") or "Search Console"
-        choices[r["id"]] = dict(property=params.get("property"), native=r["tool"] == TOOL, status="partial" if params.get("partial") else r["status"],
+        choices[r["id"]] = dict(property=params.get("property"), native=r["tool"] == TOOL, started=r["started"], status="partial" if params.get("partial") else r["status"],
                                 label=f"{label} · {params.get('observed') or r['started'][:10]} · {r['id'][:7]}")
     return choices
 
@@ -219,10 +219,24 @@ def build_view(project, source, data, args):
             segments.append([])
         x = 500 if len(trend)==1 else round(1000*i/(len(trend)-1), 2)
         segments[-1].append((x,round(155-150*value/peak,2)))
+    curves = {}
+    if daily:
+        for column in ("clicks","impressions"):
+            points = [dates.get(day,{}).get(column) for day in days]
+            top = max((v for v in points if v is not None),default=0) or 1
+            lines = []
+            for i,value in enumerate(points):
+                if value is None:
+                    continue
+                if not i or points[i-1] is None:
+                    lines.append([])
+                lines[-1].append((round(1+398*i/(len(points)-1),2) if len(points)>1 else 200,
+                                  round(59-56*value/top,2)))
+            curves[column] = lines
     scope = ReportContext("dashboard", project, source, target=meta.get("property"),
                           period=f"{left} – {right}", comparison=before[0] if comparison else "",
                           filters=term)
-    return dict(segments=segments, ranges=ranges, steps=steps, scope=scope, meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
+    return dict(curves=curves,segments=segments, ranges=ranges, steps=steps, scope=scope, meta=meta, source=source, start=start, end=end, state=state, metrics=metrics(samples),
                 previous=comparison, prior=before[0], trend=trend, peak=peak, missing=len(days)-len(samples),
                 columns=columns, labels=LABELS, rows=rows, shown=shown, picked=selected,
                 carried=selected.difference(r["key"] for r in shown), window_only=window_only,
@@ -330,6 +344,24 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
             (k for k, v in choices.items() if v["status"] == "succeeded"
              and (not bound or v["property"] == bound["property_id"])),
             "" if bound else next(iter(choices), ""))
+        mode = args.get("google","")
+        job = app.state.google_jobs.get(args.get("connect"))
+        if job and (job["project"]!=project or job["service"]!="gsc"):
+            raise HTTPException(404,"Unknown connection for this project.")
+        sync = app.state.owned_jobs.get(project)
+        if sync and sync["service"]!="gsc":
+            sync = None
+        if sync and sync.get("binding") and (not bound or bound["property_id"]!=sync["binding"]):
+            sync = None
+        if mode=="sync" and sync and sync["state"]=="ready" and sync["result"] in choices:
+            return RedirectResponse(report_url("dashboard",project=project,source=sync["result"],google="ready"),303)
+        end_day = date.today()-timedelta(days=4)
+        targets = history.targets(project)
+        access = dict(mode=mode,auth=job,bound=bound,sync=sync,
+            connection_error=args.get("error") or ("Connection expired. Try again." if args.get("connect") and not job else ""),
+            property_matches={prop:mapping(targets,prop) for prop in job["available"]} if job else {},
+            binding_status=mapping(targets,bound["property_id"]) if bound else "",
+            from_day=end_day-timedelta(days=27),through_day=end_day)
         view = {}
         if source:
             if source not in choices:
@@ -358,6 +390,6 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                                       state["start"], state["end"], source] for r in rows), args["export"])
             view.update(review_window(history, project, source, data, view, detail, artifact_path))
         return render("seo_report", report="dashboard", title="SEO Dashboard", project=project,
-                      selected={"name": project}, card=projects[project], choices=choices,
+                      selected={"name": project}, card=projects[project], choices=choices, access=access,
                       overview=overview(history, project, detail, artifact_path, args.get("ranking_scope", "")), **view)
     return dashboard
