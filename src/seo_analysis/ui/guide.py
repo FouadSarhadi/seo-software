@@ -29,6 +29,6 @@ TOOL_HELP = {
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",
     "search-discovery": "Enter a seed and explore related searches from saved pages or a CSV. Choose Focused to require every seed word. Check Review for useful synonyms and choose Keep before saving.",
     "on-page-seo-checker": "Start a page campaign. Paste phrases, choose a saved crawl and review suggested pages. Check High first.",
-    "organic-traffic-insights": "Open a losing page and investigate a query. Save an action. Reopen it under Saved actions to compare later clicks and export the evidence.",
+    "organic-traffic-insights": "Open a losing page and investigate a query. Save an action. Reopen it in Saved actions to compare clicks and export. If the file changed, restore the original snapshot.",
     "link-building": "Save a decision for a prospect. Open Monitor saved prospects to check for active links. Compare dates before changing a decision.",
 }

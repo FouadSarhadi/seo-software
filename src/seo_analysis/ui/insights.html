@@ -46,6 +46,7 @@
 {% if ga %}<article>GA4 sessions<strong>{{ num(ga_total) }}</strong>{{ ga.property }} · Stream {{ ga.stream_id or 'unspecified' }} · {{ ga.channel or 'Unspecified channel' }} · {{ ga.timezone or 'Property time' }} · {{ ga_start }} – {{ ga_end }}</article>{% endif %}
 </div>
 {% for m in [meta,ga] %}{% if m.partial or m.capped %}<p role="alert">Partial coverage · {{ m.warnings|default([])|join(' ') }}</p>{% endif %}{% endfor %}
+{% if ga_mismatch %}<p role="status">This saved GA4 snapshot belongs to a different property from the current connection. Its sessions are shown separately and excluded from page matches.</p>{% endif %}
 {% if ga and meta %}<p>{% if comparable %}Matched by confirmed origin and landing URL. Dates use each provider’s clock.{% if ga.timezone!=meta.timezone %} Daily boundaries may differ.{% endif %} Sessions are never assigned to queries.{% else %}Independent reports. Page matching needs matching project and property scopes, overlapping dates covering the selection, Google organic sessions, Web search and a confirmed origin.{% endif %}</p>{% endif %}
 {% if ga %}<details {% if not meta %}open{% endif %}><summary>GA4 landing paths · {{ ga_rows|length }} source rows</summary><div class="table"><table><tr><th>Day</th><th>Path</th><th>Sessions</th><th>Key events</th></tr>{% for r in ga_rows %}<tr><td>{{ r.date or 'Period' }}</td><td>{{ r.url }}</td><td>{{ num(r.sessions) }}</td><td>{{ num(r.conversions) }}</td></tr>{% endfor %}</table></div></details>{% endif %}
 {% if trend %}

@@ -2,7 +2,6 @@
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import date, timedelta
-import json
 from threading import Thread, Lock
 
 from fastapi import HTTPException, Request
@@ -14,7 +13,7 @@ from seo_analysis.research.performance import metrics
 from seo_analysis.research.search_diagnostics import annotate, EXPORT_FIELDS, SIGNALS
 from seo_analysis.research.owned import aligned, contains, delta, mapping
 from seo_analysis.storage.keyword_store import KeywordStore
-from seo_analysis.ui.dashboard import FILE, catalog
+from seo_analysis.ui.dashboard import FILE, catalog, parse_snapshot, snapshot_bytes
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.investigation import inspect_samples, query_case, review_key, saved_reviews, subsequent_audit, later_search
 from seo_analysis.ui.owned_sync import collect, ANALYTICS
@@ -134,7 +133,9 @@ def register_insights(app, history, render, detail, artifact_path, form):
         if key not in choices:
             raise HTTPException(404, "Unknown project source.")
         file = FILE if choices[key]["native"] else "dataset.json"
-        payload = json.loads(artifact_path(detail(key), file).read_text("utf8"))
+        run = detail(key)
+        raw,_ = snapshot_bytes(run,file,artifact_path)
+        payload = parse_snapshot(raw,run)
         if choices[key]["status"] == "partial":
             payload["source"]["partial"] = True
         return payload
@@ -251,7 +252,9 @@ def register_insights(app, history, render, detail, artifact_path, form):
         analytics = read(ga_id, ga_sources)
         status = mapping(history.targets(project), search.get("source", {}).get("property"),
                          history.google_connection(project,"gsc"))
-        if status in ("Check website and property scope", "Different from connected property"):
+        binding = history.google_connection(project,"ga4")
+        ga_mismatch = bool(binding and ga_id and ga_sources[ga_id]["property"]!=binding["property_id"])
+        if ga_mismatch or status in ("Check website and property scope", "Different from connected property"):
             analytics = dict(analytics, allow_join=False)
         view = report(search, analytics, args.get("start"),args.get("end"),page,term,mode)
         view["mapping"] = status
@@ -340,6 +343,6 @@ def register_insights(app, history, render, detail, artifact_path, form):
                       selected={"name":project},connections={k:history.google_connection(project,k) for k in ("gsc","ga4")},
                       auth=job if job and job["project"]==project else None, sync=jobs.get(project),
                       error=args.get("error"),first_day=last-timedelta(days=55),last_day=last,
-                      reviews=reviews,investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
+                      ga_mismatch=ga_mismatch,reviews=reviews,investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
                       lists=store.lists(project),campaigns=store.campaigns(project),**view)
     return insights

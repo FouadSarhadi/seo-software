@@ -66,6 +66,8 @@ R6.03,Backlink Network Graph,Network scope,Local,Reconstruct displayed and exclu
 R6.04,Sensor,Volatility,Local,Separate matched positions from slot coverage changes and reset the seven-reading baseline on gaps,test_panels.py
 R6.05,Sources Overview,Prompt comparison,Local,Separate mentions from cited domains and reconcile repeated UTC date groups with exported answer IDs,test_panels.py
 R7.01,Organic Traffic Insights,Agency handoff,Local,Create two projects with one website and recover an isolated saved investigation and CSV after restart and archive restoration,test_owned_workflow.py
+R7.02,Dashboard,Recovery,Local,Reject missing and replaced snapshots after a cache hit and recover only restored evidence,test_owned_workflow.py
+R7.03,Organic Traffic Insights,Account boundaries,Local,Keep explicit historical snapshots identifiable and prevent page joins across changed GA4 connections,test_insights.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Local,Reconcile prospect decisions and acquired evidence across projects without sending mail,test_studio_links.py

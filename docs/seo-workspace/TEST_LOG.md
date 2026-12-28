@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R7 recovery and account changes, 28 December 2026
+
+- [ ] Follow case 216. Check project, original property and period before sharing a saved action. Leave live files intact.
+- [ ] With authorized GA4 properties, select an older snapshot from a different property. Confirm the warning, separate session totals and empty matched session cells in the CSV.
+
+Fourteen focused checks passed. Temporary fixtures covered missing and altered files, restoration after cached reads, older metadata, project boundaries and simulated GA4 property changes. Both guides, 120 browser combinations and type checks passed. Lint passed after removing an unused import. Dashboard and Insights reliability improved within existing coverage. Historical parity remains 62.91/100.
+
 ## R7 agency handoff, 28 December 2026
 
 - [ ] Follow case 215. Reopen the action after closing and restarting Studio. Check the Persian query, project, source dates, click change and saved instruction in the spreadsheet.

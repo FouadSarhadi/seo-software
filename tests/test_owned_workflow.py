@@ -44,6 +44,19 @@ def test_daily_coverage_and_mapping():
         snapshot(*FIELDS.values(), [FILES[2].replace(b",Query", b",Unknown")])
 
 
+def test_legacy_snapshot_without_digest():
+    from fastapi import HTTPException
+    from seo_analysis.ui.dashboard import parse_snapshot
+
+    run={"manifest":{"parameters":{"property":"site"}}}
+    assert parse_snapshot(b'{"source":{"property":"site"},"daily":[]}',run)["daily"]==[]
+    for raw in (b"{",b"null",b'{"source":{"property":"other"}}',
+                b'{"source":{"property":"site"},"rows":[1]}'):
+        with pytest.raises(HTTPException) as error:
+            parse_snapshot(raw,run)
+        assert error.value.status_code==409
+
+
 def test_agency_handoff_after_restart_and_archive(tmp_path):
     ws=studio_workspace(tmp_path)
     def session():
@@ -85,6 +98,24 @@ def test_agency_handoff_after_restart_and_archive(tmp_path):
         detail=page(reopened.get(saved["href"]))
         assert reopened.get(detail.find("a",string="Export saved action and clicks")["href"]).content==original
         history=History(ws)
+        path=ws.runs_dir/source/"performance.json"
+        raw=path.read_bytes()
+        dashboard="/seo/dashboard?project=Agency&source="+source
+        assert reopened.get(dashboard).status_code==200
+        for broken in (b"{",raw.replace(b"example.test",b"another.test"),raw+b" "):
+            path.write_bytes(broken)
+            for request in (dashboard,export):
+                response=reopened.get(request)
+                assert response.status_code==409 and "Restore the original" in response.text
+        path.unlink()
+        for request in (dashboard,export):
+            assert reopened.get(request).status_code==404
+        path.write_bytes(raw)
+        assert reopened.get(dashboard).status_code==200
+        assert reopened.get(export).content==original
+        history.set_google_connection("Agency","gsc","sc-domain:other.test","Other property")
+        assert reopened.get(export).content==original
+        assert "Different from connected property" in page(reopened.get(saved["href"])).text
         history.set_archived(source,True)
         assert reopened.get(export).status_code==404
         history.set_archived(source,False)

@@ -10,7 +10,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 **R2 in progress.** [Decline investigations](R2.md) now connect a page and query to dated ranking and crawl evidence and a local action. This extends Organic Traffic Insights outside the original score. Estimated parity stays at 62.91.
 
-**Next batch.** Continue [R7](R7.md) with local recovery and account boundaries. Verify missing or unreadable snapshot behavior and property changes across saved investigations and exports. Then check scale, accessibility, language, packaging and help. The first agency path now covers project creation through restart and action export.
+**Next batch.** Continue [R7](R7.md) with reproducible scale checks for the owned-site investigation workflow. Measure response time and verify totals, filtering and exports on large synthetic inputs. Then check accessibility, language, packaging and help. Snapshot recovery and property boundaries now have local checks.
 
 | Cycle | Deliver together | Evidence needed to exit |
 |---|---|---|

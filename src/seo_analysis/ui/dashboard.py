@@ -83,6 +83,33 @@ def project_cards(history, order):
     return cards
 
 
+def snapshot_bytes(run, filename, artifact):
+    try:
+        raw = artifact(run,filename).read_bytes()
+    except (OSError,HTTPException):
+        raise HTTPException(404,"Snapshot unavailable. Restore the original file or select another snapshot.") from None
+    digest = sha256(raw).hexdigest()
+    expected = run["manifest"]["parameters"].get("snapshot_sha256")
+    if expected and digest!=expected:
+        raise HTTPException(409,"Snapshot contents changed. Restore the original file before using this report.")
+    return raw,digest
+
+
+def parse_snapshot(raw,run):
+    try:
+        data = json.loads(raw)
+        meta = data["source"]
+        prop = run["manifest"]["parameters"].get("property")
+        if not isinstance(meta,dict) or (prop and meta.get("property")!=prop):
+            raise ValueError
+        for key in ("daily","pages","pairs","queries","landing","rows"):
+            if key in data and (not isinstance(data[key],list) or any(not isinstance(r,dict) for r in data[key])):
+                raise ValueError
+        return data
+    except (ValueError,TypeError,KeyError,RecursionError):
+        raise HTTPException(409,"Snapshot unreadable or property mismatch. Restore the original file.") from None
+
+
 def catalog(history, project):
     with history.transaction() as db:
         records = db.execute("""SELECT id,manifest,status,started,tool FROM runs
@@ -218,7 +245,9 @@ def review_window(history, project, source, data, view, detail, artifact):
             if item["status"] != "succeeded" or (connection and item["property"] != connection["property_id"]):
                 continue
             try:
-                payload = json.loads(artifact(detail(key), FILE if item["native"] else "dataset.json").read_bytes())
+                run = detail(key)
+                raw,_ = snapshot_bytes(run,FILE if item["native"] else "dataset.json",artifact)
+                payload = parse_snapshot(raw,run)
                 meta = payload["source"]
                 if not (meta.get("period_start", "") <= start <= end <= meta.get("observed", "")):
                     continue
@@ -250,12 +279,13 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
     cache_lock = Lock()
     cached = {}
 
-    def read_snapshot(project, source, path):
-        raw = path.read_bytes()
-        key = (project, source, sha256(raw).digest())
+    def read_snapshot(project, source, filename):
+        run = detail(source)
+        raw,digest = snapshot_bytes(run,filename,artifact_path)
+        key = (project, source, digest)
         with cache_lock:
             if key not in cached:
-                parsed = json.loads(raw)
+                parsed = parse_snapshot(raw,run)
                 cached.clear()
                 cached[key] = parsed
             data = cached[key]
@@ -309,8 +339,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                 params = [(k, v) for k, v in params if k not in ("project", "source")]
                 return RedirectResponse("/seo/dashboard?" + urlencode(
                     [("project", project), ("source", source), *params]), 303)
-            path = artifact_path(detail(source), FILE if choices[source]["native"] else "dataset.json")
-            data = read_snapshot(project, source, path)
+            data = read_snapshot(project,source,FILE if choices[source]["native"] else "dataset.json")
             if not data["source"].get("observed"):
                 params = detail(source)["manifest"]["parameters"]
                 data["source"].update(period_start=params.get("start"), observed=params.get("end"))

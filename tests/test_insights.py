@@ -128,7 +128,14 @@ def test_sync_and_drilldown(tmp_path, monkeypatch):
         assert "Sessions" not in dom(scoped+"&ga4_source=off").select_one("tbody").text
         with pytest.raises(ValueError, match="Stopped"):
             collect(history,"Site","ga4",fields,{"stop":True})
+        pinned=doc.select_one("select[name=ga4_source] option[selected]")["value"]
         history.set_google_connection("Site","ga4","properties/789","Other")
+        historical=scoped+"&ga4_source="+pinned
+        assert "different property from the current connection" in dom(historical).text
+        assert "12.0" not in dom(historical).select_one("tbody").text
+        handoff=c.get(historical+"&export=1")
+        assert handoff.status_code==200
+        assert all(not row["sessions"] for row in csv.DictReader(StringIO(handoff.content.decode("utf-8-sig"))))
         with pytest.raises(ValueError, match="Connection changed"):
             collect(history,"Site","ga4",fields,{})
         assert "12.0" not in dom(scoped).select_one("tbody").text

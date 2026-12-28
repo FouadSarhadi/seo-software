@@ -83,6 +83,8 @@ def publish(history, project, identity, tool, filename, data, parameters, counts
         if not artifact.is_file():
             write_json(artifact, data)
         if not manifest.is_file():
+            if filename=="performance.json":
+                parameters = dict(parameters,snapshot_sha256=sha256(artifact.read_bytes()).hexdigest())
             outcome = ToolResult(run_id, tool, str(directory),
                                  {"identity": identity, **parameters},
                                  project, None, finished_at=timestamp(), status="succeeded",
