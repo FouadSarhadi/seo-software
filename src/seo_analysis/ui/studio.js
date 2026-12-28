@@ -183,10 +183,45 @@ if (writerEntry || editableDraft) {
     }
   });
 }
+if (draftForm) {
+  byId('export-language').addEventListener('change',event=>{
+    const anchor = byId('formatted-download');
+    const url = new URL(anchor.href);
+    url.searchParams.set('language',event.target.value);
+    anchor.href = url.href;
+  });
+}
 if (editableDraft) {
   const body = draftForm.elements.namedItem('body');
   const fileInput = byId('draft-file');
   const review = byId('passage-review');
+  const phrases = byId('phrase-review');
+  function showPhrases(rows) {
+    phrases.replaceChildren();
+    if (!rows.length) phrases.textContent = 'Add text to start checking phrases.';
+    for (const row of rows) {
+      const item = document.createElement('p'), term = document.createElement('bdi');
+      term.textContent = row.term;
+      item.append(term, ' / ' + row.count + ' in draft / ' + (row.title ? 'In title' : 'Absent from title'));
+      if (row.spans.length) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        let index = 0;
+        button.textContent = 'Select match';
+        button.setAttribute('aria-label','Select match for ' + row.term);
+        button.addEventListener('click', () => {
+          const [start,end] = row.spans[index];
+          body.focus();
+          body.setSelectionRange(start,end);
+          button.textContent = 'Match ' + (index+1) + ' of ' + row.spans.length;
+          index = (index+1) % row.spans.length;
+        });
+        item.append(' ',button);
+      }
+      phrases.append(item);
+    }
+  }
+  showPhrases(JSON.parse(phrases.dataset.phrases));
   function linkPassages() {
     let cursor = 0;
     for (const mark of review.querySelectorAll('mark')) {
@@ -248,6 +283,7 @@ if (editableDraft) {
       download.searchParams.set('version', version);
       byId('draft-download').href = download.href;
       download.searchParams.set('format','html');
+      download.searchParams.set('language', byId('export-language').value);
       byId('formatted-download').href = download.href;
       byId('formatted-preview').innerHTML = preview;
       if (!dirty) review.replaceChildren(...checks.passages.map(text => {
@@ -257,7 +293,10 @@ if (editableDraft) {
         p.append(mark);
         return p;
       }));
-      if (!dirty) linkPassages();
+      if (!dirty) {
+        linkPassages();
+        showPhrases(checks.phrases);
+      }
       byId('draft-score').textContent = checks.words + ' tokens · ' + checks.covered.length + ' phrases covered';
       byId('draft-ideas').replaceChildren(...checks.ideas.map(text => {
         const li = document.createElement('li');
@@ -279,6 +318,7 @@ if (editableDraft) {
   draftForm.addEventListener('input', event => {
     if (event.target === fileInput) return;
     review.replaceChildren();
+    phrases.textContent = 'Waiting for saved text';
     dirty = true;
     if (blocked) return;
     status.textContent = 'Unsaved changes';

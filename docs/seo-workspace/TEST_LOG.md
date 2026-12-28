@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R5 writing and export, 28 December 2026
+
+- [ ] Workbook 207. Test Persian letter variants and half-spaces. Cycle through repeated matches, replace one and check the new count after saving. Review which long sentences would actually benefit from editing.
+- [ ] Workbook 208. Export Persian HTML and check reading order, list navigation and pronunciation using an assistive reader. Open the text download separately to confirm the original wording.
+
+Twenty-nine focused tests, 120 browser combinations, lint, type checks and both guide checks passed. The browser exercised repeated selections after an emoji. Persian normalization and language-tagged HTML were verified locally. Screen 10 remains 62.5 and historical parity 62.91/100. Tone, originality and independent reader feedback remain open.
+
 ## R5 performance history, 28 December 2026
 
 - [ ] Workbook 206. On a project with saved checks, verify the requested and measured URLs, form factor, test version and period. Check that the selected baseline matches the exported run ID. Confirm missing observations remain unavailable.

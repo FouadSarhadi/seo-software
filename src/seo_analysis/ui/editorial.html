@@ -171,12 +171,16 @@
 <button>Save and compare</button> <span id="save-status" role="status">{{ 'Saved' if current.version==saved[0].version else 'Read-only revision' }} · v{{ current.version }}</span></fieldset></form>
 <p>Wait for Saved before closing. Local draft only. Downloading does not publish to WordPress.</p>
 <a id="draft-download" href="{{ seo_url(report,project=project,doc=doc,version=current.version,download=1) }}">Download saved text</a> · <a id="formatted-download" href="{{ seo_url(report,project=project,doc=doc,version=current.version,download=1,format='html') }}">Download formatted HTML</a>
+<label>HTML language<select id="export-language"><option value="">Unspecified</option><option value="fa">Persian</option><option value="en">English</option></select></label>
 <details><summary>Formatted preview</summary><div id="formatted-preview">{{ preview_html|safe }}</div></details>
 {% if current.version!=saved[0].version %}<form method="post" action="/seo/content/action">{{ action('restore') }}{{ field('base',saved[0].version) }}{{ field('version',current.version) }}{{ field('doc',doc) }}<button>Restore this revision</button></form>{% endif %}</section>
 <section><h2>Writing checks</h2><p id="draft-score">{{ score.words }} tokens · {{ score.covered|length }} phrases covered</p>
+<div id="phrase-review" data-phrases="{{ score.phrases|tojson|forceescape }}">
+{% for item in score.phrases %}<p><bdi>{{ item.term }}</bdi> / {{ item.count }} in draft / {{ 'In title' if item.title else 'Absent from title' }}</p>
+{% else %}<p>Add text to start checking phrases.</p>{% endfor %}</div>
 <ul id="draft-ideas">{% for idea in score.ideas %}<li>{{ idea }}</li>{% endfor %}</ul>
 <div id="passage-review">{% for text in score.passages %}<p dir="auto"><mark>{{ text }}</mark></p>{% endfor %}</div>
-<p>Checks use normalized phrase matches, including Persian letter variants. Long sentences exceed 30 tokens. Originality and tone are unmeasured.</p></section></div>
+<p>Matches ignore Persian letter variants and treat half-spaces as spaces. Select up to 25 matches per phrase. The 30-token sentence check is a reading aid. Originality and tone are unmeasured.</p></section></div>
 <form class="controls" id="compare-versions">{{ field('project',project) }}{{ field('doc',doc) }}
 {% for k,label in [('version','Revision'),('before','Compare with')] %}<label>{{ label }}<select name="{{ k }}">{% for r in saved %}<option value="{{ r.version }}" {% if (k=='version' and r.version==current.version) or (k=='before' and r.version|string==before) %}selected{% endif %}>v{{ r.version }} · {{ r.saved }}</option>{% endfor %}</select></label>{% endfor %}<button>Compare</button></form>
 {% if delta %}{{ delta_view(delta) }}<pre dir="auto">{{ diff }}</pre>{% endif %}{{ evidence(ev) }}

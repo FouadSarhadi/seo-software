@@ -85,6 +85,10 @@ def test_editorial(site,tmp_path):
             assert post("import",body=invalid,**fields).status_code==400
         imported = post("import",body=text,**fields)
         reopened = dom(c.get(imported.url))
+        download=reopened.select_one("#formatted-download")["href"]
+        exported=BeautifulSoup(c.get(download+"&language=fa").content,"html.parser")
+        assert exported.html["lang"]=="fa" and exported.html["dir"]=="auto"
+        assert c.get(download+"&language=other").status_code==400
         assert reopened.select_one("#draft-form textarea").text==text.replace("\r\n","\n")
         assert reopened.select_one("#passage-review mark").text==text.splitlines()[1].strip()
         created = post("create",**args)
@@ -175,6 +179,21 @@ def test_topic_dedup_and_capture_isolation():
     filtered,_=topic_ideas(rows,"A",surface="paa")
     assert filtered[0]["path"]==("A","First","third")
     assert len(topic_ideas(rows,"A",saved={"3"},favorites_only=True)[0])==1
+
+
+def test_phrase_review_selection():
+    body="\U0001f4d6 \u062e\u0631\u064a\u062f\u200c\u0643\u062a\u0627\u0628. \u062e\u0631\u06cc\u062f \u06a9\u062a\u0627\u0628"
+    phrase="\u062e\u0631\u06cc\u062f \u06a9\u062a\u0627\u0628"
+    row=checks(phrase,body,[phrase])["phrases"][0]
+    assert row["count"]==2 and row["title"]
+    data=body.encode("utf-16-le")
+    assert [data[2*a:2*b].decode("utf-16-le") for a,b in row["spans"]]==[body[2:11],phrase]
+    assert checks("", "red. Car",["red car"])["covered"]==[]
+    assert not checks("", "",["term"])["ideas"]
+    repeated=checks("", "word "*45,["word"])["phrases"][0]
+    assert repeated["count"]==45 and len(repeated["spans"])==25
+    from seo_analysis.research.editorial import formatted
+    assert len(BeautifulSoup(formatted("- a\n- b\n## c"),"html.parser").select("ul > li"))==2
 
 
 def test_persian():

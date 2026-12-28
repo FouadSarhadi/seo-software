@@ -616,9 +616,13 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         if report==WRITER:
             if args.get("download") and args.get("format")=="html":
                 title = escape(current["title"])
-                content = ('<!doctype html><meta charset="utf-8"><title>'+title+'</title>'
+                language = args.get("language","")
+                if language not in ("","fa","en"):
+                    raise HTTPException(400,"Unknown export language.")
+                content = ('<!doctype html><html dir="auto" lang="'+language+'"><head><meta charset="utf-8">'
+                    '<meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+'</title></head>'
                     '<main style="max-width:48rem;margin:4rem auto;font:18px/1.7 system-ui">'
-                    '<h1 dir="auto">'+title+'</h1>'+formatted(current["body"])+'</main>')
+                    '<h1 dir="auto">'+title+'</h1>'+formatted(current["body"])+'</main></html>')
                 return Response(content,media_type="text/html",
                     headers={"Content-Disposition":"attachment; filename=draft.html"})
             if args.get("download"):

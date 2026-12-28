@@ -45,6 +45,16 @@ def normalize(text: str) -> str:
     return text.translate(_TRANSLATE).lower()
 
 
+_RAW_WORD = re.compile(r"(?:[^\W_]|[" + re.escape("".join(map(chr,_DELETE))) + r"])+")
+
+
+def word_spans(text: str):
+    """Retain original offsets through Arabic letter folding, marks and half-spaces."""
+    for match in _RAW_WORD.finditer(text):
+        for word in _WORD.findall(normalize(match.group())):
+            yield word,match.start(),match.end()
+
+
 def tokenize(text: str, variants: dict | None = None) -> list[str]:
     toks = _WORD.findall(normalize(text))
     if not variants:

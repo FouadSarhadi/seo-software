@@ -2,7 +2,7 @@
 from itertools import combinations
 import re
 
-from seo_analysis.analysis.fa_text import tokenize
+from seo_analysis.analysis.fa_text import tokenize, word_spans
 from seo_analysis.core.urls import url_key
 from seo_analysis.research.content_plan import cluster_queries
 
@@ -27,9 +27,48 @@ def includes(words, term):
     return bool(n and any(words[i:i+n]==tokens for i in range(len(words)-n+1)))
 
 
+def phrase_review(title, body, terms):
+    """Count in-sentence matches and retain up to 25 browser selections per phrase."""
+    from collections import defaultdict
+    targets = defaultdict(list)
+    rows = []
+    title_words = tokenize(title)
+    for term in terms:
+        tokens = tokenize(term)
+        row = dict(term=term,count=0,spans=[],title=includes(title_words,term))
+        rows.append(row)
+        if tokens:
+            targets[tokens[0]].append((tokens,row))
+    for sentence in re.finditer(r"[^.!?\u061f\n]+",body):
+        spans = list(word_spans(sentence.group()))
+        words = [s[0] for s in spans]
+        for i,word in enumerate(words):
+            for tokens,row in targets.get(word,()):
+                if words[i:i+len(tokens)]!=tokens:
+                    continue
+                row["count"] += 1
+                if len(row["spans"])<25:
+                    row["spans"].append((sentence.start()+spans[i][1],sentence.start()+spans[i+len(tokens)-1][2]))
+    # Textarea selections count UTF-16 code units, including both halves of an emoji.
+    offsets = {index for row in rows for pair in row["spans"] for index in pair}
+    units = {}
+    last = total = 0
+    for pos in sorted(offsets):
+        total += len(body[last:pos].encode("utf-16-le"))//2
+        units[pos] = total
+        last = pos
+    for row in rows:
+        row["spans"] = [(units[a],units[b]) for a,b in row["spans"]]
+    return rows
+
+
 def checks(title, body, terms):
+    body = body.replace("\r\n","\n").replace("\r","\n")
     words = tokenize(body)
-    covered = [q for q in terms if includes(words,q)]
+    if not words:
+        return dict(words=0,covered=[],long=0,ideas=[],passages=[],phrases=[])
+    phrases = phrase_review(title,body,terms)
+    covered = [row["term"] for row in phrases if row["count"]]
     sentences = [len(tokenize(s)) for s in re.split(r"[.!?؟\n]+",body)]
     long = sum(n>30 for n in sentences)
     ideas = []
@@ -37,14 +76,12 @@ def checks(title, body, terms):
         ideas.append("Add a descriptive title.")
     elif terms and not includes(tokenize(title),terms[0]):
         ideas.append("Check whether the title expresses the primary phrase: "+terms[0])
-    if not words:
-        ideas.append("Write the main content.")
     if long:
         ideas.append(f"Review {long} sentences longer than 30 tokens for clarity.")
     missing = [q for q in terms if q not in covered]
     if missing:
         ideas.append("Check whether these topics need an answer: " + " / ".join(missing))
-    return dict(words=len(words),covered=covered,long=long,ideas=ideas,passages=passages(body))
+    return dict(words=len(words),covered=covered,long=long,ideas=ideas,passages=passages(body),phrases=phrases)
 
 
 def reference_profile(page):
@@ -118,12 +155,20 @@ def reference_terms(refs,terms):
 def formatted(body):
     from html import escape
     blocks = []
+    listing = False
     for line in body.splitlines():
+        bullet = line.startswith("- ")
+        if bullet!=listing:
+            blocks.append('<ul dir="auto">' if bullet else '</ul>')
+            listing = bullet
         tag = "h2" if line.startswith("## ") else "p"
         if tag=="h2":
             line=line[3:]
-        if line.startswith("- "):
-            line="• "+line[2:]
+        if bullet:
+            tag = "li"
+            line = line[2:]
         text = re.sub(r"\*\*([^*]+)\*\*",r"<strong>\1</strong>",escape(line))
         blocks.append(f'<{tag} dir="auto">{text}</{tag}>')
+    if listing:
+        blocks.append("</ul>")
     return "".join(blocks)
