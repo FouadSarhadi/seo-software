@@ -60,6 +60,8 @@ R5.11,SEO Writing Assistant,Persian editing,Local,Select repeated normalized mat
 R5.12,SEO Writing Assistant,Accessible export,Local,Export the selected language and grouped semantic lists with direction detection,test_editorial.py
 R5.13,SEO Writing Assistant,Source checks,Local,Verify exact normalized passages across crawled pages with target exclusion and distinct counts,test_editorial.py
 R5.14,SEO Writing Assistant,Revision scope,Local,Retain the original revision for source evidence and reject unrelated run types,test_editorial.py
+R6.01,Backlinks,Source reconciliation,Local,Reconstruct both input counts before filters and export source rows for all paired evidence,test_studio_links.py
+R6.02,Referring Domains,Domain changes,Local,Distinguish confirmed losses from missing or conflicting pairs and retain domains with other active links,test_studio_links.py
 S.01,Organic Traffic Insights,Secondary,External,Reconcile organic sessions and GSC clicks separately by property and date,W2.md
 S.02,Organic Rankings 2.0,Secondary,External,Observe a matched topic example and drill path,W4.md
 S.03,Link Building,Secondary,Pending,Reconcile prospect decisions and acquired evidence across projects without sending mail,W5.md

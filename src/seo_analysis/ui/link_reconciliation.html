@@ -1,0 +1,14 @@
+<details id="link-reconciliation"><summary>Reconcile inbound links and referring domains</summary>
+<p>These totals use the selected target and scope before table filters. Each distinct source and destination URL pair counts once, even with multiple anchors. Internal links share a registered domain.</p>
+<div class="table"><table aria-label="Inbound row accounting"><thead><tr><th>Evidence</th><th>{{ earlier[state.baseline].day }}</th><th>{{ meta.day }}</th></tr></thead><tbody>
+{% for key,label in [('raw','Input rows'),('invalid','Invalid URLs'),('internal','Internal links'),('outside','Outside target scope'),('repeated','Repeated pairs'),('pairs','Distinct inbound pairs'),('active','Active pairs'),('domains','Referring domains'),('active_domains','Active domains')] %}
+<tr><td>{{ label }}</td><td>{{ ledger.before[key] }}</td><td>{{ ledger.after[key] }}</td></tr>{% endfor %}</tbody></table></div>
+<p>A domain is active if any observed pair is active. Reported lost requires explicit inactivity for all previously active or uncertain pairs and no current active or uncertain pairs. Missing evidence alone cannot prove loss.</p>
+<div class="table"><table aria-label="Pair and domain changes"><thead><tr><th>Change</th><th>URL pairs</th><th>Domains</th></tr></thead><tbody>
+{% for name in ['First in sample','Still active','Reactivated','Reported lost','Historical','Uncertain','Absent from sample'] %}
+<tr><td>{{ name }}</td><td>{{ ledger.transitions[name] }}</td><td>{{ ledger.domain_changes[name] }}</td></tr>{% endfor %}</tbody></table></div>
+<a href="{{ go(ledger_csv=1) }}">Export all paired evidence</a>
+{% if ledger.domains|length>50 %}<p>Showing the first 50 domains. Export all pairs to review the remainder.</p>{% endif %}
+<div class="table"><table aria-label="Domain transitions"><thead><tr><th>Domain</th><th>Earlier pairs</th><th>Current pairs</th><th>Absent pairs</th><th>Change</th></tr></thead><tbody>
+{% for r in ledger.domains[:50] %}<tr><td>{{ r.domain }}</td><td>{{ r.before }} / {{ r.first }}</td><td>{{ r.after }} / {{ r.last }}</td><td>{{ r.missing }}</td><td>{{ r.change }}</td></tr>{% endfor %}
+</tbody></table></div></details>

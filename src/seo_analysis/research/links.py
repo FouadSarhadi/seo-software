@@ -51,10 +51,12 @@ def crawl_rows(path):
                            row=f"{i}.{j}",link_status="active")
 
 
-def normalize(rows):
+def normalize(rows, accounting=None):
     skipped = 0
     links = []
     for row in rows:
+        if accounting is not None:
+            accounting["raw"] += 1
         try:
             src, ref = endpoint(row.get("source_url"))
             dst, dest = endpoint(row.get("url"))
@@ -62,6 +64,8 @@ def normalize(rows):
             skipped += 1
             continue
         if ref == dest:
+            if accounting is not None:
+                accounting["internal"] += 1
             continue
         rel = row.get("rel","").casefold()
         follow = row.get("follow","").casefold()
@@ -77,6 +81,8 @@ def normalize(rows):
                     placement=row.get("placement","").casefold(),mobile=row.get("mobile","").casefold(),
                     status=row.get("link_status","").casefold() or "unknown")
         links.append(item)
+    if accounting is not None:
+        accounting["invalid"] = skipped
     return links, skipped
 
 
@@ -230,6 +236,52 @@ def transition(old, now):
     if now=="Inactive":
         return "Reported lost" if old=="Active" else "Historical"
     return "Uncertain"
+
+
+def inbound_ledger(before, after, target, earlier_counts, current_counts):
+    """Account for each source row and match inbound URL pairs across two samples."""
+    def sample(rows,counts):
+        refs = defaultdict(dict)
+        records = defaultdict(list)
+        inbound = [r for r in rows if r["dest"]==target]
+        statuses = pair_status(inbound)
+        for r in inbound:
+            key = pair(r)
+            refs[r["ref"]][key] = statuses[key]
+            records[key].append(str(r["row"]))
+        counts.update({"outside":counts["raw"]-counts["invalid"]-counts["internal"]-len(inbound),
+                       "repeated":len(inbound)-len(statuses),"pairs":len(statuses),"domains":len(refs),
+                       "active":sum(v=="Active" for v in statuses.values()),
+                       "active_domains":sum("Active" in group.values() for group in refs.values())})
+        return refs,records
+
+    def standing(group):
+        if not group:
+            return "Absent"
+        values = set(group.values())
+        if "Active" in values:
+            return "Active"
+        return "Inactive" if values=={"Inactive"} else "Uncertain"
+
+    old,prior = sample(before,earlier_counts)
+    new,current = sample(after,current_counts)
+    rows = []
+    summary = []
+    for ref in sorted(old.keys() | new.keys()):
+        a,b = old[ref],new[ref]
+        first,last = standing(a),standing(b)
+        missing = len(a.keys()-b.keys())
+        change = transition(None if not a else first,last) if b else "Absent from sample"
+        if change=="Reported lost" and any(b.get(k)!="Inactive" for k,v in a.items() if v!="Inactive"):
+            change = "Uncertain"
+        summary.append(dict(domain=ref,first=first,last=last,change=change,missing=missing,
+                            before=len(a),after=len(b)))
+        for key in sorted(a.keys() | b.keys()):
+            status = transition(a.get(key),b[key]) if key in b else "Absent from sample"
+            rows.append((ref,change,*key,a.get(key,"Absent"),b.get(key,"Absent"),status,
+                         " | ".join(prior.get(key,()))," | ".join(current.get(key,()))))
+    return dict(before=earlier_counts,after=current_counts,domains=summary,rows=rows,
+                transitions=Counter(r[6] for r in rows),domain_changes=Counter(r["change"] for r in summary))
 
 
 def review_flags(row, status):

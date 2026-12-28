@@ -4,6 +4,13 @@ Start with the [testing workbook](SEO-Studio-Testing-Guide.docx). Pages 1–4 ar
 
 Run this checklist on the current Studio build. All boxes below are for the tester. Automated developer checks are recorded separately. Use a fresh project per test cycle so prior decisions, imported bundles and saved terms do not change expected counts.
 
+## R6 inbound reconciliation, 28 December 2026
+
+- [ ] Follow case 210. Verify the missing alpha.co.ir pair against both files and check that beta.test is the only reported domain loss.
+- [ ] Compare two authorized exports with the same collection settings. Sum exclusions, repeated pairs and distinct pairs on each date. Check a prefix or exact URL and trace the downloaded rows. A table filter should leave the reconciliation unchanged.
+
+Seventeen focused tests passed including paired CSV evidence, missing links, conflicting evidence and crawl settings. Both guide checks, 120 browser combinations, lint and type checks passed. Historical parity remains 62.91/100. Referring Domains stays at 62.5 pending broader coverage validation.
+
 ## R5 repeated wording, 28 December 2026
 
 - [ ] Workbook 209. Compare a saved draft with one authorized crawl. Inspect skipped pages and matching passages. Confirm the editor selects the original wording, including Persian half-spaces. Edit, save, rerun and reopen the earlier revision.

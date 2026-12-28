@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from seo_analysis.core import tools
-from seo_analysis.research.links import (ATTRIBUTES, CHANGES, pair, pair_status, review_flags, transition, network_slice)
+from seo_analysis.research.links import (ATTRIBUTES, CHANGES, inbound_ledger, pair, pair_status, review_flags, transition, network_slice)
 from seo_analysis.research.links import bulk_profile, bulk_target, BULK_COLUMNS, explain_best
 from seo_analysis.research.links import compare, crawl_rows, edges, normalize, site, endpoint
 from seo_analysis.ui.keyword_routes import table_export
@@ -51,11 +51,16 @@ def narrow(rows, domain, url, scope):
             and (r["ref"]!=domain or matches(r["src"]))]
 
 
+def compatible(a,b):
+    return (a["provider"]==b["provider"] and a["imported"]==b["imported"]
+            and a.get("crawl_scope")==b.get("crawl_scope"))
+
+
 def campaign_series(sources, rid, inbound, window):
     """Compare each run to the latest strictly earlier successful date."""
     selected = sources[rid]
     keys = sorted((k for k,m in sources.items() if m["status"]=="succeeded"
-                   and m["provider"]==selected["provider"] and m["imported"]==selected["imported"]
+                   and compatible(m,selected)
                    and m["day"]<selected["day"]),
                   key=lambda k:(sources[k]["day"],sources[k]["retrieved"],k),reverse=True)
     if selected["status"]!="succeeded":
@@ -106,16 +111,18 @@ def register_links(app,history,detail,artifact,form,verify,link):
                 continue
             sources[r["id"]] = dict(day=p.get("observed") or r["started"][:10],
                 provider=p.get("provider") if imported else "Crawl", status=r["status"],
+                crawl_scope=None if imported else tuple(p.get(key) for key in
+                    ("source","sitemap","kind","link_crawl","max_depth","limit")),
                 filename=filename, retrieved=r["started"], imported=imported, warnings=m.get("warnings",[]))
         return sources
 
-    def read(sources,rid):
+    def read(sources,rid,accounting=None):
         if rid not in sources:
             raise HTTPException(404,"Unknown project link source.")
         meta = sources[rid]
         path = artifact(detail(rid),meta["filename"])
         raw = json.loads(path.read_text("utf8"))["rows"] if meta["imported"] else crawl_rows(path)
-        return normalize(raw)
+        return normalize(raw,accounting)
 
     @app.post("/seo/links/targets")
     async def save_targets(request: Request):
@@ -322,7 +329,8 @@ def register_links(app,history,detail,artifact,form,verify,link):
             readiness.sort(key=lambda r:(r["meta"]["day"],r["meta"]["retrieved"]),reverse=True)
             if args.get("lookup") and not args.get("source"):
                 rid = next((s["id"] for s in readiness if s["inbound"]),readiness[0]["id"])
-        rows, skipped = read(sources,rid)
+        current_counts = Counter()
+        rows, skipped = read(sources,rid,current_counts)
         rows = narrow(rows,target,target_url,scope)
         sites = [target,*rivals]
         panel = args.get("panel","All")
@@ -367,7 +375,7 @@ def register_links(app,history,detail,artifact,form,verify,link):
         union = coverage_by_day[meta["day"]]
         providers = providers_by_day[meta["day"]]
         earlier = {k:s for k,s in sources.items() if s["day"]<meta["day"]
-                   and s["provider"]==meta["provider"] and s["imported"]==meta["imported"]
+                   and compatible(s,meta)
                    and s["status"]==meta["status"]=="succeeded"}
         series = []
         window = args.get("window","10")
@@ -387,12 +395,22 @@ def register_links(app,history,detail,artifact,form,verify,link):
                       *(r["changes"].get(c,0) if r["baseline"] else None for c in CHANGES),r["missing"]] for r in series))
         base = state["baseline"]
         if base and base not in earlier:
-            raise HTTPException(400,"Select an earlier successful sample from the same provider and source type.")
+            raise HTTPException(400,"Select an earlier successful sample from the same provider, source type and crawl scope.")
         if not base:
             state["change"]=""
         if state["change"] and state["change"] not in CHANGES:
             raise HTTPException(400,"Choose a compatible comparison source and change.")
-        before = narrow(read(sources,base)[0],target,target_url,scope) if base else []
+        earlier_counts = Counter()
+        before = narrow(read(sources,base,earlier_counts)[0],target,target_url,scope) if base else []
+        if base and not outbound and report in ("backlinks","referring-domains","backlink-audit") and panel not in ("Bulk","Network"):
+            ledger = inbound_ledger(before,rows,target,earlier_counts,current_counts)
+            ctx.update(ledger=ledger)
+            if args.get("ledger_csv"):
+                return table_export("link-reconciliation",["Target","Scope","Provider","Earlier date","Current date",
+                    "Earlier run","Current run","Referring domain","Domain change","Source URL","Target URL",
+                    "Earlier status","Current status","Pair change","Earlier rows","Current rows"],
+                    ([target_url or target,scope,meta["provider"],earlier[base]["day"],meta["day"],base,rid,*entry]
+                     for entry in ledger["rows"]))
         previous = pair_status(before)
         statuses = pair_status(rows)
         changes = {k:transition(previous.get(k),v) if base else "" for k,v in statuses.items()}

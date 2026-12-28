@@ -189,6 +189,23 @@ def test_studio_links(tmp_path):
         overview=doc(c.get(root+"&source="+changed+"&panel=Overview&baseline="+rid))
         assert "Reported lost 1" in overview.text and "Still active 1" in overview.text
         assert "Confirmed active pairs" in overview.text
+        ledger=overview.select_one("#link-reconciliation")
+        accounting={r.td.text:[int(v.text) for v in r.find_all("td")[1:]]
+                    for r in ledger.select("table[aria-label='Inbound row accounting'] tbody tr")}
+        assert accounting["Input rows"]==[8,7]
+        assert accounting["Internal links"]==[1,0]
+        assert accounting["Repeated pairs"]==[1,0]
+        assert accounting["Outside target scope"]==[3,4]
+        assert accounting["Distinct inbound pairs"]==[3,3]
+        assert accounting["Active domains"]==[2,2]
+        evidence=c.get(ledger.find("a",string="Export all paired evidence")["href"])
+        pairs=list(csv.DictReader(StringIO(evidence.content.decode("utf-8-sig"))))
+        assert len(pairs)==4
+        absent,=[p for p in pairs if p["Pair change"]=="Absent from sample"]
+        assert absent["Current rows"]=="" and absent["Domain change"]=="Still active"
+        assert {p["Referring domain"] for p in pairs if p["Domain change"]=="Reported lost"}=={"beta.test"}
+        domains=doc(c.get("/seo/referring-domains",params=dict(params,source=changed,baseline=rid)))
+        assert domains.select_one("#link-reconciliation").text==ledger.text
         table=overview.select_one("table[aria-label='Inbound history']")
         assert len(table.select("tbody tr"))==4
         series_url=overview.find("a",string="Export history CSV")["href"]
@@ -280,3 +297,18 @@ def test_w5_cycles_conflicts_and_limits():
     assert pair_status(rows+[dict(rows[0],status="lost")])["a","root"]=="Conflict"
     assert transition("Active","Conflict")=="Uncertain"
     assert transition("Inactive","Active")=="Reactivated"
+
+
+def test_partial_domain_loss_needs_every_active_pair():
+    from collections import Counter
+    from seo_analysis.research.links import inbound_ledger
+    from seo_analysis.ui.links import compatible
+
+    old=[dict(src=k,dst="d",dest="d",ref="a",row=i,status="active") for i,k in enumerate("xy")]
+    new=[dict(r,status="lost") for r in old]
+    for sample,label in [([], "Absent from sample"),(new[:1],"Uncertain"),(new,"Reported lost"),
+                         ([*new,old[0]],"Uncertain"),([new[0],old[1]],"Still active")]:
+        result=inbound_ledger(old,sample,"d",Counter(raw=2),Counter(raw=len(sample)))
+        assert result["domains"][0]["change"]==label
+    crawl=dict(imported=False,provider="crawl",crawl_scope=("site",1))
+    assert not compatible(crawl,dict(crawl,crawl_scope=("site",2)))
