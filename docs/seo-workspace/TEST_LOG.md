@@ -8,6 +8,8 @@ From d37611e on SR. [Live checks](GOOGLE_REFRESH.md) covered both reporting peri
 
 Product evidence gains 1.20 points for D1 and 2.25 for D2. The 43-screen reference estimate stays unchanged. Real regional accuracy, GA4 consent and the owner's day-to-day experience remain open.
 
+GitHub Actions on db4f180 caught two older Domain Overview assertions. Check the GB market meter with the filtered and unfiltered sample size, then the named competitor chart point and overlap. The header icon is outside the plot. All eight W4 tests passed locally after the correction.
+
 ## Sherlock upgrade on SR
 
 From fd6a74f. Use Start Sherlock.bat for the existing workspace and Try Sherlock.bat for disposable examples. The previous launchers forward to their matching replacements. The Python distribution, imports, crawler identity, local data directories, stored workflow IDs and credential keys are stable. Keep the original directories in place.

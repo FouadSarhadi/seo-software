@@ -169,10 +169,12 @@ def test_competitive_evidence(tmp_path):
                         dict(metrics=source.run_id,min_demand="-1")]:
             assert client.get("/seo/keyword-gap",params=state|invalid).status_code==400
         overview=BeautifulSoup(get("domain-overview").text,"html.parser")
-        market=next(a for a in overview.select("a") if "GB · 1 sampled" in a.text)
+        market=overview.select_one('meter[aria-label="Ranked in GB"]').parent
+        assert market.bdi.text=="GB" and market.span.text.endswith(" / 1")
         assert "different market" in client.get(market["href"]).text
         assert "different market" not in overview.text
-        assert "GB · 0 sampled" in get("domain-overview",mode="host",q="red").text
+        filtered=BeautifulSoup(get("domain-overview",mode="host",q="red").text,"html.parser")
+        assert filtered.select_one('meter[aria-label="Ranked in GB"]').parent.span.text=="— / 0"
         regional=export("domain-overview",regional_csv=1)
         gb=next(r for r in regional if r["Compared market"]=="GB")
         assert gb["Common queries"]=="0" and gb["Ranked there"]==""
@@ -186,7 +188,8 @@ def test_competitive_evidence(tmp_path):
         assert not export("organic-rankings",**(filters|dict(min_overlap=51)))
         assert not export("organic-rankings",**filters,host_contains="other")
         chart=BeautifulSoup(get("organic-rankings",**filters).text,"html.parser")
-        assert len(chart.select("svg circle"))==1
+        point, = chart.select("main svg circle title")
+        assert "a.test" in point.text and "2 shared" in point.text
         shared=chart.select_one("table[data-layout=competitors] a")["href"]
         assert "Shared" in client.get(shared).text and "match1=domain" in shared
         branded_chart=BeautifulSoup(get("organic-rankings",section="competitors",**branded).text,"html.parser")
