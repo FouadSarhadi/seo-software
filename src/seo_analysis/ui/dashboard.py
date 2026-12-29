@@ -168,11 +168,13 @@ def build_view(project, source, data, args):
     dates = {r["date"]: r for r in daily}
     days = [(parse(left)+timedelta(days=i)).isoformat() for i in range((parse(right)-parse(left)).days+1)]
     samples = [dates[d] for d in days if d in dates]
-    trend = [(d, metrics([dates[d]])[metric] if d in dates else None) for d in days] if daily else []
+    daily_values = {d: metrics([dates[d]]) for d in days if d in dates}
+    trend = [(d,daily_values.get(d,{}).get(metric)) for d in days] if daily else []
     peak = max((v for d, v in trend if v is not None), default=0) or 1
     before = [(parse(d)-timedelta(days=len(days))).isoformat() for d in days]
     comparison = None
-    if len(samples) == len(days) and all(d in dates for d in before):
+    if (not meta.get("partial") and not meta.get("capped") and len(samples) == len(days)
+            and all(d in dates for d in before)):
         comparison = metrics([dates[d] for d in before])
     term = args.get("q", "").strip()
     window_only = bool(pages and not pages[0].get("date") and (left, right) != (start, end))
@@ -218,11 +220,12 @@ def build_view(project, source, data, args):
         if not i or trend[i-1][1] is None:
             segments.append([])
         x = 500 if len(trend)==1 else round(1000*i/(len(trend)-1), 2)
-        segments[-1].append((x,round(155-150*value/peak,2)))
+        y = 5+150*(value-1)/max(1,peak-1) if metric=="position" else 155-150*value/peak
+        segments[-1].append((x,round(y,2)))
     curves = {}
     if daily:
-        for column in ("clicks","impressions"):
-            points = [dates.get(day,{}).get(column) for day in days]
+        for column in LABELS:
+            points = [daily_values.get(day,{}).get(column) for day in days]
             top = max((v for v in points if v is not None),default=0) or 1
             lines = []
             for i,value in enumerate(points):
@@ -230,8 +233,10 @@ def build_view(project, source, data, args):
                     continue
                 if not i or points[i-1] is None:
                     lines.append([])
+                # In a position chart the best rank belongs at the top.
+                y = 3+56*(value-1)/max(1,top-1) if column=="position" else 59-56*value/top
                 lines[-1].append((round(1+398*i/(len(points)-1),2) if len(points)>1 else 200,
-                                  round(59-56*value/top,2)))
+                                  round(y,2)))
             curves[column] = lines
     scope = ReportContext("dashboard", project, source, target=meta.get("property"),
                           period=f"{left} – {right}", comparison=before[0] if comparison else "",

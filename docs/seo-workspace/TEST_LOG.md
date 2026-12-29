@@ -1,5 +1,14 @@
 # SEO Studio developer regression log
 
+## M1 five-screen release and search entry
+
+From 95b832e on SR. [Visual review](M1_VISUAL_REVIEW.md) records the local archives, independent source checks and the two layout credits. The [owner guide](OWNER_REVIEW.md) still has just three optional tasks.
+
+- Run `python docs/seo-workspace/check.py tests/test_studio_entry.py tests/test_studio.py tests/test_dashboard.py tests/test_studio_audit.py tests/test_insights.py tests/test_w3.py tests/test_competitive.py tests/test_keyword_workspace.py tests/test_discovery.py tests/test_atlas_acceptance.py --browser`. 38 tests passed with one TestClient warning. The browser rerun with 18 affected tests passed all 120 combinations of reports and widths with zero external requests. Both 55-row sets reconciled with filtered and selected exports. The previous run exposed an ambiguous Analyze button and a closed mobile group picker. The header has a unique accessible name and the group sorting link now reopens its panel.
+- Run `python docs/seo-workspace/check.py --pilot` and `python docs/seo-workspace/rehearse.py --practice`. Verified website and keyword entry, project choice, mobile controls, matched growth, country coverage, audit filtering, date navigation, column sorting and the practice journeys. Four Dashboard trends show gaps, impression-weighted position and click-through rate. A lower numerical position plots higher. An incomplete comparison has no delta.
+- Negative cases include unknown projects, invalid sites, a wrong market or language, missing metrics and malformed ranges. The controlled sample ranks on three of five searches but improves from zero to one on the single common search. An unknown CPC does not pass a zero maximum.
+- Both guides regenerated and validated. Ruff, mypy and score arithmetic passed. No live Google access, regional acquisition, push or private captures in the repository.
+
 ## Project defaults and first Google connection
 
 From 663ae45. Search Market and Language by English or Persian name or code on creation and in Dashboard research settings. Old project device values are ignored. Device remains explicit on individual captures. First sync suggests 56 days. Windows Copy as path quotes are accepted. Run `python docs/seo-workspace/check.py tests/test_dashboard.py tests/test_insights.py tests/test_local_capture.py tests/test_studio.py tests/test_discovery.py tests/test_w3.py --browser`. 23 tests and 120 route/width checks passed including keyboard and mouse locale selection at 390 and 1440. One TestClient deprecation warning. Guide validation, Ruff and mypy passed. Live OAuth and real numbers remain unverified. See [first connection](OWNER_REVIEW.md).

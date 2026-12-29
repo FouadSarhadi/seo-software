@@ -6,6 +6,8 @@
 
 Compare Web search for those Pacific dates across all countries and devices. Project research defaults do not filter Google totals. Check one page and a query on it. Some queries are hidden, so their rows may not sum to the total.
 
+**Find a report.** Press **Ctrl+K** or use the top search box. Choose a project if asked. A website opens Domain Overview. A phrase opens Keyword Magic. Both use saved sources. If no source matches, follow the link to add one. On a phone, the menu button opens the report list.
+
 **Prefer to explore first?** Open [Try SEO Studio.bat](../../Try%20SEO%20Studio.bat) and visit http://127.0.0.1:8767/. The practice banner links to fictional examples. Closing the server resets them. Try whichever task interests you. In **Research keywords**, use the sample phrase **خودرو** with **Find related keywords**. **Audit a sample site** uses two pages on this computer. Only the sample has a button to apply a fix. For your own site, make the change yourself before **Recrawl and verify**.
 
 | Try | What you want to learn |

@@ -16,6 +16,7 @@ from seo_analysis.ui.providers import register_providers
 from seo_analysis.ui.discovery import register_discovery
 from seo_analysis.ui.insights import register_insights
 from seo_analysis.ui.guide import TOOL_HELP
+from seo_analysis.ui.entry import analyze
 from seo_analysis.ui.project_locales import LANGUAGES, MARKETS
 from seo_analysis.ui.dashboard import project_cards, register_dashboard
 
@@ -38,6 +39,10 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
     def start(project: str = ""):
         destination = "dashboard" if project or len(history.projects()) == 1 else "projects"
         return RedirectResponse(report_url(destination, project=project), 303)
+
+    @app.get("/studio/analyze")
+    def search(project: str = "", query: str = "", kind: str = "auto"):
+        return analyze(history, project, query, kind)
 
     def preferences(fields):
         country = fields.get("market","IR").strip().upper()
@@ -73,7 +78,10 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
         except (ValueError, sqlite3.IntegrityError) as exc:
             message = "Project name already in use." if isinstance(exc, sqlite3.IntegrityError) else str(exc)
             return render("seo_report", report="projects", title="Projects", project="",
-                          error=message, name=name, website=website, status_code=400)
+                          error=message, name=name, website=website, status_code=400,
+                          pending=fields.get("pending","")[:512], pending_kind=fields.get("kind","auto"))
+        if fields.get("pending"):
+            return analyze(history, name, fields["pending"], fields.get("kind","auto"))
         return RedirectResponse(report_url("dashboard", project=name), 303)
 
     def render(view, *, status_code=200, **fields):

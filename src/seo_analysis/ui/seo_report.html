@@ -12,7 +12,7 @@
 .seo-import input{max-width:100%}
 </style>
 <div class="page-head">
-<div><p class="crumbs">SEO workspace{% if project %} / <bdi>{{ project }}</bdi>{% endif %}</p><h1>{{ title }}</h1></div>
+<div><p class="crumbs">SEO workspace{% if project %} / <bdi>{{ project }}</bdi>{% endif %}</p><h1>{{ title }}{% if studio_script and is_discovery and criteria.seed %} <span class="report-target"><bdi>{{ criteria.seed }}</bdi></span>{% endif %}</h1></div>
 {% if report in ('dashboard','site-audit') and project %}<a class="button primary" href="/audit/new?project={{ project|urlencode }}">Start audit</a>{% endif %}
 </div>
 {% if report in ('dashboard','site-audit') %}{% include 'audit_workspace.html' %}{% endif %}

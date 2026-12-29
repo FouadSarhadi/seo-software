@@ -131,11 +131,35 @@ def competitor_rows(model, target_name, mode, params, state):
 
 def competitive(params, context, render, history, load_bundle, detail, artifact, runs, link):
     report, project, datasets = context["report"], context["project"], context["datasets"]
-    ctx = dict(context, reports=REPORTS, modes=MODES, filters=FILTERS)
+    ctx = dict(context, reports=REPORTS, modes=MODES, filters=FILTERS, requested_target=params.get("target","")[:512])
     def show(**extra):
         return render("seo_report", **(ctx | extra))
 
+    websites = history.targets(project) if project else []
+    default_url = websites[0]["url"] if websites else ""
+    if report == "domain-overview":
+        ctx["requested_mode"] = params.get("mode","domain")
+        try:
+            requested = ctx["requested_target"] or (urlsplit(default_url).hostname if default_url else "")
+            if requested:
+                value = target(requested,params.get("mode","domain"))
+                ctx.update(requested_target=value, audit_start=value if "://" in value else "https://"+value)
+        except ValueError:
+            ctx.update(start_error="Enter a domain or a complete website URL.")
     dataset = params.get("dataset") or (datasets[0]["id"] if datasets else "")
+    if report == "domain-overview" and params.get("auto_scope") and not params.get("dataset") and datasets:
+        prefs = history.search_defaults(project)
+        if prefs:
+            dated = []
+            for item in datasets:
+                available, _ = index(load_bundle(project,item["id"]))
+                for choice, observed in available.items():
+                    if choice[1:3] == (prefs["market"],prefs["language"]):
+                        dated.append((max(observed),len(observed[max(observed)]),item["started"],item["id"],choice))
+            if not dated:
+                return show(datasets=[], missing_market=prefs)
+            _,_,_,dataset,auto_choice = max(dated)
+            ctx["auto_key"] = sha256(json.dumps(auto_choice).encode()).hexdigest()[:16]
     if not dataset:
         if params.get("inspect") or params.get("download"):
             raise HTTPException(404,"No saved observations.")
@@ -154,7 +178,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                       if any(c.id==focus for c in values.values())),None)
         if not match:
             return show(scopes={}, focus_error="This capture is incomplete, superseded or outside verified coverage.")
-    key = match[0] if focus else params.get("scope") or max(
+    key = match[0] if focus else params.get("scope") or ctx.get("auto_key") or max(
         scopes, key=lambda k: (max(corpora[scopes[k]]), len(corpora[scopes[k]][max(corpora[scopes[k]])]), scopes[k][-1]))
     if key not in scopes:
         raise HTTPException(404,"Unknown measurement scope.")
@@ -162,8 +186,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     days = corpora[scope]
     day = match[1] if focus else params.get("day") or max(days)
     mode = params.get("mode","domain")
-    websites = history.targets(project)
-    default = websites[0]["url"] if websites else bundle.target
+    default = default_url or bundle.target
     try:
         fallback = urlsplit(default if "://" in default else "//"+default).hostname or ""
     except ValueError:
@@ -172,6 +195,8 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
     rivals = params.get("rivals","").strip()
     term = params.get("q","").strip()
     section = params.get("section","overview")
+    if report == "domain-overview" and section not in ("overview","growth","countries"):
+        section = "overview"
     segment = params.get("segment","All") if report=="keyword-gap" else "All"
     topic = params.get("topic","")
     order = params.get("order","keyword")
@@ -205,6 +230,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
                 changes[k]=""
         if report=="domain-overview" and dest!=report:
             changes["granularity"]=""
+            changes.setdefault("section","overview")
         if report in ("organic-rankings","keyword-gap") and ("day" in changes or "scope" in changes):
             changes.update(metrics="",intent="",min_demand="")
         if report=="keyword-gap" and dest!=report:

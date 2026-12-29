@@ -1,9 +1,13 @@
+{% set magic = studio_script and scope and not bulk %}
 {% if not project %}
 <p><a href="{{ projects_url|default('/projects') }}">Create a project</a> to use a keyword catalog.</p>
 {% else %}
+{% if missing_source %}
+<p role="status">No matching keyword source{% if criteria.region %} for {{ criteria.region }} / {{ criteria.language }}{% endif %}. Add observations or import a catalog to explore <bdi>{{ criteria.seed }}</bdi>.
+<a href="{{ seo_url(report,project=project,seed=criteria.seed) }}">Browse all project sources</a></p>{% endif %}
 {% if studio_script %}
 {% if not bulk %}
-<div class="controls">
+<div class="controls magic-acquire">
 {% if captures_for_magic %}
 <form class="controls" method="post" action="/seo/discovery/catalog">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}">
@@ -11,7 +15,7 @@
 <option value="{{ id }}" {% if id==origin_capture %}selected{% endif %}>{{ s.engine }} &middot; {{ s.market }} / {{ s.language }} / {{ s.device }} &middot; {{ s.observed }} &middot; {{ id[:7] }}</option>{% endfor %}</select></label>
 <label>Starting phrase<input name="seed" value="{{ origin_phrase or criteria.seed }}" dir="auto" required maxlength="256"></label>
 <button>Find related keywords</button></form>
-<small>Up to 100 distinct suggestions from three levels of saved searches. No estimated volume. Open Search Discovery to review excluded branches.</small>
+<details class="capture-info"><summary>About these suggestions</summary><p>Up to 100 distinct suggestions from three levels of saved searches. No estimated volume. Open Search Discovery to review excluded branches.</p></details>
 {% endif %}
 <a href="{{ seo_url('search-discovery',project=project,intake=1,seed=criteria.seed,market=criteria.region or project_scope.market) }}">Add Google observations</a>
 <a href="{{ seo_url('saved-keywords',project=project) }}">Saved Keywords</a>
@@ -34,7 +38,7 @@
 <nav class="tabs" aria-label="Keyword workflow"><a href="{{ catalog_href(tab='results',terms='',page=1) if report!='keyword-overview' else seo_url('keyword-magic-tool',project=project,catalog=catalog) }}">Discover keywords</a>
 <a href="{{ seo_url(report,project=project,catalog=catalog,tab='bulk') }}">Bulk lookup</a></nav>
 {% if not bulk %}
-<nav class="match-strip" aria-label="Match type">{% for value in modes %}<a href="{{ catalog_href(mode=value,page=1,topic='') }}" {% if value==mode %}aria-current="page"{% endif %}>{{ value|capitalize }}</a>{% endfor %}</nav>
+<nav class="match-strip magic-modes" aria-label="Match type">{% for value in modes if value!="questions" or mode=="questions" %}<a href="{{ catalog_href(mode=value,page=1,topic='',subtopic='') }}" {% if value==mode %}aria-current="page"{% endif %}>{{ value|capitalize }}</a>{% endfor %}</nav>
 {% endif %}{% endif %}
 {% if studio_script and bulk %}<details><summary>Save a batch of up to 1,000 keywords</summary>
 <form method="post" action="/seo/keyword-batch">{{ csrf() }}
@@ -42,6 +46,7 @@
 <p>Paste one phrase per line. Studio saves the list in this project and checks it against the current catalog. A saved batch keeps long lists out of the report address.</p>
 <label>Batch keywords<textarea name="phrases" required rows="5" dir="auto"></textarea></label>
 <button>Save and check batch</button></form></details>{% endif %}
+{% if magic %}{% include 'magic_filters.html' %}{% else %}
 <form data-filter class="seo-scope" action="{{ seo_url(report) }}" method="get">
 <input type="hidden" name="project" value="{{ project }}">
 {% if bulk %}<input type="hidden" name="tab" value="bulk">{% endif %}
@@ -71,9 +76,14 @@
 <label>Order<select name="direction"><option value="desc">Descending</option><option value="asc" {% if direction=='asc' %}selected{% endif %}>Ascending</option></select></label>
 {{ controls.columns(options,columns) }}
 {% endif %}
-<button class="secondary">Apply</button></form>
-<p>{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
-{% if studio_script %}<div class="tiles">
+<button class="secondary">Apply</button></form>{% endif %}
+<p class="magic-coverage">{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
+{% if magic %}<div class="magic-counts">
+<span>Keywords <strong>{{ '{:,}'.format(distinct) }}</strong></span>
+<span>Reported volume <strong>{{ '{:,}'.format(volume_total|int if volume_total==volume_total|int else volume_total) if volume_total is not none else '—' }}</strong></span>
+<details><summary>{{ measured }} measured · {{ distinct - measured }} excluded from sum</summary>
+<p>Keywords count distinct normalized phrases. The volume sum includes {{ measured }} phrases with one measured row. Missing and duplicate observations are excluded.</p></details></div>
+{% elif studio_script %}<div class="tiles">
 <article>Distinct normalized phrases<strong>{{ distinct }}</strong></article>
 <article>Reported volume sum<strong>{{ '{:,}'.format(volume_total|int if volume_total==volume_total|int else volume_total) if volume_total is not none else '—' }}</strong>{{ measured }} phrases with one measured row</article>
 <article>Excluded from sum<strong>{{ distinct - measured }}</strong>Missing volume or multiple source rows</article></div>{% endif %}
@@ -109,10 +119,10 @@
 {% for term in bulk_missing %}<bdi>{{ term }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 {% if (studio_script or report == 'keyword-magic-tool-2-0') and topics and not bulk %}
 {% if studio_script %}<div class="group-layout">{% endif %}
-<details open><summary>Browse groups · {{ group_total|default(topics|length) }}</summary><h2>Topic groups</h2>
+<details id="keyword-groups" open><summary>Browse groups · {{ group_total|default(topics|length) }}</summary><h2>Topic groups</h2>
 <details><summary>How groups work</summary><p>Grouped by the first normalized token outside the seed. Counts use distinct normalized phrases. Volume excludes phrases with missing or multiple rows.</p></details>
 {% if studio_script %}
-<nav class="match-strip" aria-label="Sort topic groups">{% for k,label in [('count','By number'),('volume','By volume')] %}<a href="{{ catalog_href(group_order=k,group_summary_page=1) }}" {% if criteria.group_order==k %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+<nav class="match-strip" aria-label="Sort topic groups">{% for k,label in [('count','By number'),('volume','By volume')] %}<a href="{{ catalog_href(group_order=k,group_summary_page=1) }}#keyword-groups" {% if criteria.group_order==k %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 <a href="{{ catalog_href(export_groups=1) }}">Export groups CSV</a></nav>
 {% if group_summary_pages>1 %}<nav class="tabs">{% if group_summary_page>1 %}<a href="{{ catalog_href(group_summary_page=group_summary_page-1) }}">Previous groups</a>{% endif %}Groups {{ group_summary_page }} / {{ group_summary_pages }}{% if group_summary_page<group_summary_pages %}<a href="{{ catalog_href(group_summary_page=group_summary_page+1) }}">Next groups</a>{% endif %}</nav>{% endif %}
 {% endif %}
@@ -129,7 +139,8 @@
 <form method="post" action="/seo/keywords/save-catalog" data-basket="{{ project|e }}:{{ catalog }}">
 {% if studio_script %}<label><input type="checkbox" data-bulk="row"> Select page</label> <span id="basket-size"></span> <button type="button" id="clear-basket">Clear selection</button>{% endif %}
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}">
-<div class="table"><table><thead><tr>{% if keyword_lists or studio_script %}<th>Select</th>{% endif %}<th>Keyword</th>{% if studio_script %}{% for k in columns %}<th>{{ options[k] }}</th>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th>{% endif %}<th>Evidence</th></tr></thead><tbody>
+<div class="table"><table><thead><tr>{% if keyword_lists or studio_script %}<th>Select</th>{% endif %}{% if magic %}{% for k in ['term'] + columns %}<th {% if k==ordering %}aria-sort="{{ 'descending' if direction=='desc' else 'ascending' }}"{% endif %}><a href="{{ catalog_href(ordering=k,direction='asc' if k==ordering and direction=='desc' or k!=ordering and k in ('term','intent','topic') else 'desc',page=1) }}">{{ 'Keyword' if k=='term' else options[k] }}</a></th>{% endfor %}
+{% else %}<th>Keyword</th>{% if studio_script %}{% for k in columns %}<th>{{ options[k] }}</th>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th>{% endif %}{% endif %}<th>Evidence</th></tr></thead><tbody>
 {% for row in keyword_rows %}<tr>{% if keyword_lists or studio_script %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
 <td><bdi>{{ row.term }}</bdi></td>{% if studio_script %}{% for k in columns %}<td><bdi>{{ row[k] if row[k] is not none and row[k]!='' else '—' }}</bdi></td>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
 <td>{{ row.volume if row.volume is not none else '—' }}</td>{% endif %}<td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term,market=catalog_country,language=catalog_language) }}">SERP history</a> &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term,intake=1,market=catalog_country) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}

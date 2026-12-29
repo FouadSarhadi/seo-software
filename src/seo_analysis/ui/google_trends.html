@@ -1,14 +1,14 @@
 {% if trend %}
 <div class="google-pair" aria-label="Google Search Console trends">
-{% for column,label,tone in [('clicks','Clicks','#1969cd'),('impressions','Impressions','#7754c5')] %}
+{% for column,label,tone in [('clicks','Clicks','#1969cd'),('impressions','Impressions','#7754c5'),('ctr','CTR','#157860'),('position','Avg. position','#b45b12')] %}
 <a href="{{ href(metric=column) }}#trend" data-gsc-trend="{{ column }}">
-<span style="color:{{ tone }}">{{ label }}</span><strong>{{ number(metrics[column]) }}</strong>
+<span style="color:{{ tone }}">{{ label }}</span><strong>{{ number(metrics[column]) }}{{ '%' if column=='ctr' and metrics.ctr is not none }}</strong>
 <svg viewBox="0 0 400 62" preserveAspectRatio="none" role="img" aria-label="{{ label }} by day, {{ state.start }} to {{ state.end }}">
 {% for y in [3,31,59] %}<path d="M0 {{ y }}H400" stroke="#e1e8f2"/>{% endfor %}
 {% for line in curves[column] %}
 {% if line|length>1 %}<polyline points="{% for x,y in line %}{{ x }},{{ y }} {% endfor %}" fill="none" stroke="{{ tone }}" stroke-width="2" vector-effect="non-scaling-stroke"/>
 {% else %}<circle cx="{{ line[0][0] }}" cy="{{ line[0][1] }}" r="2" fill="{{ tone }}"/>{% endif %}
 {% endfor %}</svg>
-<small>{{ state.start }} &ndash; {{ state.end }}{% if missing %} &middot; {{ missing }} missing days{% endif %} &middot; View trend</small>
+<small>{% if previous and previous[column] is not none and metrics[column] is not none %}{{ '%+.2f'|format(metrics[column]-previous[column]) }}{{ ' pp' if column=='ctr' else '' }} vs previous{% elif column=='position' %}Lower is better{% elif not curves[column] %}No daily values{% else %}View daily trend{% endif %}</small>
 </a>{% endfor %}</div>
 {% endif %}

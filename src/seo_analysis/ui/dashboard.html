@@ -20,7 +20,7 @@
 {% if choices[source].status=='partial' or meta.partial or meta.capped %}<p role="alert">Partial coverage. Rows may be missing.</p>{% endif %}
 {% if legacy %}<p>Imported detail only. Query breakdowns can omit clicks and impressions. Import daily totals for a property trend.</p>{% endif %}
 {% if trend %}
-{{ controls.periods('Snapshot period',ranges,steps) }}
+<a href="#overview">Back to date presets</a>
 <small>Presets end on {{ end }}. Earlier and later move by the selected number of calendar days. Changing dates clears row selections.</small>
 <form class="controls">{{ pinned(state, ['start','end','page','pick']) }}
 <label>From<input name="start" type="date" min="{{ start }}" max="{{ end }}" value="{{ state.start }}" required></label>

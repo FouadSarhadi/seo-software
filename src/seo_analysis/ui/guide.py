@@ -1,11 +1,11 @@
 """Beginner help shared by the Studio sidebar and Word tool directory."""
 
 TOOL_HELP = {
-    "projects": "Compare clicks or campaigns across projects. Check the dates. Enter a site and search for a market and language. Projects include all devices. Use Connect GSC to bring Google data to its Dashboard.",
-    "dashboard": "Connect GSC or import a report. Choose the property for this site and sync. Open a losing page to see its queries.",
-    "site-audit": "Start a crawl. Open a top issue and an affected page. Fix your site, then choose Recrawl and verify. Unassessed means the fix is still unknown.",
+    "projects": "Create a site or open a project card. Search for a country and language. Projects include all devices. Use the top search box for a website or keyword.",
+    "dashboard": "Connect GSC or import a report. Pick a period and open a chart. Open a losing page to see its queries. Use Search Console settings to update saved data.",
+    "site-audit": "Search by site or project. Set up a crawl. Open an issue and a page. Fix your site, then choose Recrawl and verify. Unassessed means the result is unknown.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",
-    "domain-overview": "Choose a history period. Use Earlier sample to inspect an older date. Switch to Months for the last sample in each month.",
+    "domain-overview": "Enter a site in the top bar. Check the market and date. Growth Report compares the same searches on two dates. Choose a keyword count to see rankings.",
     "organic-rankings": "Compare dates and open Top coverage to see which sites ranked on the same searches. Add a matching catalog to weight each search by volume.",
     "organic-rankings-2-0": "Find topics your site ranks for. Choose a results sample and compare the number of different searches in each topic.",
     "top-pages": "Open a URL to compare competing pages across two dates. Generate SEO brief copies observed phrases into a template for your own page.",
@@ -13,7 +13,7 @@ TOOL_HELP = {
     "keyword-gap": "Choose a match mode for each rival. Compare dates and open Who moved ahead? Select earlier and current ranks to see the saved results.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
-    "keyword-magic-tool": "Use a saved search or import keywords. Check the market and device. Filter questions, select rows and name your new list. Open it to plan a brief.",
+    "keyword-magic-tool": "Search a phrase, check the source and filter questions. Set volume, difficulty or cost limits when available. Select rows and name your new list.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
     "keyword-strategy-builder": "Compare phrases sharing search results. Choose a matching catalog for volume and intent. Save a plan, then assign URLs and parent pages in Page map.",
     "saved-keywords": "Choose a market and paste one phrase per line. Plan entire list previews all phrases. Choose a matching search snapshot to group them or start with one page per phrase.",

@@ -187,3 +187,23 @@ def test_practice_is_separate(tmp_path):
             assert "-30 clicks" in page.select_one(".recovery").text
             assert c.post("/tools/search-traffic/connect/gsc").status_code==400
             assert not History(studio_workspace(tmp_path/"regular")).projects()
+
+
+def test_dashboard_daily_rates_missing_days_and_rank_direction():
+    from starlette.datastructures import QueryParams
+    from seo_analysis.ui.dashboard import build_view
+    data = {"source":{"period_start":"2026-02-01","observed":"2026-02-05"},
+            "daily":[dict(date=f"2026-02-0{d}",clicks=clicks,impressions=views,rank=rank)
+                     for d,clicks,views,rank in [(1,5,50,5),(2,2,20,3),(4,1,10,1),(5,0,0,None)]]}
+    view = build_view("A","sample",data,QueryParams(metric="position"))
+    assert view["missing"]==1 and view["previous"] is None
+    assert view["metrics"]["ctr"]==10
+    assert view["metrics"]["position"]==4
+    assert len(view["curves"]["ctr"])==2 and len(view["curves"]["ctr"][1])==1
+    assert view["curves"]["position"][0][0][1] > view["curves"]["position"][0][1][1]
+    assert view["segments"][-1][0][1] == 5
+    assert view["trend"][-1][1] is None
+    query = QueryParams(start="2026-02-02",end="2026-02-02")
+    assert build_view("A","sample",data,query)["previous"]
+    data["source"]["partial"] = True
+    assert build_view("A","sample",data,query)["previous"] is None

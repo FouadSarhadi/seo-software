@@ -22,17 +22,45 @@ for (const chart of document.querySelectorAll('[data-chart]')) {
 const navigationToggle = byId('navigation-toggle');
 if (navigationToggle) {
   const layout = document.querySelector('.layout');
+  const compact = matchMedia('(max-width:940px)');
   const expand = open => {
     layout.classList.toggle('reading', !open);
+    document.body.classList.toggle('read-mode', !open);
     navigationToggle.setAttribute('aria-expanded', String(open));
-    navigationToggle.textContent = open ? 'Hide navigation' : 'Show navigation';
+    navigationToggle.title = navigationToggle.textContent = open ? 'Hide navigation' : 'Show navigation';
+  };
+  const preference = () => {
+    let visible = true;
+    try { visible = sessionStorage.getItem('studio-navigation') !== 'hidden'; } catch { /* private mode */ }
+    expand(!compact.matches && visible);
   };
   navigationToggle.hidden = false;
-  try { expand(sessionStorage.getItem('studio-navigation') !== 'hidden'); } catch { expand(true); }
+  preference();
+  compact.addEventListener('change', preference);
   navigationToggle.addEventListener('click', () => {
     const open = layout.classList.contains('reading');
     expand(open);
-    try { sessionStorage.setItem('studio-navigation',open ? 'shown' : 'hidden'); } catch { /* storage disabled */ }
+    if (!compact.matches) {
+      try { sessionStorage.setItem('studio-navigation',open ? 'shown' : 'hidden'); } catch { /* private mode */ }
+    } else if (open) {
+      const current = document.querySelector('#seo-menu a[aria-current]') || document.querySelector('#seo-menu a');
+      current?.focus({preventScroll:true});
+      current?.scrollIntoView({block:'nearest'});
+    }
+  });
+  document.addEventListener('pointerdown', e=>{
+    if (compact.matches && !e.target.closest('#navigation-toggle,#seo-menu,#toolkits')) expand(false);
+  });
+  document.addEventListener('keydown', e=>{
+    if (e.key==='Escape' && compact.matches && !layout.classList.contains('reading') &&
+        !document.querySelector('.tool-help[aria-expanded=true]')) {
+      expand(false);
+      navigationToggle.focus();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k') {
+      e.preventDefault();
+      byId('quick-search')?.select();
+    }
   });
 }
 const createToggle = byId('toggle-create');
@@ -690,3 +718,61 @@ if (typeof Intl.DisplayNames === 'function') {
     close();
   });
 }
+
+const intro = byId('google-intro');
+if(intro){
+  const dismiss = byId('dismiss-google');
+  const pref='studio-google-intro';
+  dismiss.hidden=false;
+  try { intro.hidden=sessionStorage.getItem(pref)==='hide'; } catch { /* optional */ }
+  dismiss.addEventListener('click',()=>{
+    intro.hidden=true;
+    try {sessionStorage.setItem(pref,'hide')} catch { /* optional */ }
+  });
+}
+
+// A direct source link opens the requested panel and leaves Back navigation intact.
+function revealReportPanel() {
+  const panel = byId(location.hash.slice(1));
+  if (panel && panel.tagName === 'DETAILS' && !panel.open) {
+    panel.open = true;
+    panel.querySelector('summary')?.focus({preventScroll:true});
+  }
+}
+window.addEventListener('hashchange',revealReportPanel);
+revealReportPanel();
+for (const link of document.querySelectorAll('a[data-open-details]')) {
+  link.addEventListener('click',()=> {if(location.hash===link.hash) revealReportPanel();});
+}
+for(const form of document.querySelectorAll('form[data-select-submit]')) {
+  form.querySelector('button').hidden=true;
+  form.addEventListener('change',e=> { if (e.target.matches('select')) form.requestSubmit(); });
+}
+const dashboardNav = document.querySelector('.dash-nav');
+if(dashboardNav){
+  const showSection=()=>{
+    const hash=location.hash;
+    const section=['#search-console','#pages','#trend'].includes(hash) ? '#search-console' : hash==='#performance' || hash==='#gsc-setup' ? hash : '#overview';
+    for (const link of dashboardNav.querySelectorAll('a')) {
+      if(link.hash===section) link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+  };
+  window.addEventListener('hashchange',showSection);
+  showSection();
+}
+const filterMenus = document.querySelectorAll('.magic-menu');
+for (const menu of filterMenus) {
+  menu.addEventListener('keydown',e=>{
+    if(e.key==='Escape') {
+      menu.open=false;
+      menu.querySelector('summary').focus();
+    }
+  });
+  menu.addEventListener('toggle',()=>{
+    if(menu.open) for(const other of filterMenus) if(other!==menu) other.open=false;
+  });
+  menu.addEventListener('invalid',()=>{menu.open=true;},true);
+}
+const groupPanel = document.querySelector('.group-layout>details');
+if (groupPanel && location.hash!=='#keyword-groups' && matchMedia('(max-width: 700px)').matches) groupPanel.open = false;

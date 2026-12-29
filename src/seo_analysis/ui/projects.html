@@ -1,0 +1,72 @@
+{% set active_project=project or (portfolio[0].project if portfolio|length==1 else '') %}
+{% if invalid_search %}<p role="alert">Use a website without login details, or choose Keyword to look up a phrase.</p>{% endif %}
+{% if pending %}
+<section class="pending-search"><h2>Analyze <bdi>{{ pending }}</bdi></h2>
+{% if portfolio %}<form action="/studio/analyze" class="controls">
+<input type="hidden" name="query" value="{{ pending }}"><input type="hidden" name="kind" value="{{ pending_kind }}">
+<label>Choose the project that owns these sources<select name="project" required><option value="">Select a project</option>
+{% for item in portfolio %}<option>{{ item.project }}</option>{% endfor %}</select></label><button>Continue</button></form>
+{% else %}Create a project to keep your results together.{% endif %}</section>
+{% endif %}
+<nav class="project-shortcuts" aria-label="Project tools">
+{% for name,slug,hint,icon in [
+('SEO Dashboard','dashboard','Check performance, investigate changes and choose your next action.','M4 5h16v14H4z M7 14l4-4 3 2 4-5'),
+('Keyword research','keyword-magic-tool','Explore related searches and organize keywords into lists.','M15 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0m-1 4 6 6M6 10h6M9 7v6'),
+('Site Audit','site-audit','Find technical issues, inspect pages and verify repairs.','M3 19V9h4v10zM10 19V4h4v15zM17 19v-7h4v7z'),
+('Position Tracking','position-tracking','Monitor rankings by country, language and device.','M4 18l6-7 4 3 6-9m-6 0h6v6')] %}
+<a href="{{ seo_url(slug,project=active_project) if portfolio else '#create-project' }}">
+<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>{{ name }}</span>
+<small>{{ hint }}</small></a>
+{% endfor %}</nav>
+<div class="project-portfolio">
+<div class="page-head"><h1>Projects</h1>
+{% if portfolio %}<form class="controls" action="/seo/projects">
+{% if project %}<input type="hidden" name="project" value="{{ project }}">{% endif %}
+<label class="assist" for="sort-projects">Sort projects</label>
+<select id="sort-projects" name="order">{% for key,label in [('name','Name'),('change','Largest click decline'),('clicks','Most clicks'),('latest','Newest GSC data'),('campaigns','Most campaigns')] %}<option value="{{ key }}" {% if project_order==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="secondary">Sort</button>
+<button type="button" id="toggle-create" aria-controls="create-project" aria-expanded="true" hidden>Create project</button>
+</form>{% endif %}</div>
+{% include "create_project.html" %}
+{% set unbound=portfolio|rejectattr('gsc')|list %}
+{% if unbound %}<div class="google-callout" id="google-intro">
+<div><strong>Bring Google data into your projects</strong>
+<p>Connect Search Console to see clicks and impressions for your websites.</p></div>
+<a href="{{ seo_url('dashboard',project=unbound[0].project,google='connect') }}#gsc-setup" title="Connect {{ unbound[0].project }}">+ Connect GSC</a>
+<button class="secondary" type="button" id="dismiss-google" aria-label="Dismiss Google introduction" hidden>×</button></div>{% endif %}
+{% for item in portfolio %}
+{% set home=seo_url('dashboard',project=item.project,source=item.source.id if item.source else '') %}
+<section data-id="{{ item.uid }}" class="project-card">
+<div class="page-head"><h2><a href="{{ home }}"><bdi>{{ item.project }}</bdi></a></h2>
+{% for t in item.targets %}<bdi data-target="{{ t.uid }}">{{ t.url }}</bdi>{% endfor %}
+<div class="links"><a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a>
+<a href="{{ seo_url('dashboard',project=item.project,google='connect') }}#gsc-setup">{{ 'Sync GSC' if item.gsc else 'Connect GSC' }}</a></div></div>
+<div class="project-stats">
+{% set params=item.source.params if item.source else {} %}
+{% set stats=params.get('summary', {}) %}
+{% set trend=params.get('trend') %}
+<a href="{{ seo_url('site-audit',project=item.project,audit=item.audit.id if item.audit else '',setup='' if item.audit else 1) }}">Site Audit
+<b>{{ item.audit.counts.get('findings','—') ~ ' findings' if item.audit else 'Set up' }}</b>
+<small>{{ item.audit.finished[:10] if item.audit and item.audit.finished else 'Crawl a site' }}</small></a>
+<a href="{{ seo_url('position-tracking',project=item.project) }}">Position Tracking<b>{{ item.campaigns }}</b><small>Campaigns</small></a>
+<a href="{{ home }}">Clicks (GSC)<b>{{ '{:,}'.format(stats.clicks) if stats.get('clicks') is not none else ('View snapshot' if item.source else 'Import data') }}</b>
+<small>{{ params.get('observed') or item.source.finished[:10] if item.source else 'Search Console' }}</small></a>
+<a href="{{ home }}">Click change<b{% if item.change %} class="{{ 'gain' if item.change>0 else 'loss' }}"{% endif %}>{{ '%+d'|format(item.change) if item.change is not none else '—' }}</b>
+<small>{{ 'vs previous ' ~ trend.days ~ ' days' if trend else 'Needs two periods' }}</small></a>
+<a href="{{ home }}">Impressions<b>{{ '{:,}'.format(stats.impressions) if stats.get('impressions') is not none else '—' }}</b><small>Search Console</small></a>
+<a href="{{ seo_url('organic-traffic-insights',project=item.project,settings=1) }}#google-settings">Analytics<b>{{ 'GA4' if item.ga4 else 'Connect' }}</b><small>{{ item.ga4.property_id if item.ga4 else 'Google Analytics' }}</small></a>
+</div>
+{% if item.source or item.gsc or item.audit %}<details class="project-evidence"><summary>Sources and dates</summary>
+Search Console · {{ item.gsc.property_id if item.gsc else 'Not connected' }}
+{% if item.source %} · {{ item.mapping }} · {{ params.get('property','') }} · {{ params.get('period_start') or 'Through' }} – {{ params.get('observed') or item.source.finished[:10] }}{% endif %}
+{% if item.audit %} · Site Audit · {{ item.audit.status }}{% endif %}</details>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% if portfolio|length>1 %}
+{% set clicks=[] %}{% set campaigns=[] %}
+{% for item in portfolio %}
+{% set _=clicks.append((item.project,seo_url('dashboard',project=item.project,source=item.source.id if item.source else ''),item.clicks,item.latest)) %}
+{% set _=campaigns.append((item.project,seo_url('position-tracking',project=item.project),item.campaigns,'')) %}
+{% endfor %}
+{{ comparison_chart.chart('Compare projects',[('Clicks (GSC)',clicks,none),('Campaigns',campaigns,none)],'Each project uses its own snapshot dates. Unavailable values sort last. Select a site to inspect the source.') }}
+{% endif %}

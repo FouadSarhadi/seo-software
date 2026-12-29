@@ -1,0 +1,21 @@
+{% set is_domain=report in ('domain-overview','organic-rankings','organic-rankings-2-0','top-pages','compare-domains','keyword-gap') %}
+{% set query=(state.target if is_domain and state and state.target else requested_target if is_domain and requested_target else criteria.seed if criteria and criteria.seed else seed if report=='search-discovery' and seed else '') %}
+<header class="workspace-bar">
+<button id="navigation-toggle" aria-controls="toolkits seo-menu" aria-expanded="true" type="button" hidden>Hide navigation</button>
+<a class="studio-mark" aria-label="SEO Studio" title="SEO Studio" href="{{ seo_url('dashboard',project=project) if project else seo_url('projects') }}">
+<svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path fill="currentColor" d="M4 23 14 8l5 8L25 6l4 4-10 15-5-8-5 8z"/></svg></a>
+<form action="/studio/analyze" role="search" class="quick-search">
+{% if project %}<input type="hidden" name="project" value="{{ project }}">{% endif %}
+<input type="search" id="quick-search" name="query" placeholder="Enter website or keyword" aria-label="Website or keyword" value="{{ query }}" maxlength="512" dir="auto" autocomplete="off" required>
+<select name="kind" aria-label="Analyze as">
+{% for value,text in [('auto','Auto'),('domain','Root Domain'),('host','Subdomain'),('prefix','URL prefix'),('url','Exact URL'),('keyword','Keyword')] %}
+<option value="{{ value }}">{{ text }}</option>
+{% endfor %}</select>
+<button type="submit" aria-label="Analyze website or keyword">Analyze</button></form>
+<div class="account-tools">
+<a href="{{ seo_url('data-providers',project=project) }}">Data providers</a>
+{% if nav_projects %}<form class="switch" action="{{ seo_url(report) }}">
+<label class="assist" for="project">Project</label><select id="project" name="project">{% if not project %}<option value="">All projects</option>{% endif %}{% for p in nav_projects %}
+<option value="{{ p.name }}"{% if p.name==project %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
+<button>Switch</button></form>{% endif %}
+</div></header>

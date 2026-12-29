@@ -8,6 +8,7 @@ module.exports=async function review(browser,p,root){
   const sidebar=p.locator('aside nav');
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:820});
+    if(width<=940) await p.locator('#navigation-toggle').click();
     const help=sidebar.getByRole('button',{name:'Help for Dashboard',exact:true});
     await help.hover();
     const tip=p.getByRole('tooltip');
@@ -454,7 +455,11 @@ module.exports=async function review(browser,p,root){
   await p.getByText('check 50',{exact:true}).waitFor();
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Batch overflow');
   await p.getByText('Discover keywords',{exact:true}).click();
+  const groupToggle = p.locator('#keyword-groups>summary');
+  if(!await p.getByText('By volume',{exact:true}).isVisible()) await groupToggle.click();
   await p.getByText('By volume',{exact:true}).click();
+  await p.waitForURL(/group_order=volume/);
+  assert(await p.getByText('By volume',{exact:true}).isVisible());
   assert.equal(await p.locator('[aria-label="Sort topic groups"] [aria-current=page]').innerText(),'By volume');
   async function checkLayout(id,width) {
     const table=p.locator('table[data-layout="'+id+'"]');

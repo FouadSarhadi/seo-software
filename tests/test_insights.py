@@ -103,7 +103,8 @@ def test_sync_and_drilldown(tmp_path, monkeypatch,from_dashboard):
             result=post("/seo/insights/sync",service=service,**fields,**route)
             if on_board:
                 imported=wait(result,"Sync complete.")
-                assert len(imported.select("[data-gsc-trend]"))==2
+                assert [a["data-gsc-trend"] for a in imported.select("[data-gsc-trend]")] == [
+                    "clicks","impressions","ctr","position"]
                 assert "-5 clicks" in imported.select_one(".recovery").text
                 assert c.post("/seo/insights/sync",headers={"Origin":ORIGIN},data=dict(
                     token=token,project="Site",service="gsc",dashboard="1",binding="wrong")).status_code==409

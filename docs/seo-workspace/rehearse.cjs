@@ -92,6 +92,10 @@ if(process.argv.includes('--pilot')){
         assert(await p.locator('#create-project').isVisible());
       }
       if(slug==='dashboard'){
+        assert.equal(await p.locator('[data-gsc-trend]').count(),4);
+        await p.locator('[data-gsc-trend=position]').click();
+        await p.locator('[data-metric="position"][aria-current=true]').waitFor();
+        await p.goBack();
         await p.getByRole('link',{name:'Last 7 days',exact:true}).click();
         assert.equal(new URL(p.url()).searchParams.get('start'),'2026-01-14');
         await p.getByRole('link',{name:'Earlier period'}).click();
@@ -99,11 +103,17 @@ if(process.argv.includes('--pilot')){
         await p.getByRole('link',{name:'Later period'}).click();
         assert.equal(new URL(p.url()).searchParams.get('start'),'2026-01-14');
         const toggle=p.locator('#navigation-toggle');
+        if(width<=940){
+          assert(await p.locator('aside').isHidden());
+          await toggle.press('Enter');
+          assert(await p.locator('aside').isVisible());
+        }
         await toggle.press('Enter');
         await p.reload();
         assert(await p.locator('aside').isHidden());
         await toggle.press('Space');
         assert(await p.locator('aside').isVisible());
+        if(width<=940) await p.keyboard.press('Escape');
       }
       const buttons=p.locator(selector+' button[aria-pressed]');
       if(await buttons.count()){
@@ -111,6 +121,13 @@ if(process.argv.includes('--pilot')){
         assert.equal(await buttons.last().getAttribute('aria-pressed'),'true');
         assert.equal(await p.locator(selector+' [data-measure]:visible').count(),1);
         if(slug==='domain-overview'){
+          const tabs=p.locator('nav[aria-label="Domain Overview"]');
+          await tabs.getByText('Growth Report').click();
+          await p.locator('.domain-block .tiles').first().waitFor();
+          await tabs.getByText('Compare by Countries').click();
+          await p.locator('table[aria-label="Market comparison"]').waitFor();
+          await p.goBack(); await p.goBack();
+          await p.locator(selector).waitFor();
           const originURL=p.url();
           await p.locator(selector+' [data-measure]:visible a').first().click();
           await p.goBack();
@@ -125,8 +142,22 @@ if(process.argv.includes('--pilot')){
       if(slug==='keyword-magic-tool'){
         const rail=await p.locator('.group-layout>details').boundingBox();
         const table=await p.locator('[data-basket]').boundingBox();
+        if(width<700){
+          assert.equal(await p.locator('.group-layout>details').evaluate(d=>d.open),false);
+          await p.locator('.group-layout>details>summary').click();
+          assert(await p.locator('.group-layout>details h2').isVisible());
+          await p.locator('.group-layout>details>summary').click();
+        }
         if(width>1200)assert((await p.locator('[data-basket] tbody tr').nth(2).boundingBox()).y<900);
         assert(width>1200 ? rail.x+rail.width<=table.x : rail.y+rail.height<=table.y);
+        await p.locator('.magic-menu summary').filter({hasText:'Volume'}).first().click();
+        await p.locator('.magic-menu [name=min_volume]').fill('98');
+        await p.getByRole('button',{name:'Apply range'}).click();
+        await p.waitForURL(/min_volume=98/);
+        assert.equal(await p.locator('[data-basket] tbody tr').count(),3);
+        await p.locator('[data-basket] th a').filter({hasText:'Reported volume'}).click();
+        await p.waitForURL(/direction=asc/);
+        assert.equal(await p.locator('[data-basket] tbody tr').count(),3);
         for (const mode of ['broad','exact']){
           await p.goto(root+slug+'?project=Demo&seed=car&mode='+mode);
           assert.equal(await p.locator('.match-strip[aria-label="Match type"] [aria-current]').innerText(),mode==='exact'?'Exact':'Broad');
@@ -134,6 +165,21 @@ if(process.argv.includes('--pilot')){
         }
       }
     }
+    await p.keyboard.press('Control+k');
+    assert(await p.locator('#quick-search:focus').count());
+    await p.locator('#quick-search').fill('car');
+    await p.keyboard.press('Enter');
+    await p.waitForURL(/keyword-magic-tool.*seed=car/);
+    await p.locator('#quick-search').fill('a.test');
+    await p.locator('.quick-search button').click();
+    await p.waitForURL(/domain-overview.*target=a.test/);
+    await p.locator('[data-chart="Ranking history"]').waitFor();
+    await p.goto(root+'site-audit?project=Demo');
+    await p.locator('.audit-tools [type=search]').fill('no-such-project');
+    await p.keyboard.press('Enter');
+    await p.getByText('No project matches', {exact:false}).waitFor();
+    await p.getByRole('link',{name:'Clear search'}).click();
+    await p.locator('[data-chart="Audit comparison"]').waitFor();
   }
   assert.deepEqual([failures,external],[[],[]]);
   console.log('Five pilot reports at 1440 and 390 OK');

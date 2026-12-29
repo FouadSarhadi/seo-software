@@ -191,6 +191,9 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                        project=project, report_tab=tab, is_serp=report in SERP_REPORTS)
         if report == "projects":
             context["project_order"] = request.query_params.get("order", "name")
+            context.update(pending=request.query_params.get("pending","")[:512],
+                           pending_kind=request.query_params.get("pending_kind","auto"),
+                           invalid_search=request.query_params.get("invalid_search"))
         if audits_view and report in PANELS:
             return panels_view(request,context)
         if audits_view and report in CONTENT:

@@ -141,16 +141,11 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 .tool-help:hover,.tool-help[aria-expanded=true]{background:#e5efff;color:#124ba1}
 .tool-hint{position:fixed;z-index:50;display:block;width:min(292px,calc(100vw - 24px));padding:14px 16px;border-radius:9px;color:white;background:#152b49;box-shadow:0 6px 22px #12274138;font-size:14px;line-height:1.5;overflow:auto;max-height:calc(100vh - 24px)}
 .tool-hint b{display:block;color:#9be6dd;margin-bottom:4px}
-</style>{% include 'report_style.html' %}</head><body>
+</style>{% include 'report_style.html' %}{% include 'workspace_style.html' %}</head><body>
 {% import 'metric_comparison.html' as comparison_chart %}
 {% macro csrf() %}<input type="hidden" name="token" value="{{ token }}">{% endmacro %}
-<header><button id="navigation-toggle" aria-controls="toolkits seo-menu" aria-expanded="true" type="button" hidden>Hide navigation</button><a href="{{ seo_url('dashboard',project=project) if project else '/' }}"><span>&#9701;</span> SEO Studio</a>
-<a style="font:600 14px 'Segoe UI',sans-serif" href="{{ seo_url('data-providers',project=project) }}">Data providers</a>
-{% if nav_projects %}<form class="switch" action="{{ seo_url(report) }}">
-<label for="project">Project</label><select id="project" name="project">{% for p in nav_projects %}
-<option value="{{ p.name }}"{% if p.name==project %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select>
-<button>Switch</button></form>{% endif %}</header>
-{% if practice %}<div role="status" style="background:#fff3cc;padding:8px 24px">Practice workspace &middot; Fictional data. Changes reset on exit. <a href="{{ seo_url('dashboard',project='Practice - example.test') }}">Dashboard</a> &middot;
+{% include 'workspace_bar.html' %}
+{% if practice %}<div role="status" class="practice-banner" style="background:#fff3cc;padding:8px 24px">Practice workspace &middot; Fictional data. Changes reset on exit. <a href="{{ seo_url('dashboard',project='Practice - example.test') }}">Dashboard</a> &middot;
 <a href="{{ seo_url('keyword-magic-tool',project='Practice - example.test',seed='خودرو') }}">Research keywords</a> &middot;
 <a href="{{ seo_url('site-audit',project='Practice - example.test',setup=1) }}">Audit a sample site</a></div>{% endif %}
 <div class="layout"><nav class="tools" id="toolkits" aria-label="Toolkits">
@@ -164,7 +159,7 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 <span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H21V17H11L6 21V17H3Z"/></svg>Social</span>
 <span aria-disabled="true" title="Outside current build"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z"/></svg>Apps</span>
 </nav><aside id="seo-menu"><nav aria-label="SEO">
-{% for section,items in seo_nav %}<div><details open><summary>{{ section }}</summary>
+{% for section,items in seo_nav %}<div><details open><summary {% if loop.first %}aria-label="SEO"{% endif %}>{{ section }}</summary>
 {% for slug,label in items %}<span class="tool-row"><a href="{{ seo_url(slug,project=project) }}"{% if slug==report %} aria-current="page"{% endif %}>{{ label }}</a>
 <button class="tool-help" type="button" aria-label="Help for {{ label }}" aria-describedby="hint-{{ slug }}" aria-expanded="false">?</button>
 <span id="hint-{{ slug }}" class="tool-hint" role="tooltip" hidden><b>{{ label }}</b>{{ tool_help[slug] }}</span></span>{% endfor %}
@@ -172,41 +167,7 @@ button.quiet:hover{background:#edf5ff;color:#113e79}
 <main{% if report in ['projects','dashboard','site-audit','domain-overview','keyword-magic-tool','keyword-magic-tool-2-0'] %} data-pilot="{{ report }}"{% endif %}>
 {% if report=='data-providers' %}{% include 'providers.html' %}
 {% elif report=='projects' %}
-<p class="crumbs">SEO / Workspace</p><div class="page-head"><h1>Projects</h1>
-{% if portfolio %}<button type="button" id="toggle-create" aria-controls="create-project" aria-expanded="true" hidden>Create project</button>{% endif %}</div>
-{% include "create_project.html" %}
-{% if portfolio %}<form class="controls" action="/seo/projects">
-{% if project %}<input type="hidden" name="project" value="{{ project }}">{% endif %}
-<label>Sort projects<select name="order">{% for key,label in [('name','Name'),('change','Largest click decline'),('clicks','Most clicks'),('latest','Newest GSC data'),('campaigns','Most campaigns')] %}<option value="{{ key }}" {% if project_order==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button>Sort</button>
-<small>Each project uses its own snapshot dates. Unavailable values sort last.</small></form>{% endif %}
-{% if portfolio|length>1 %}
-{% set clicks=[] %}{% set campaigns=[] %}
-{% for item in portfolio %}
-{% set _=clicks.append((item.project,seo_url('dashboard',project=item.project,source=item.source.id if item.source else ''),item.clicks,item.latest)) %}
-{% set _=campaigns.append((item.project,seo_url('position-tracking',project=item.project),item.campaigns,'')) %}
-{% endfor %}
-{{ comparison_chart.chart('Compare projects',[('Clicks (GSC)',clicks,none),('Campaigns',campaigns,none)],'Check snapshot dates before comparing totals. Select a site to inspect the source.') }}
-{% endif %}
-{% for item in portfolio %}
-<section data-id="{{ item.uid }}"><div class="page-head"><h2><a href="{{ seo_url('dashboard',project=item.project) }}"><bdi>{{ item.project }}</bdi></a></h2>
-<div class="controls"><a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a>
-<a class="button" href="{{ seo_url('dashboard',project=item.project,google='connect') }}#gsc-setup">{{ 'Sync GSC' if item.gsc else 'Connect GSC' }}</a></div></div>
-<p>Search Console · {{ item.gsc.property_id if item.gsc else 'Not connected' }}{% if item.source %} · {{ item.mapping }}{% endif %} &nbsp; / &nbsp; GA4 · {{ item.ga4.property_id if item.ga4 else 'Not connected' }}</p>
-{% for t in item.targets %}<bdi data-target="{{ t.uid }}">{{ t.url }}</bdi>{% endfor %}
-<div class="tiles">
-{% set stats = item.source.params.get('summary', {}) if item.source else {} %}
-<a href="{{ seo_url('dashboard',project=item.project,source=item.source.id if item.source else '') }}">Clicks (GSC)
-<strong>{{ stats.clicks if stats.get('clicks') is not none else ('View snapshot' if item.source else 'Import data') }}</strong>
-{% if item.source %}{{ item.source.params.get('property','') }} · {{ item.source.params.get('period_start') or 'Through' }} – {{ item.source.params.get('observed') or item.source.finished[:10] }}{% endif %}</a>
-{% set trend = item.source.params.get('trend') if item.source else none %}
-<a href="{{ seo_url('dashboard',project=item.project,source=item.source.id if item.source else '') }}">Click change
-<strong>{{ '%+d'|format(item.change) if item.change is not none else '—' }}</strong>
-{% if trend %}{{ trend.start }} – {{ trend.end }} vs previous {{ trend.days }} days{% else %}Needs dated property data{% endif %}</a>
-<a href="{{ seo_url('site-audit',project=item.project,audit=item.audit.id if item.audit else '') }}">Site Audit
-<strong>{{ item.audit.status if item.audit else 'Set up' }}</strong>
-{% if item.audit %}{{ item.audit.finished[:10] if item.audit.finished }} · {{ item.audit.counts.get('findings','—') }} findings{% endif %}</a>
-<a href="{{ seo_url('position-tracking',project=item.project) }}">Position Tracking<strong>{{ item.campaigns }} campaigns</strong>Open tracking &rarr;</a>
-</div></section>{% else %}<p>Create a project to begin.</p>{% endfor %}
+{% include 'projects.html' %}
 {% elif release_report is defined %}{% include "panels.html" %}
 {% elif content_reports is defined %}{% include "editorial.html" %}
 {% elif link_reports is defined %}{% include "links.html" %}

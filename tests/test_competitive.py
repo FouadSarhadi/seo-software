@@ -85,7 +85,8 @@ def test_competitor_journey(tmp_path):
 
         state = dict(project="Site",dataset=rid,focus_capture="both",target="a.test",rivals="b.test",q="red")
         for slug in REPORTS:
-            assert doc("/seo/"+slug,**state).h1.text == REPORTS[slug]
+            suffix = " a.test" if slug == "domain-overview" else ""
+            assert doc("/seo/"+slug,**state).h1.text == REPORTS[slug] + suffix
         compare="/seo/compare-domains"
         def channel_rows(**params):
             response=client.get(compare,params=state|dict(channel_csv=1,interval="months")|params)

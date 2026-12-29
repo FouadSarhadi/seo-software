@@ -1,6 +1,6 @@
 ID,Baseline,Current,Proof,Observation,Open condition
 UI1,55,75,tests/test_dashboard.py,Project creation and switch plus saved scope and separate Dashboard,Check with real properties
-UI2,30,30,docs/seo-workspace/rehearse.cjs,Five pilots exercise shared controls and populated states,Match remaining report families and empty states
+UI2,30,55,docs/seo-workspace/M1_VISUAL_REVIEW.md,Five pilots with global search and scoped charts and interactive rows plus empty source recovery,Extend controls to remaining report families and verify against live examples
 UI3,30,30,docs/seo-workspace/review.cjs,Desktop and phone journeys cover mixed scripts and keyboard paths,Full focus and RTL review
 A1,55,55,tests/test_search_diagnostics.py,Separate click changes and overlapping pages,Validate alternative explanations on a real site
 A2,30,30,tests/test_discovery.py,Traversal and spelling cases,Representative intent and relevance labels

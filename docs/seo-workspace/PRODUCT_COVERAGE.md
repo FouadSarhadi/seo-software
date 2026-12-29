@@ -2,9 +2,9 @@
 
 ## Two different questions
 
-**How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **62.91/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.
+**How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **63.41/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.
 
-**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** then **39.85 at 36b97d2** and **44.35 in the three-journey preview**. All assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
+**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** then **39.85 at 36b97d2** then **44.35 in the three-journey preview** and **45.85 after the M1 visual review**. All assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
 
 | Outcome | Before to preview | Example and limit |
 |---|---|---|
@@ -19,6 +19,8 @@
 | J3 | 30 to 75 | [Practice](rehearse.cjs) follows the missing title to the affected page, repairs the fixture, reloads the comparison and returns to the Dashboard. [Ordinary crawl](../../tests/test_studio_audit.py) repeats the original scope. Real sites pending. |
 
 Each changed outcome weighs five points. The increases contribute 1.00, 1.25 and 2.25 respectively. The controls and sample checks do not prove large-site accuracy, search demand or live collection.
+
+The [M1 visual review](M1_VISUAL_REVIEW.md) raises UI2 from 30 to 55, worth 1.50 known points. The five controlled pilots now include shared website and keyword entry, saved scope, periods, charts, interactive tables, source recovery, Back and project choice. UI3 remains at 30 pending a broader focus and mixed-script review. Two measured layout changes move the independent 43-state estimate from 62.91 to 63.41. No data or owner credit was added.
 
 The [74 recorded acceptance checks](R_ACCEPTANCE.csv) at planning time contain 67 local and seven external checks. They are evidence candidates, never the denominator. A separate test per edge case does not raise the score.
 

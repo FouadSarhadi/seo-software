@@ -160,10 +160,34 @@ def comparison_rows(primary, secondary, terms):
         yield term,status,left,right
 
 
+def metric_limits(name, label, criteria, maximum=None):
+    bounds = []
+    for side in ("min","max"):
+        raw = criteria.get(f"{side}_{name}")
+        try:
+            number = float(raw) if raw else None
+        except ValueError:
+            raise HTTPException(400,f"Enter a nonnegative {label}.") from None
+        if number is not None:
+            if not isfinite(number) or number < 0:
+                raise HTTPException(400,f"Enter a nonnegative {label}.")
+            if maximum is not None and number > maximum:
+                raise HTTPException(400,f"Choose {label} from 0 to {maximum}.")
+        bounds.append(number)
+    low, high = bounds
+    if low is not None and high is not None and low > high:
+        raise HTTPException(400,f"Minimum {label} exceeds maximum {label}.")
+    return low, high
+
+
 def discovery_context(request, project, runs, detail, artifact_path, *, bulk=False):
     args = request.query_params
     catalogs = keyword_catalogs(runs, detail, artifact_path)
-    chosen = args.get("catalog", "") or (catalogs[0]["id"] if catalogs else "")
+    # A global search with no matching source must never silently select a different market.
+    missing_source = args.get("catalog") == "matching"
+    if missing_source:
+        catalogs = []
+    chosen = "" if missing_source else args.get("catalog", "") or (catalogs[0]["id"] if catalogs else "")
     if chosen and not any(item["id"] == chosen for item in catalogs):
         raise HTTPException(404, "Keyword source unavailable for this project.")
     criteria = {name: args.get(name, "")[:512]
@@ -173,25 +197,20 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
         raise HTTPException(400, "Split requests longer than 13000 characters.")
     criteria.update(device=args.get("device","").lower(),questions=args.get("questions",""), region=args.get("region","").upper(),
                     language=args.get("language","").lower())
-    limits = []
-    for name in ("min_volume", "max_volume"):
-        try:
-            value = float(criteria[name]) if criteria[name] else None
-        except ValueError:
-            raise HTTPException(400, "Enter a nonnegative volume.") from None
-        if value is not None and (not isfinite(value) or value < 0):
-            raise HTTPException(400, "Enter a nonnegative volume.")
-        limits.append(value)
-    lower, upper = limits
-    if lower is not None and upper is not None and lower > upper:
-        raise HTTPException(400, "Minimum volume exceeds maximum volume.")
+    filters = {"volume": metric_limits("volume","volume",criteria)}
+    if not bulk:
+        criteria.update({name:args.get(name,"").strip()[:512]
+                         for name in ("intent","min_difficulty","max_difficulty","min_cpc_usd","max_cpc_usd")})
+        filters["difficulty"] = metric_limits("difficulty","keyword difficulty",criteria,100)
+        filters["cpc_usd"] = metric_limits("cpc_usd","CPC",criteria)
     if bulk:
         criteria.update(seed="", include="", exclude="", questions="")
     mode = "all" if bulk else args.get("mode", "all")
     if mode not in MODES:
         raise HTTPException(400, "Unknown keyword match mode.")
     context = dict(is_discovery=True, bulk=bulk, project=project, catalogs=catalogs, catalog=chosen,
-                   mode=mode, modes=MODES, criteria=criteria, keyword_rows=[], topics=[], available=0)
+                   mode=mode, modes=MODES, criteria=criteria, keyword_rows=[], topics=[], available=0,
+                   missing_source=missing_source)
     if not chosen:
         return context
     data = json.loads(artifact_path(detail(chosen), "dataset.json").read_text(encoding="utf-8"))
@@ -243,9 +262,16 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     context.update(scope_mismatch=mismatch, catalog_country=country, catalog_language=language)
     if bulk and not terms:
         rows = []
-    if lower is not None or upper is not None:
-        rows = [row for row in rows if row["volume"] is not None
-                and (lower is None or lower <= row["volume"]) and (upper is None or row["volume"] <= upper)]
+    if not bulk:
+        selected_intent = criteria["intent"]
+        context["intents"] = sorted({str(r.get("intent") or "") for r in data["rows"] if r.get("intent")}
+                                    | ({selected_intent} if selected_intent else set()), key=str.casefold)
+        if selected_intent:
+            rows = [r for r in rows if str(r["intent"]).casefold() == selected_intent.casefold()]
+    for key,(lower,upper) in filters.items():
+        if lower is not None or upper is not None:
+            rows = [r for r in rows if r[key] is not None and (lower is None or lower <= r[key])
+                    and (upper is None or r[key] <= upper)]
     summaries = []
     if not bulk:
         criteria["group_order"] = args.get("group_order","count")

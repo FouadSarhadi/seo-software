@@ -1,0 +1,11 @@
+<div class="domain-selectors">
+<form class="controls" aria-label="Domain search scope" data-select-submit>
+{% for key in ['project','dataset','section','target','mode','rivals','q','period','granularity','topic','links','answers','brand','order'] if state[key] %}{{ field(key,state[key]) }}{% endfor %}
+<label><span class="assist">Market and device</span><select name="scope">{% for id,s in scopes.items() %}<option value="{{ id }}" {% if id==state.scope %}selected{% endif %}>{{ s[1] }} · {{ s[2] }} · {{ s[3]|capitalize }} · {{ s[0]|capitalize }} · Top {{ s[4] }}</option>{% endfor %}</select></label>
+<button class="secondary">Latest sample</button></form>
+<form class="controls" aria-label="Observation date">
+{% for key,v in state.items() if key not in ['day','baseline'] and v %}{{ field(key,v) }}{% endfor %}
+<label><span class="assist">Observation date UTC</span><select name="day">{% for d in days %}<option {% if state.day==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+{% if earlier %}<label><span class="assist">Compare to</span><select name="baseline"><option value="">Previous date</option>
+{% for d in earlier %}<option {% if state.baseline==d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>{% endif %}
+<button class="secondary">Apply</button></form></div>

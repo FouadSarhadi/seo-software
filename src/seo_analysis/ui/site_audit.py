@@ -224,8 +224,16 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         if not (rid or jid or args.get("setup")):
             cards = []
             order = args.get("order","project")
+            search = args.get("search","").strip()[:255]
+            size = args.get("size","10")
+            size = int(size) if size in ("10","25","50","100") else 10
+            addresses = {}
             for p in history.projects():
                 name = p["name"]
+                websites = [t["url"] for t in history.targets(name)]
+                if search and not any(search.casefold() in s.casefold() for s in [name,*websites]):
+                    continue
+                addresses[name] = websites[0] if websites else ""
                 history_rows = runs(name)
                 latest = next(iter(history_rows), None)
                 summary = saved_audit(latest, detail(latest["id"]), artifact) if latest else None
@@ -251,12 +259,26 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 cards.sort(key=lambda c: value(c) is None)
             else:
                 cards.sort(key=lambda c: c[0].casefold())
-            return render("seo_report", **ctx, cards=cards, order=order)
+            page = args.get("page","1")
+            pages = max(1,(len(cards)+size-1)//size)
+            current = min(pages,max(1,int(page))) if len(page)<9 and page.isdecimal() else 1
+            def portfolio_link(**changes):
+                return link(project, **(dict(search=search,size=size,order=order,page=current)|changes))
+            return render("seo_report", **ctx, cards=cards, visible=cards[(current-1)*size:current*size],
+                          order=order, addresses=addresses, search=search, size=size, current_page=current,
+                          pages=pages, portfolio_link=portfolio_link)
         if not project:
             raise HTTPException(404)
         items = runs(project)
         targets = history.targets(project)
-        ctx.update(items=items, job=job, jid=jid, target=targets[0]["url"] if targets else "",
+        start = targets[0]["url"] if targets else ""
+        if args.get("setup") and args.get("start_url"):
+            start = args["start_url"]
+            try:
+                HttpOrigin.from_url(start)
+            except ValueError as exc:
+                raise HTTPException(400,"Enter a website URL without login details.") from exc
+        ctx.update(items=items, job=job, jid=jid, target=start,
                    setup=vars(job.setup) if job else {}, rid=rid)
         if not rid:
             return render("seo_report", **ctx)

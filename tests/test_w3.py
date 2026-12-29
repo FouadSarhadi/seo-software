@@ -63,6 +63,17 @@ def test_reconcile_compare_and_refresh(tmp_path):
                    and float(r["CPC (USD)"])==0.12 for r in rows[:2])
         assert {float(r["Reported volume"]) for r in rows[:2]} == {50,40}
         assert "2 phrases with one measured row" in doc("/seo/keyword-magic-tool",**fields).text
+        filtered = doc("/seo/keyword-magic-tool",**fields,intent="Transactional",min_difficulty="30",
+                       max_difficulty="35",min_cpc_usd="0",max_cpc_usd="0.12")
+        assert [x.text for x in filtered.select("[data-basket] tbody td:nth-child(2)")] == ["خرید خودرو"]
+        assert filtered.select_one("[name=min_cpc_usd]")["value"] == "0"
+        sorted_doc = doc(filtered.find("a",string="Provider KD")["href"])
+        assert len(sorted_doc.select("[data-basket] tbody tr")) == 1
+        assert sorted_doc.select_one('[aria-sort="descending"] a').text == "Provider KD"
+        assert not doc("/seo/keyword-magic-tool",**fields,max_cpc_usd="0").select("[data-basket]")
+        for invalid in [{"min_difficulty":"101"},{"min_cpc_usd":"nan"},{"max_difficulty":"-1"},
+                        {"min_cpc_usd":"5","max_cpc_usd":"1"}]:
+            assert client.get("/seo/keyword-magic-tool",params=fields|invalid).status_code==400
         group = doc("/seo/keyword-magic-tool",**fields).select_one("a[href*='subtopic=car']")
         assert len(doc(group["href"]).select("tbody tr")) == 1
         assert "does not verify" in doc("/seo/keyword-magic-tool", **(fields|{"region":"FR"})).text

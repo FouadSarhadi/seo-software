@@ -8,11 +8,13 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **Three local journeys available.** Keyword Magic can turn a saved search into a scoped catalog, filter questions and send a shortlist to a brief or plan. Site Audit orders issues and follows an affected page through a bounded rerun, comparison and Dashboard return. [Try the preview](OWNER_REVIEW.md). The regional search path accepts saved observations. There is no live Google harvesting or automatic editing of user sites.
 
-**Next** — Compare one real property when available. Finish the five-screen visual comparison and transfer shared controls to Domain Overview before closing M1. Extend M2 to recurring collection, source health, refresh and other inputs. Verify real-market relevance and audit prioritization when representative examples are available. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
+**M1 local release** — The [five-screen review](M1_VISUAL_REVIEW.md) covers the common frame, scope, handoffs, source gaps and the Domain Overview transfer. The three preview journeys are available through the Windows launcher. Live owner feedback remains open.
+
+**Next** — Extend M2 to recurring collection, source health, refresh and other inputs. Compare one real property when available. Verify real-market relevance and audit prioritization when representative examples are available. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 
-The first version to judge starts at Projects. Create a project with its canonical domain and scope, choose the target market, language and device, then open its Dashboard. Offer Connect Search Console first, existing GSC exports second, and a way to proceed with an allowed crawl alone. Show which reports each choice unlocks. Keep the connection and refresh controls in the project context. Do not require visiting a provider console inside Studio before seeing a report.
+The first version to judge starts at Projects. Create a project with its canonical domain and scope, choose the target market and language, then open its Dashboard. Projects include all devices. Narrow a specific measurement when required. Offer Connect Search Console first, existing GSC exports second, and a way to proceed with an allowed crawl alone. Show which reports each choice unlocks. Keep the connection and refresh controls in the project context. Do not require visiting a provider console inside Studio before seeing a report.
 
 Use the current connection, property selection, sync and import paths first. Inventory existing project data and reuse it before collecting anything new. Verify the selected property against the site. Display source, last successful refresh, available dates and coverage. Preserve the last good snapshot during sync or failure. Show a useful first report as soon as one input is ready. Connect GA4 later for landing-page outcomes. Keep unconnected cards actionable and keep regional competitor measures separate from private GSC observations.
 

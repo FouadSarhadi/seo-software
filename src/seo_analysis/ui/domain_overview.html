@@ -1,0 +1,67 @@
+{% set countries=state.section=='countries' %}
+{% set growth=state.section=='growth' %}
+{% if countries %}
+<section class="domain-block">
+<div class="page-head"><h2>Compare by Countries</h2><a href="{{ go(regional_csv=1) }}">Export market coverage CSV</a></div>
+<p>Compared with {{ scope[1] }} on {{ state.day }}. Only exact searches measured in both countries on the same engine, language, device and depth count.</p>
+{% if markets|length<2 %}<p role="status">Only one country is available. <a href="{{ seo_url('search-discovery',project=project,intake=1) }}">Add search observations</a> for another country to compare coverage.</p>{% endif %}
+<div class="table"><table aria-label="Market comparison"><thead><tr><th>Market</th><th>Common searches</th><th>Ranked in {{ scope[1] }}</th><th>Ranked in row market</th><th>Difference</th></tr></thead>
+<tbody>{% for market,n,here,there in regional %}<tr><td><a href="{{ go(scope=markets[loop.index0][0],baseline='') }}">{{ market }}</a></td><td>{{ n }}</td><td>{{ here if n else 'Unknown' }}</td><td>{{ there if n else 'Unknown' }}</td><td>{{ '%+d'|format(there-here) if n else '—' }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% elif growth %}
+<section class="domain-block"><h2>Growth Report</h2>
+{% if baseline and reach.count %}
+<p>{{ baseline }} to {{ state.day }} · Same {{ reach.count }} searches in both periods</p>
+<div class="tiles">
+<a href="{{ history_date(baseline) }}">Previously ranked<strong>{{ reach.rows[0].before }}</strong></a>
+<a href="{{ go('organic-rankings',section='positions') }}">Now ranked<strong>{{ reach.rows[0].after }}</strong></a>
+<a href="{{ go('organic-rankings',section='changes',movement='All') }}">Change in ranked keywords<strong>{{ '%+d'|format(reach.rows[0].after-reach.rows[0].before) }}</strong></a>
+<a href="{{ go(download=1,paired=1,inspect='') }}">Common searches<strong>{{ reach.count }}</strong></a>
+</div>{% else %}<p role="status">Growth needs the same searches on two dates. Try another date or add a sample with overlapping queries.</p>{% endif %}</section>
+{% else %}
+<div class="domain-kpis">
+<section class="domain-block"><h2>AI Visibility</h2>
+{% if ai_stats %}
+{% for group,n,mentions,cited,start,end in ai_stats %}
+<a class="source-name" href="{{ seo_url('sources-overview',project=project,dataset=state.answers,brands=state.brand,platform=group[0],model=group[1],language=group[2]) }}">{{ group|join(' · ') }} · {{ start }} – {{ end }}</a>
+<div class="domain-numbers"><span>Answers<strong>{{ n }}</strong></span><span>Mentions<strong>{{ mentions if state.brand else '—' }}</strong></span><span>Citing site<strong>{{ cited }}</strong></span></div>
+{% endfor %}
+{% else %}<p>See which answers mention your brand or cite this site.</p>
+{% if extra_sources.answers %}<a href="#domain-sources" data-open-details>Choose AI sample</a>{% else %}<a href="{{ seo_url('sources-overview',project=project) }}">Add AI answers</a>{% endif %}{% endif %}</section>
+<section class="domain-block"><div class="page-head"><h2>SEO</h2><small>{{ scope[1] }} · {{ scope[3] }} · {{ state.day }} UTC</small></div>
+<div class="tiles">
+<a href="{{ go('compare-domains',section='overview') }}">Sample queries<strong>{{ samples|length }}</strong></a>
+<a href="{{ go('organic-rankings',section='positions',band='') }}">Target keywords<strong>{{ matrix[0].keywords if samples else '—' }}</strong></a>
+<a href="{{ go('organic-rankings',section='positions',band='') }}">Organic slots<strong>{{ slots if samples else '—' }}</strong></a>
+<a href="{{ go('top-pages',section='overview') }}">Ranking URLs<strong>{{ pages|length if samples else '—' }}</strong></a>
+</div>
+{% if link_stats %}{% set host,n,refs,excluded=link_stats[0] %}<a href="{{ seo_url('backlinks',project=project,source=state.links,target=host) }}">{{ n }} active links · {{ refs }} referring domains</a>
+{% elif extra_sources.links %}<a href="#domain-sources" data-open-details>Choose a backlink sample</a>{% else %}<a href="{{ seo_url('backlinks',project=project,target=primary_host) }}">Add backlink data</a>{% endif %}</section>
+</div>
+{% endif %}
+<div class="domain-detail">
+<section class="domain-block"><h2>Distribution by market</h2>
+<p>Ranked / sampled · search sets can differ.</p>
+{% for code,market,n,k in markets %}<a class="domain-meter" href="{{ go(scope=code,baseline='') }}"><bdi>{{ market }}</bdi><meter min="0" max="{{ n or 1 }}" value="{{ k }}" aria-label="Ranked in {{ market }}"></meter><span>{{ k if n else '—' }} / {{ n }}</span></a>{% endfor %}
+{% if positions and not state.band %}<h2>Best position per keyword</h2>
+{% for low,high,count in distribution %}<a class="domain-meter" href="{{ go('organic-rankings',section='positions',band=low) }}">{{ low }}–{{ high }}<meter aria-label="Count in positions {{ low }} to {{ high }}" value="{{ count }}" max="{{ positions|length }}"></meter><span>{{ count }}</span></a>{% endfor %}{% endif %}
+</section>
+<section class="domain-block"><h2>Observed keywords over time</h2>
+{% set choices=[] %}{% set steps=[] %}
+{% for label in periods %}{% set _=choices.append((label,go(period=label),period==label)) %}{% endfor %}
+{% set pos=days.index(state.day) %}
+{% for label,index in [('Earlier sample',pos+1),('Later sample',pos-1)] %}
+{% set _=steps.append((label,history_date(days[index]) if 0<=index<days|length else '')) %}
+{% endfor %}
+{{ controls.periods('History period',choices,steps) }}
+{{ controls.periods('History grouping',[('Days',go(granularity=''),not state.granularity),('Months',go(granularity='months'),state.granularity=='months')]) }}
+{% if state.granularity %}<p>Each month shows the last observed date within the selected period. Months without observations are omitted.</p>{% endif %}
+{% if trends %}
+{% set totals=[] %}{% set coverage=[] %}
+{% for date,n,past,present in trends %}
+{% set _=totals.append((date,history_date(date),past[0].keywords if n else none,n|string ~ ' common searches')) %}
+{% set _=coverage.append((date,history_date(date),n,'Compared with ' ~ state.day)) %}
+{% endfor %}
+{{ comparison_chart.chart('Ranking history',[('Ranked keywords',totals,none),('Common searches',coverage,none)],'Each point uses searches shared with ' ~ state.day ~ '. Select a date to inspect that sample.') }}
+{% else %}<p>There are no observations in this period.</p>{% endif %}
+</section>
+</div>
