@@ -16,7 +16,9 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **M3 site queries** — [Keyword Magic](OWNED_KEYWORDS.md) now combines saved GSC queries with optional catalog evidence. The Persian seed, plan, linked brief and fresh tracking observation have a controlled regression test.
 
-**Next** — Continue M3 with labelled Persian and English topic groups, intent and SERP overlap. Verify grouping edits and competitor inspection against representative examples. Retain real-market relevance, live GA4 and audit prioritization as external checks. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
+**M3 planning** — Saved lists can now be checked against existing Search Console pages. The [planning review](OWNED_KEYWORDS.md) covers the two Strategy Builder views. Automated flows are working. Visual coverage of this journey is partial.
+
+**Next** — Finish one recognizable keyword journey before broadening the interface. Compare the populated and empty states from Keyword Magic through Saved Keywords, Strategy Builder, the linked brief and tracking with their private references. Address the biggest differences in navigation, page structure and primary actions first. Include labelled Persian and English groups, intent, shared organic results and inspectable competitors in the same flow. Repeat for the Dashboard investigation and audit journeys before requesting user testing. Continue technical work independently wherever a reference or source is missing. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 
@@ -24,7 +26,7 @@ The first version to judge starts at Projects. Create a project with its canonic
 
 Use the current connection, property selection, sync and import paths first. Inventory existing project data and reuse it before collecting anything new. Verify the selected property against the site. Display source, last successful refresh, available dates and coverage. Preserve the last good snapshot during sync or failure. Show a useful first report as soon as one input is ready. Connect GA4 later for landing-page outcomes. Keep unconnected cards actionable and keep regional competitor measures separate from private GSC observations.
 
-**First real-data checkpoint.** As soon as project creation, scope checks and the first Dashboard report work locally, invite the owner to authorize one property in the app or provide a private export. No credentials in chat, Git or CI. Agree on two complete periods, search type, country and device filters. Compare the property totals and one losing page and query with the same Search Console view. Record discrepancies such as anonymized queries or incomplete days without forcing row totals to match. Review whether the result helps choose a next action before expanding collection. If account access is pending, continue with the same path on fixtures and label live verification pending. Late-stage host validation does not postpone this first check.
+**First real-data checkpoint completed.** The authorized Search Console property has a saved 56-day report and independent checks. Reuse that local evidence. Keep credentials, account results and private references out of Git and CI. New properties, live GA4, regional relevance and later outcome checks remain separate dependencies.
 
 ## First usable release
 
@@ -36,7 +38,7 @@ Deliver one installable or launcher-accessible SR build on Windows. No new insta
 
 **Usable means** each path works from normal navigation and a direct link, preserves scope through Back and reload, handles empty, partial and failed acquisitions, and offers a meaningful next action. Validate populated, empty and error states, keyboard and mixed Persian/Latin text. Check desktop and phone. Require an actual run against local sources, not just mocked cards. Clearly separate what was replayed, collected and inferred. No account setup wizard, CSV preparation or reading a manual to try the practice project. Each path may ship early for optional feedback.
 
-**Owner feedback** — Offer the three tasks as a single short session, without a click-by-click script or expected numbers. Ask where the user hesitated, which result they distrusted and what they wanted to do next. Capture the highest-impact observations and reprioritize the next milestone. Continue independent work while waiting. The detailed [regression archive](TEST_LOG.md) is for developers. [Owner review](OWNER_REVIEW.md) is the only requested walkthrough when ready.
+**Owner feedback** — Deferred until the core journeys follow familiar Semrush navigation and report layouts end to end. Use the developer checks below in the meantime. Keep the [owner walkthrough](OWNER_REVIEW.md) for later and the [regression archive](TEST_LOG.md) for developers.
 
 ## Reference method
 

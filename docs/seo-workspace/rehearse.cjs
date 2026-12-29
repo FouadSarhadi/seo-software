@@ -204,6 +204,28 @@ if(process.argv.includes('--pilot')){
     assert.equal(await siteRow.locator('td').nth(2).innerText(),'16');
     assert.equal(await siteRow.locator('td').nth(3).innerText(),'80');
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Owned report overflow');
+    await siteRow.locator('input[name=row]').check();
+    const basket=p.locator('form[data-basket]');
+    await basket.locator('[name=new_list]').fill('Page review '+width);
+    await basket.locator('[name=list_market]').fill('IR');
+    await p.getByRole('button',{name:'Save selected rows'}).click();
+    await p.getByText('Plan entire list',{exact:true}).click();
+    await p.locator('select[name=gsc]').selectOption({index:1});
+    await p.getByRole('button',{name:'Review pages'}).click();
+    assert.equal(await p.locator('select[name=url0]').inputValue(),'0');
+    await p.getByRole('button',{name:'Create plan from list'}).click();
+    await p.locator('.topic-cloud .hub').waitFor();
+    await p.getByRole('link',{name:'Assigned URLs 1'}).click();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Topic map overflow');
+    await p.locator('.topic-cloud .hub').focus();
+    await p.keyboard.press('Enter');
+    assert((await p.locator('[data-plan-page]:target').innerText()).includes('https://example.test/guide'));
+    await p.getByRole('link',{name:'Table',exact:true}).click();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Strategy table overflow');
+    await p.locator('table[aria-label="Strategy keywords"] a').first().click();
+    await p.locator('[data-plan-page]:target').waitFor();
+    await p.getByText('Build template',{exact:true}).click();
+    assert.equal(await p.locator('input[name=target]').first().inputValue(),'https://example.test/guide');
   }
   assert.deepEqual([failures,external],[[],[]]);
   console.log('Five pilot reports at 1440 and 390 OK');

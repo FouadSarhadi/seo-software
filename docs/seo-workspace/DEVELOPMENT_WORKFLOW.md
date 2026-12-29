@@ -16,6 +16,14 @@ The difference is how to handle missing input. In conversation ask for the small
 4. Verify the path against independently known values. Exercise offline, empty, partial and wrong-scope cases where applicable. Keep data and UI gaps separate. A test proving arithmetic cannot prove layout fidelity. An unknown vendor interaction stays unverified. Keep this evidence compact.
 5. Commit local work on SR. Use an approved checkpoint push when a complete path is ready, before a major integration or when local changes have accumulated. Ask once for a specific checkpoint if necessary. Follow an authorized push through CI and correct regressions on SR. No automatic push, merge, paid calls or change of deployment target. Continue other actionable work when an external check is unavailable.
 
+## When to ask for a product review
+
+Treat each workflow as three separate questions. Can the user complete it with reliable data? Does every screen use the familiar navigation, report hierarchy, controls and transitions? Is the whole journey ready for someone to try unaided? Record a concrete gap for each unanswered question. Never use a passing route test or an aggregate score to answer the second or third question.
+
+Before delivery compare representative populated states locally against the saved pages at the same desktop width. Check empty states, keyboard access, smaller screens and Persian text in Sherlock. Use synthetic data for repeatable browser checks in CI. Keep comparisons and screenshots private. Reuse unchanged comparisons and revisit them when the layout or task changes. Build only supported actions and distinguish our own data from commercial estimates.
+
+Defer user testing until the three core journeys meet this UI standard from entry to follow-up. Prioritize a screen that breaks familiarity over a secondary feature. Keep working without routine sign-off. The later user review should be a few ordinary SEO tasks without instructions for finding the controls.
+
 ## Verification by risk
 
 | Trigger | Run locally | GitHub or milestone |

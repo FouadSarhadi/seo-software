@@ -101,6 +101,30 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                                                locale=scope[1]+"/"+scope[2],device=scope[3]))
         return result
 
+    def page_review(project, preview, source):
+        from seo_analysis.ui.dashboard import catalog, FILE, snapshot_bytes, parse_snapshot
+        from seo_analysis.research.owned import mapping
+        from seo_analysis.research.owned_keywords import page_choices
+
+        options = {k:v for k,v in catalog(history,project).items()
+                   if v["native"] and v["status"]=="succeeded"}
+        preview.update(options=options,source=source)
+        if not source:
+            return
+        if source not in options:
+            raise HTTPException(404,"Choose a complete Search Console snapshot in this project.")
+        run = detail(source)
+        raw,digest = snapshot_bytes(run,FILE,artifact)
+        data = parse_snapshot(raw,run)
+        prop = data["source"].get("property")
+        if mapping(history.targets(project),prop,history.google_connection(project,"gsc"))!="Matches project website":
+            raise HTTPException(409,"Choose a snapshot matching this website and connected property.")
+        try:
+            review = page_choices(data,preview["terms"])
+        except (ValueError,TypeError,KeyError,OverflowError) as exc:
+            raise HTTPException(409,"Choose a complete Web report with valid daily page data.") from exc
+        preview.update(review=review,stamp=sha256((preview["stamp"]+source+digest).encode()).hexdigest())
+
     def list_preview(project, name, snapshots, scope):
         store = KeywordStore(history)
         location = next((r["market"] for r in store.lists(project) if r["name"]==name),None)
@@ -118,8 +142,8 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
         matched = {q:captures[q] for q in terms if q in captures}
         groups = [g["queries"] for g in clusters(matched)]
         groups.extend([q] for q in terms if q not in matched)
-        stamp = sha256(json.dumps([location,terms]).encode()).hexdigest()
-        return dict(name=name,market=location,stamp=stamp,groups=groups,total=len(terms),matched=matched)
+        stamp = sha256(json.dumps([project,name,location,terms,scope, matched and [c.id for c in matched.values()]]).encode()).hexdigest()
+        return dict(name=name,market=location,stamp=stamp,terms=terms,groups=groups,total=len(terms),matched=matched)
 
     def evidence(items,project,f):
         rid = f.get("dataset","")
@@ -235,9 +259,28 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 if bool(rid)!=bool(scope):
                     raise HTTPException(400,"Choose a snapshot or use list only.")
                 preview = list_preview(project,list_name,snapshots,scope)
+                await run_in_threadpool(page_review,project,preview,f.get("gsc",""))
                 if preview["stamp"]!=f.get("stamp"):
-                    raise HTTPException(409,"List membership changed. Preview it again before saving.")
+                    raise HTTPException(409,"List membership changed. Check the source too. Preview it again before saving.")
                 groups = preview["groups"]
+                reuse: dict[str,list[str]] = {}
+                if preview["source"]:
+                    remaining = {}
+                    singles = []
+                    for i,q in enumerate(preview["terms"]):
+                        choice = f.get(f"url{i}","")
+                        if choice:
+                            options = preview["review"]["pages"][q]
+                            if choice not in {str(j) for j in range(len(options))}:
+                                raise HTTPException(400,"Choose an observed page for this keyword.")
+                            reuse.setdefault(options[int(choice)]["url"],[]).append(q)
+                        elif q in preview["matched"]:
+                            remaining[q] = preview["matched"][q]
+                        else:
+                            singles.append([q])
+                    groups = [g["queries"] for g in clusters(remaining)] + singles
+                    if any(len(qs)>50 for qs in reuse.values()):
+                        raise HTTPException(400,"Choose at most 50 keywords per existing page.")
             elif rid:
                 snapshots = samples(sources(project),project,rid)
                 if scope not in snapshots:
@@ -249,7 +292,12 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
             entries = {uuid4().hex:dict(terms=g[i:i+50],parent="",target="",tag="")
                        for g in groups for i in range(0,len(g),50)}
             if list_name:
+                for url,qs in reuse.items():
+                    entries[uuid4().hex] = dict(terms=qs,parent="",target=url,tag="")
                 for entry in entries.values():
+                    if preview["source"]:
+                        entry.update(review_source=preview["source"],review_start=preview["review"]["start"],
+                                     review_end=preview["review"]["end"])
                     entry.update(source_list=list_name,list_market=preview["market"])
             pid = save_plan(history,project,f.get("name",""),rid,scope,entries)
             return RedirectResponse(link(STRATEGY,project=project,plan=pid,layout="map"),303)
@@ -272,7 +320,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 dest = f.get("dest","")
                 if dest=="new" and op=="move":
                     dest=uuid4().hex
-                    entries[dest]=dict(terms=[],target="",tag="",parent="",
+                    entries[dest]=dict(entries[key],terms=[],target="",tag="",parent="",
                                        source_list=entries[key].get("source_list",""),
                                        list_market=entries[key].get("list_market",""))
                 if dest not in entries or dest==key:
@@ -458,6 +506,7 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                 scope = args.get("scope") or next(iter(eligible),"")
                 if scope:
                     preview = list_preview(project,list_name,scopes,scope)
+                page_review(project,preview,args.get("gsc",""))
                 return show(list_preview=preview,scopes=eligible,plans=plans(history,project),
                             state=dict(project=project,dataset=rid,scope=scope))
             rid = plan["dataset"] if plan else args.get("dataset",ctx["datasets"][0]["id"] if ctx["datasets"] and report==STRATEGY else "")
@@ -503,7 +552,19 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                         return ((not intent or m["intent"].casefold()==intent)
                                 and (not minimum or m["volume"] is not None and m["volume"]>=int(minimum)))
                     visible = [(k,p) for k,p in visible if any(qualifies(q) for q in p["terms"])]
-                    ctx.update(metric_filters={k:state[k] for k in ("metrics","intent","min_demand") if k in state},
+                    buckets = {
+                        "": ("All Pages",visible),
+                        "assigned": ("Assigned URLs",[(k,p) for k,p in visible if p["target"]]),
+                        "unassigned": ("Unassigned",[(k,p) for k,p in visible if not p["target"]]),
+                        "questions": ("Questions",[(k,p) for k,p in visible if any(measures[q]["question"] for q in p["terms"])]),
+                    }
+                    bucket = args.get("bucket","")
+                    if bucket not in buckets:
+                        raise HTTPException(400,"Unknown page filter.")
+                    visible = buckets[bucket][1]
+                    filters = {k:state[k] for k in ("metrics","intent","min_demand") if k in state}
+                    ctx.update(metric_filters=dict(filters,bucket=bucket),filters=filters,bucket=bucket,
+                               buckets={k:(title,len(rows)) for k,(title,rows) in buckets.items()},
                                intent_choices=sorted({m["intent"] for m in measures.values() if m["intent"]}))
                     if args.get("download"):
                         return table_export("saved-plan",["Plan","Version","Scope","Page","Parent","Target","Tag","Phrase","Capture","Source list","List market",*headings],
@@ -514,6 +575,16 @@ def register_content(app,history,detail,artifact,load_bundle,form,link,render):
                         offset=max(0,int(args.get("offset","0")))
                     except ValueError:
                         raise HTTPException(400,"Invalid plan offset.") from None
+                    if offset>=len(visible):
+                        offset = 0
+                    topics = {}
+                    for key, page in visible:
+                        root = page["parent"] or key
+                        topics.setdefault(root,dict(title=entries[root]["terms"][0],pages=[],count=0))
+                        topics[root]["pages"].append((key,page))
+                        topics[root]["count"] += len(page["terms"])
+                    ctx.update(topics=topics,keyword_count=sum(t["count"] for t in topics.values()),
+                               origin_page=next(iter(entries.values())))
                     ctx.update(visible_pages=visible[offset:offset+25],plan_filter=args.get("filter",""),
                                offset=offset,total_pages=len(visible))
                 assignments = {}

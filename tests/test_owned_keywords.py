@@ -114,3 +114,51 @@ def test_project_to_owned_keywords_and_list(tmp_path):
         assert not cells[-2].a
         assert phrase in dom(c.get(str(plan.url))).text
     assert json.loads((ws.runs_dir/chosen/"dataset.json").read_text("utf8"))["source"]["gsc"]==rid
+
+
+def test_existing_pages_review(tmp_path):
+    from seo_analysis.research.owned_keywords import page_choices
+    from seo_analysis.storage.editorial import load_plan
+
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    data = sample()
+    a,b,c,d = "کتاب فارسی","كتاب فارسی","English control","unseen"
+    terms = [a,b,c,d]
+    url = "https://example.test/books"
+    data["pairs"] = [dict(date="2026-01-14",query=q,url=u,impressions=n,clicks=0)
+                     for q,u,n in [(a,url,8),(a,url+"/old",9),(b,url,4),(c,url,1),(c,url+"/en",1)]]
+    data["pairs"].append(dict(date="2026-01-13",query=a,url=url,impressions=3,clicks=1))
+    pages = page_choices(data,terms)["pages"]
+    assert pages[a][0]==dict(url=url,impressions=11,clicks=1)
+    assert pages[b][0]["impressions"]==4 and not pages[d]
+    for invalid in [dict(pairs=data["pairs"]*2),dict(source=data["source"] | dict(capped=True)),
+                    dict(pairs=[data["pairs"][0] | dict(url="bad")])]:
+        with pytest.raises(ValueError):
+            page_choices(data | invalid,terms)
+    for project in ("Site","Other"):
+        history.add_project(project,website="https://example.test/")
+        KeywordStore(history).create_list(project,"Books","IR",[(q,"") for q in terms])
+    rid = publish(history,"Site","synthetic",TOOL,FILE,data,data["source"],{})
+    origin = "http://127.0.0.1:8766"
+    path = "/seo/keyword-strategy-builder?project=Site&source_list=Books&gsc="+rid
+    action = "/seo/content/action"
+    with TestClient(create_studio(ws),base_url=origin,headers={"Origin":origin}) as client:
+        assert client.get(path.replace("Site","Other")).status_code==404
+        preview = BeautifulSoup(client.get(path).content,"html.parser")
+        assert "tied leaders" in preview.text and "No exact page evidence" in preview.text
+        chosen = {s["aria-label"][11:]:s for s in preview.select('select[form="make-plan"]')}
+        assert not chosen[c].select("option[selected]")
+        form = {i["name"]:i["value"] for i in preview.select("#make-plan input")}
+        assert client.post(action,data=form | dict(gsc="")).status_code==409
+        assert client.post(action,data=form | {chosen[a]["name"]:"99"}).status_code==400
+        for q in (a,b):
+            form[chosen[q]["name"]] = chosen[q].select_one("option[selected]")["value"]
+        form[chosen[c]["name"]] = "1"
+        result = client.post(action,data=form)
+        assert result.status_code==200
+        pid = result.url.params["plan"]
+        history.set_google_connection("Site","gsc","https://other.test/","Other")
+        assert client.post(action,data=form).status_code==409
+    saved = load_plan(History(ws),"Site",pid)
+    assert {p["target"]:set(p["terms"]) for p in saved["pages"].values()}=={url:{a,b},url+"/en":{c},"":{d}}

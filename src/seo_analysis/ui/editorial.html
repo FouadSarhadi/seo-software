@@ -35,25 +35,32 @@
 @media(max-width:1050px){.editorial .workspace{display:block}}
 </style>
 <div class="editorial">
-<p class="crumbs">SEO / Content ideas / {{ project }}</p><div class="page-head"><h1>{{ title }}</h1></div>
+<p class="crumbs">SEO / {{ 'Keyword Research' if report=='keyword-strategy-builder' else 'Content ideas' }} / {{ project }}</p>
+{% if plan %}<a href="{{ seo_url(report,project=project) }}">← Go to all lists</a>{% endif %}
+<div class="page-head"><h1>{{ title }}{% if plan %}: <a href="{{ seo_url(report,project=project,plan=plan.plan,layout='map') }}"><bdi>{{ plan.name }}</bdi></a>{% endif %}</h1></div>
 {% if not project %}<a href="/seo/projects">Create a project to begin</a>{% else %}
+{% if not plan %}
 <nav class="tabs">{% for slug,name in content_reports.items() %}<a href="{{ seo_url(slug,project=project,doc=doc if slug in ['seo-writing-assistant','on-page-seo-checker'] else '') }}" {% if slug==report %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
 {% if report in ['keyword-strategy-builder','seo-content-template'] %}
-<form class="controls">{{ field('project',project) }}{% if list_preview %}{{ field('source_list',list_preview.name) }}{% endif %}<label>Search corpus<select name="dataset">{% if list_preview %}<option value="">List only</option>{% endif %}{% if report=='seo-content-template' %}<option value="">Manual brief</option>{% elif brief and not list_preview %}<option value="">Project brief</option>{% endif %}
-{% for r in datasets %}<option value="{{ r.id }}" {% if state.dataset==r.id %}selected{% endif %}>{{ r.started[:19] }} · {{ r.id[:8] }}</option>{% endfor %}</select></label><button>Open corpus</button>
+<form class="controls">{{ field('project',project) }}{% if list_preview %}{{ field('source_list',list_preview.name) }}
+{% if list_preview.options %}<label>Search Console pages<select name="gsc"><option value="">Off</option>
+{% for id,item in list_preview.options.items() %}<option value="{{ id }}" {% if id==list_preview.source %}selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>{% endif %}
+{% endif %}<label>Search corpus<select name="dataset">{% if list_preview %}<option value="">List only</option>{% endif %}{% if report=='seo-content-template' %}<option value="">Manual brief</option>{% elif brief and not list_preview %}<option value="">Project brief</option>{% endif %}
+{% for r in datasets %}<option value="{{ r.id }}" {% if state.dataset==r.id %}selected{% endif %}>{{ r.started[:19] }} · {{ r.id[:8] }}</option>{% endfor %}</select></label><button>{{ 'Review pages' if list_preview and list_preview.options else 'Open corpus' }}</button>
 <a href="{{ seo_url('keyword-overview',project=project) }}">Import observations</a></form>
 {% if scopes %}<form class="controls">{{ field('project',project) }}{{ field('dataset',state.dataset) }}
-{% if list_preview %}{{ field('source_list',list_preview.name) }}{% endif %}<label>Date UTC / engine / market / language / device / depth<select name="scope">{% for k,v in scopes.items() %}<option value="{{ k }}" {% if k==state.scope %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label><button>Use snapshot</button></form>
+{% if list_preview %}{{ field('source_list',list_preview.name) }}{{ field('gsc',list_preview.source) }}{% endif %}<label>Date UTC / engine / market / language / device / depth<select name="scope">{% for k,v in scopes.items() %}<option value="{{ k }}" {% if k==state.scope %}selected{% endif %}>{{ v[0] }}</option>{% endfor %}</select></label><button>Use snapshot</button></form>
 {% elif state.dataset %}<p>No complete comparable observations in this corpus.</p>{% endif %}
+{% endif %}
 {% endif %}
 {% if report=='keyword-strategy-builder' %}
 {% macro measurement(q) %}{% if list_origin and q not in captures %}<small>No exact capture</small>{% endif %}{% set m=measures[q] %}
 {% if m.question %}<small>Question pattern</small>{% endif %}
 {% if state.metrics %}<small>{% if m.status=='Matched' %}Volume {{ m.volume if m.volume is not none else 'unknown' }} / {{ m.intent or 'Unknown intent' }}{% if m.source!=q %} (catalog phrase <bdi>{{ m.source }}</bdi>){% endif %}{% else %}{{ m.status }}{% endif %}</small>{% endif %}
 {% endmacro %}
-{% if snapshot %}<form class="controls" aria-label="Strategy measurements">
+{% macro measurements() %}{% if snapshot %}<form class="controls" aria-label="Strategy measurements">
 {{ field('project',project) }}{{ field('layout','map' if map_view else 'table') }}
-{% if plan %}{{ field('plan',plan.plan) }}{{ field('filter',plan_filter) }}{% else %}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}{% endif %}
+{% if plan %}{{ field('plan',plan.plan) }}{{ field('filter',plan_filter) }}{{ field('bucket',bucket) }}{% else %}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}{% endif %}
 {% if catalog_options %}<label>Keyword catalog<select name="metrics"><option value="">Off</option>
 {% for id,name in catalog_options.items() %}<option value="{{ id }}" {% if state.metrics==id %}selected{% endif %}>{{ name }} / {{ id[:8] }}</option>{% endfor %}</select></label>{% if plan and state.metrics %}
 <label>Intent<select name="intent"><option value="">All</option>{% if state.intent and state.intent not in intent_choices %}<option selected>{{ state.intent }}</option>{% endif %}{% for label in intent_choices %}<option {% if state.intent==label %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
@@ -63,30 +70,37 @@
 {% endif %}<button>Show measurements</button>
 {% else %}<a href="{{ seo_url('keyword-magic-tool',project=project) }}">Import a keyword catalog</a>{% endif %}
 <small>{{ snapshot.locale }} / {{ snapshot.observed }}. Volume and intent come from one matching catalog row per phrase. Question patterns use wording. Neither changes URL groups.</small></form>{% endif %}
+{% endmacro %}{% if not plan %}{{ measurements() }}{% endif %}
 {% macro plan_fields(op,key) %}{{ action(op) }}{{ field('plan',plan.plan) }}{{ field('base',plan.version) }}{{ field('key',key) }}{% endmacro %}
-{% if plans %}<nav class="match-strip" aria-label="Saved plans">{% for p in plans %}<a href="{{ seo_url(report,project=project,plan=p.plan,layout='map') }}" {% if plan and p.plan==plan.plan %}aria-current="page"{% endif %}>{{ p.name }} · v{{ p.version }}</a>{% endfor %}</nav>{% endif %}
+{% if plans and not plan %}<nav class="match-strip" aria-label="Saved plans">{% for p in plans %}<a href="{{ seo_url(report,project=project,plan=p.plan,layout='map') }}" {% if plan and p.plan==plan.plan %}aria-current="page"{% endif %}>{{ p.name }} · v{{ p.version }}</a>{% endfor %}</nav>{% endif %}
 {% if list_preview %}
 <section><h2>Plan <bdi>{{ list_preview.name }}</bdi> / {{ list_preview.market }}</h2>
-<p>{{ list_preview.total }} phrases / {{ list_preview.matched|length }} exact captures. Choose a search corpus above to group phrases by shared organic results. Each phrase without a matching capture starts on its own page.</p>
+<p>{{ list_preview.total }} phrases / {{ list_preview.matched|length }} exact captures. Choose a search corpus above to group phrases by shared organic results. Unassigned phrases without a capture start separately.</p>
 <a href="{{ seo_url('saved-keywords',project=project,list=list_preview.name) }}">Back to saved keywords</a>
 {% if not state.dataset or state.scope %}
-<form class="controls" method="post" action="/seo/content/action">{{ action('plan') }}
-{{ field('source_list',list_preview.name) }}{{ field('stamp',list_preview.stamp) }}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}
+{% set review=list_preview.review %}
+{% if review %}<p>Search Console · {{ review.start }} – {{ review.end }} · all markets and devices. The page with the most impressions is selected unless tied. Choose another URL or leave it unassigned. Keywords with the same chosen URL share one page. Multiple URLs alone do not prove competition.</p>{% endif %}
+<form id="make-plan" class="controls" method="post" action="/seo/content/action">{{ action('plan') }}
+{{ field('source_list',list_preview.name) }}{{ field('stamp',list_preview.stamp) }}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}{{ field('gsc',list_preview.source) }}
 <label>Plan name<input name="name" maxlength="100" required value="{{ list_preview.name }}"></label><button>Create plan from list</button></form>
 <p>This saves a copy. Editing your list later will not change this plan or start tracking.</p>
-<div class="table"><table aria-label="List plan preview"><tr><th>Group</th><th>Phrase</th><th>Search evidence</th></tr>
+<div class="table"><table aria-label="List plan preview"><tr><th>Search group</th><th>Keyword</th>{% if review %}<th>Existing page · impressions / clicks</th>{% endif %}<th>Search evidence</th></tr>
 {% for terms in list_preview.groups %}{% set n=loop.index %}{% for q in terms %}<tr><td>{{ n }}</td><td dir="auto">{{ q }}</td>
+{% if review %}{% set choices=review.pages[q] %}<td>{% if choices %}
+<select form="make-plan" style="max-width:min(420px,70vw)" aria-label="Target for {{ q }}" name="url{{ list_preview.terms.index(q) }}">
+<option value="">Unassigned</option>{% for c in choices %}<option value="{{ loop.index0 }}" {% if loop.first and (loop.last or c.impressions>choices[1].impressions) %}selected{% endif %}>{{ c.impressions }} / {{ c.clicks }} · {{ c.url }}</option>{% endfor %}</select>
+{% if choices|length>1 %}<small>{{ choices|length }} pages{% if choices[0].impressions==choices[1].impressions %} · tied leaders{% endif %}</small>{% endif %}
+{% else %}No exact page evidence{% endif %}</td>{% endif %}
 <td>{% if q in list_preview.matched %}<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=list_preview.matched[q].id) }}">Open capture</a>{% else %}No exact capture{% endif %}</td></tr>{% endfor %}{% endfor %}
 </table></div>{% else %}<p>Choose another corpus for {{ list_preview.market }} or use List only.</p>{% endif %}</section>
 {% elif plan %}
-{% if list_origin %}<p>Copied from <bdi>{{ list_origin }}</bdi>. No exact capture means ranking evidence is unavailable.</p>{% endif %}
-<div class="page-head"><h2>{{ plan.name }} · v{{ plan.version }}</h2><a class="button" href="{{ seo_url(report,project=project,plan=plan.plan,filter=plan_filter,download=1,**metric_filters) }}">Export filtered plan</a></div>
-<nav class="tabs">{% for layout,label in [('table','Strategy table'),('map','Page map')] %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout=layout,filter=plan_filter,**metric_filters) }}" {% if map_view==(layout=='map') %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% include 'strategy_overview.html' %}
+{{ measurements() }}
 <form class="controls">{{ field('project',project) }}{{ field('plan',plan.plan) }}{% for k,v in metric_filters.items() %}{{ field(k,v) }}{% endfor %}{{ field('layout','map' if map_view else 'table') }}<label>Phrase, URL or tag<input name="filter" value="{{ plan_filter }}" dir="auto"></label><button>Filter plan</button></form>
 {% if total_pages>25 %}<nav class="tabs">{% for start in range(0,total_pages,25) %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout='map' if map_view else 'table',filter=plan_filter,offset=start,**metric_filters) }}" {% if start==offset %}aria-current="page"{% endif %}>{{ start+1 }}–{{ [start+25,total_pages]|min }}</a>{% endfor %}</nav>{% endif %}
 {% if plan.version>1 %}<form class="controls" method="post" action="/seo/content/action">{{ plan_fields('undo','') }}<label>Earlier plan<select name="version">{% for v in range(plan.version-1,0,-1) %}<option value="{{ v }}">v{{ v }}</option>{% endfor %}</select></label><button>Restore as new version</button></form>{% endif %}
 {% if map_view %}<p>Each pillar is a main page. Choose a pillar under Edit page to nest a supporting page. Merging keeps the destination URL and tag. Restore an earlier version to undo a change.</p>
-{% for key,p in visible_pages %}<section class="{{ 'branch' if p.parent else '' }}" data-plan-page="{{ key }}">
+{% for key,p in visible_pages %}<section id="page-{{ key }}" class="{{ 'branch' if p.parent else '' }}" data-plan-page="{{ key }}">
 <small>{{ 'Subpage of ' ~ plan.pages[p.parent].terms[0] if p.parent else 'Pillar' }} · {{ p.tag or 'Untagged' }}</small>
 <h3 dir="auto">{{ p.terms[0] }}</h3><p>{{ p.target or 'Unassigned' }}</p>
 {% for q in p.terms %}{% if q in captures %}<a href="{{ seo_url('keyword-overview',project=project,dataset=state.dataset,capture=captures[q].id) }}"><bdi>{{ q }}</bdi></a> {% else %}<bdi>{{ q }}</bdi> {% endif %}{{ measurement(q) }}{% endfor %}
@@ -102,8 +116,12 @@
 <a href="{{ seo_url('seo-content-template',project=project,plan=plan.plan,key=key) }}">Build template</a>
 {% for draft in assignments.get(as_tuple(p.terms|sort(case_sensitive=true)),[]) %} · <a href="{{ seo_url('seo-writing-assistant',project=project,doc=draft.document) }}">Draft · {{ draft.target }}</a>{% endfor %}</section>
 {% else %}<p>No matching pages.</p>{% endfor %}
-{% else %}<div class="table"><table><tr><th>Phrase</th><th>Measurements</th><th>Page</th><th>Pillar</th><th>Tag</th><th>Target</th></tr>
-{% for key,p in visible_pages %}{% for q in p.terms %}<tr><td dir="auto">{{ q }}</td><td>{{ measurement(q) }}</td><td><a href="{{ seo_url('seo-content-template',project=project,plan=plan.plan,key=key) }}">{{ p.terms[0] }}</a></td><td>{{ plan.pages[p.parent].terms[0] if p.parent else 'Main page' }}</td><td>{{ p.tag }}</td><td>{{ p.target or 'Unassigned' }}</td></tr>{% endfor %}{% endfor %}</table></div>{% endif %}
+{% else %}<div class="table"><table aria-label="Strategy keywords"><tr><th>Keyword</th><th>Intent</th><th>Topic</th><th>Page</th><th>Volume</th><th>Tag</th><th>Target</th></tr>
+{% for key,p in visible_pages %}{% for q in p.terms %}{% set m=measures[q] %}<tr>
+<td><a href="{{ seo_url(report,project=project,plan=plan.plan,layout='map',filter=plan_filter,offset=offset,**metric_filters) }}#page-{{ key }}"><bdi>{{ q }}</bdi></a>{{ measurement(q) }}</td>
+<td>{{ m.intent or '—' }}</td><td dir="auto">{{ plan.pages[p.parent or key].terms[0] }}</td>
+<td><a href="{{ seo_url('seo-content-template',project=project,plan=plan.plan,key=key) }}"><bdi>{{ p.terms[0] }}</bdi></a></td><td>{{ m.volume if m.volume is not none else '—' }}</td>
+<td>{{ p.tag }}</td><td>{{ p.target or 'Unassigned' }}</td></tr>{% endfor %}{% endfor %}</table></div>{% endif %}
 {% else %}
 {% if captures or brief %}<form class="controls" method="post" action="/seo/content/action">{{ action('plan') }}{{ field('dataset',state.dataset) }}{{ field('scope',state.scope) }}<label>Plan name<input name="name" maxlength="100" required></label><button>{{ 'Save as plan' if captures else 'Plan latest 50 brief items' }}</button></form>{% endif %}
 <nav class="tabs"><a href="{{ seo_url(report,**state) }}">Strategy table</a><a href="{{ seo_url(report,layout='map',**state) }}">Page map</a><a href="{{ seo_url(report,download=1,**state) }}">Export membership</a></nav>

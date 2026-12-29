@@ -4,7 +4,7 @@ UI2,30,55,docs/seo-workspace/M1_VISUAL_REVIEW.md,Five pilots with global search 
 UI3,30,30,docs/seo-workspace/review.cjs,Desktop and phone journeys cover mixed scripts and keyboard paths,Full focus and RTL review
 A1,55,55,tests/test_search_diagnostics.py,Separate click changes and overlapping pages,Validate alternative explanations on a real site
 A2,30,30,tests/test_discovery.py,Traversal and spelling cases,Representative intent and relevance labels
-A3,30,30,tests/test_editorial.py,List to plan and brief,Tree editing and competing pages
+A3,30,30,tests/test_editorial.py,Editable topic tree and Search Console page selection through brief,Verify prioritization by intent and search overlap against labelled competitors
 A4,55,75,tests/test_studio_audit.py,Top issues to affected page and verification with missing pages unassessed,Calibrate ordering on real sites
 A5,30,30,tests/test_w4.py,Matched ranking panels,Discover peers and acquire coverage without prepared exports
 A6,30,30,tests/test_panels.py,Local citations and volatility records,Representative sources and Persian editorial review

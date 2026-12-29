@@ -330,7 +330,7 @@ def test_saved_plan_and_restore(tmp_path):
         chosen=root+"&plan="+pid+"&metrics="+run+"&intent=Informational&min_demand=0"
         screen=dom(client.get(chosen))
         assert "Volume 0 / Informational" in screen.text and "red car" not in screen.text
-        assert "Volume 0 / Informational" in dom(client.get(screen.find("a",string="Page map")["href"])).text
+        assert "Volume 0 / Informational" in dom(client.get(screen.find("a",string="Topics and pages")["href"])).text
         data=client.get(screen.find("a",string="Export filtered plan")["href"])
         row,=csv.DictReader(StringIO(data.content.decode("utf-8-sig")))
         assert row["Volume"]=="0" and row["Provider intent"]=="Informational" and row["Catalog"]==run
@@ -343,7 +343,13 @@ def test_saved_plan_and_restore(tmp_path):
         main,child=sorted(pages(),key=lambda k:-len(pages()[k]["terms"]))
         assert client.get(root.replace("Editorial","Other")+"&plan="+pid).status_code==404
         props=dict(plan=pid,key=child,parent=main,target="https://example.test/bike",tag="Guide")
-        dom(action("assign",base=1,**props))
+        tree=dom(action("assign",base=1,**props))
+        assert len(tree.select(".topic-cluster"))==1
+        assert {a["href"] for a in tree.select(".topic-cluster a")}=={"#page-"+main,"#page-"+child}
+        assigned=dom(client.get(tree.select_one('.strategy-choices a[href*="bucket=assigned"]')["href"]))
+        assert [p["data-plan-page"] for p in assigned.select("[data-plan-page]")]==[child]
+        assert "bucket=assigned" in assigned.find("a",string="Table")["href"]
+        assert "bucket=assigned" in assigned.find("a",string="Export filtered plan")["href"]
         assert action("assign",base=1,**props).status_code==409
         assert action("assign",base=2,plan=pid,key=main,parent=child).status_code==400
         dom(action("merge",base=2,plan=pid,key=child,dest=main))

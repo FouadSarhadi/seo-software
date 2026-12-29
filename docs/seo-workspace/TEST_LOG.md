@@ -1,5 +1,12 @@
 # Sherlock developer regression log
 
+## M3 existing pages and Strategy Builder
+
+Based on 369393f. Repeat with the focused check below including tests/test_keyword_workspace.py and --pilot. 29 tests passed. Edge at 1440 and 390 exercised a synthetic Google refresh, keyword selection, saving, existing URL review, assigned filter, keyboard topic jump, Table return and prefilled brief. Tests cover exact Persian variants, English tie, override, partial and changed property rejection, isolation, parent and child links, move, merge, restore and filter persistence. Ruff, mypy and guide checks passed. The pilot is included in the next approved CI push.
+
+Independently grouped a local saved report by raw query and exact URL in SQLite for its final 28 days. Compared both aggregated metrics for every pair in the property query set. No mismatches. No live sync or user project edits. See [visual scope and limits](OWNED_KEYWORDS.md). UI2 stays at 55 pending the rest of the workflow. A3 stays at 30 until representative prioritization is demonstrated. Product evidence remains 50.30 with 97 weight assessed. Keep the 63.41 historical estimate pending the broader screen review. No owner test due.
+
+
 ## M3 site queries to planning and tracking
 
 Based on 614c119. The [site-query guide](OWNED_KEYWORDS.md) records the source semantics and independent offline SQL comparison. Run the compact check with tests/test_owned_keywords.py, tests/test_discovery.py, tests/test_local_capture.py, tests/test_studio_entry.py, tests/test_editorial.py, tests/test_keyword_workspace.py and tests/test_owned_workflow.py plus --pilot. All 34 tests passed with one existing TestClient warning. Ruff and mypy passed. The browser pilot checks the two-day example for 16 clicks and 80 impressions at 1440 and 390 pixels. J2 gains one weighted point. No reference layout score change.

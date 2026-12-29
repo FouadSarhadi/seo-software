@@ -1,0 +1,43 @@
+<style>
+.strategy-meta,.topic-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;font-size:13px}
+.strategy-meta{margin:8px 0 16px}
+.topic-panel{background:white;border:1px solid #dfe3eb;border-radius:6px;margin:14px 0}
+.topic-heading{padding:10px 16px;border-bottom:1px solid #e6e8ed}
+.topic-heading strong{font-size:16px}
+.topic-heading a{margin-inline-start:auto}
+.topic-cloud{display:flex;align-items:center;justify-content:safe center;gap:22px;overflow:auto;padding:16px;max-height:340px}
+.topic-cluster{display:flex;align-items:center;gap:14px;flex-shrink:0}
+.topic-cluster>div{display:grid;gap:6px;max-height:245px;overflow:auto;padding:5px}
+.topic-cluster a{position:relative;display:grid;place-content:center;text-align:center;gap:3px;max-width:170px;padding:8px;color:#234497;border-radius:24px;background:#edf1ff;overflow-wrap:anywhere;font-size:13px}
+.topic-cluster .hub{width:128px;min-height:128px;border-radius:50%;background:linear-gradient(145deg,#e6dbff,#b9dbff);outline:1px solid #d6deff;outline-offset:6px}
+.topic-cluster bdi{background:#f5f6ff;padding:3px 6px;border-radius:8px}
+.topic-cluster a:hover,.topic-cluster a:focus-visible{outline:2px solid #1476ed}
+.editorial [data-plan-page]{scroll-margin-top:95px;overflow-wrap:anywhere}
+.editorial [data-plan-page]:target{outline:2px solid #578bfa;outline-offset:4px}
+.strategy-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));background:white;border:1px solid #dfe3eb;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.strategy-choices a{padding:12px 16px;border:1px solid #e6e8ed}
+.strategy-choices a[aria-current],.strategy-choices a:focus-visible{background:#f1f5ff;border-color:#7899ff}
+.strategy-choices strong{margin-inline-start:6px;color:#191b23}
+</style>
+<div class="strategy-meta">
+{% if list_origin %}<a href="{{ seo_url('saved-keywords',project=project,list=list_origin) }}">Copied from <bdi>{{ list_origin }}</bdi></a> <span>Market: {{ origin_page.list_market }}</span>{% endif %}
+<span>Keywords: <strong>{{ keyword_count }}</strong></span><span>Version {{ plan.version }}</span>
+{% if origin_page.review_source %}<span>Search Console review · {{ origin_page.review_start }} – {{ origin_page.review_end }} · {{ origin_page.review_source[:7] }}</span>{% endif %}
+</div>
+<nav class="tabs" aria-label="Strategy views">{% for layout,label in [('map','Topics and pages'),('table','Table')] %}
+<a href="{{ seo_url(report,project=project,plan=plan.plan,layout=layout,filter=plan_filter,offset=offset,**metric_filters) }}" {% if map_view==(layout=='map') %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<div class="topic-panel"><div class="topic-heading">
+<strong>{{ 'Topical Overview' if map_view else 'Keywords' }}</strong>
+<span>{{ topics|length }} topic{{ "" if topics|length==1 else "s" }}, {{ total_pages }} page{{ "" if total_pages==1 else "s" }}{% if total_pages>25 %} · showing {{ offset+1 }}–{{ offset+visible_pages|length }}{% endif %}</span>
+<a href="{{ seo_url(report,project=project,plan=plan.plan,filter=plan_filter,download=1,**metric_filters) }}">Export filtered plan</a></div>
+{% if map_view and visible_pages %}<nav class="topic-cloud" aria-label="Topic map">
+{% set ids=visible_pages|map(attribute=0)|list %}
+{% for root,t in topics.items() %}{% set nodes=t.pages|selectattr(0,'in',ids)|list %}
+{% if nodes %}<div class="topic-cluster">
+{% if root in ids %}<a href="#page-{{ root }}" class="hub"><bdi>{{ t.title|truncate(42) }}</bdi><span>Keywords: {{ t.count }}</span></a>
+{% else %}<bdi>{{ t.title|truncate(42) }}</bdi>{% endif %}
+{% if nodes|length>1 or root not in ids %}<div>{% for key,page in nodes if key!=root %}<a href="#page-{{ key }}"><bdi>{{ page.terms[0]|truncate(42) }}</bdi></a>{% endfor %}</div>{% endif %}
+</div>{% endif %}{% endfor %}</nav>{% endif %}</div>
+<nav class="strategy-choices" aria-label="Page filters">
+{% for value,(label,count) in buckets.items() %}<a href="{{ seo_url(report,project=project,plan=plan.plan,layout='map' if map_view else 'table',filter=plan_filter,bucket=value,**filters) }}" {% if bucket==value %}aria-current="page"{% endif %}>{{ label }} <strong>{{ count }}</strong></a>{% endfor %}
+</nav>

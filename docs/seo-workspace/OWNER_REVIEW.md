@@ -1,5 +1,7 @@
 # Try Sherlock with your site
 
+For later, after the core screens have been aligned with the Semrush references. No testing is requested now.
+
 **Already connected?** Open [Start Sherlock.bat](../../Start%20Sherlock.bat) and choose your existing project. If its Dashboard already shows a report, choose **Last 28 days** and open a losing page. Use **Sync GSC** when you need a new report. Renaming the app does not require another setup.
 
 **Start with one site.** Open [Start Sherlock.bat](../../Start%20Sherlock.bat) and visit http://127.0.0.1:8766/. In Projects, enter your website and search for the market and language by name or code. Projects cover all devices. Choose **Connect GSC**. If you have a Desktop OAuth JSON file, right-click it in File Explorer, choose **Copy as path**, paste into Sherlock, then click **Continue with Google**. Select the matching property in Sherlock within five minutes and click **Use property**. Keep the 56-day first sync and choose **Last 28 days** in the report. Keep credentials on your machine. You can also use the Dashboard import option for saved reports.

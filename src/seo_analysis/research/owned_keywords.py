@@ -11,10 +11,12 @@ COLUMNS = {"site_clicks": "GSC clicks", "site_impressions": "GSC impressions",
            "site_change": "Click change", "origin": "Evidence"}
 
 
-def build_catalog(snapshot, source_id, span, supplement=None, supplement_id=""):
+def _window(snapshot, span):
     meta = snapshot["source"]
     first = date.fromisoformat(meta["period_start"])
     end = date.fromisoformat(meta["observed"])
+    if end<first:
+        raise ValueError("Invalid snapshot dates.")
     if span==0:
         span = min(28,(end-first).days+1)
     elif span not in (7, 28, 56) or (end-first).days+1 < span:
@@ -27,6 +29,43 @@ def build_catalog(snapshot, source_id, span, supplement=None, supplement_id=""):
     required = {(end-timedelta(days=i)).isoformat() for i in range(span)}
     if not required.issubset(days) or len(set(days))!=len(days):
         raise ValueError("Incomplete daily coverage. Retry the sync in Dashboard.")
+    return start, end, prior, required
+
+
+def page_choices(snapshot, terms):
+    """Exact query/page observations across the property. Never add these to query totals."""
+    from seo_analysis.core.network import HttpOrigin
+
+    start, end, _, days = _window(snapshot, 0)
+    totals = defaultdict(Counter)
+    seen = set()
+    wanted = set(terms)
+    for row in snapshot.get("pairs", []):
+        q, url, day = row.get("query"), row.get("url"), row.get("date")
+        if day not in days or q not in wanted:
+            continue
+        if not isinstance(url, str) or (q,url,day) in seen:
+            raise ValueError("Invalid or repeated daily query and page.")
+        HttpOrigin.from_url(url)
+        seen.add((q,url,day))
+        for key in ("impressions", "clicks"):
+            value = row.get(key)
+            if type(value) not in (int,float) or value<0 or not float(value).is_integer():
+                raise ValueError("Invalid page metrics.")
+            totals[q,url][key] += int(value)
+    pages = {q:[] for q in terms}
+    for (q,url), counts in totals.items():
+        pages[q].append(dict(url=url, **counts))
+    for options in pages.values():
+        options.sort(key=lambda r:(-r["impressions"],r["url"]))
+    return dict(start=start.isoformat(),end=end.isoformat(),pages=pages)
+
+
+def build_catalog(snapshot, source_id, span, supplement=None, supplement_id=""):
+    meta = snapshot["source"]
+    start, end, prior, required = _window(snapshot, span)
+    first = date.fromisoformat(meta["period_start"])
+    span = len(required)
     current, previous = defaultdict(list), defaultdict(list)
     seen = set()
     for row in snapshot.get("queries", []):

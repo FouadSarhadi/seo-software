@@ -15,7 +15,7 @@ TOOL_HELP = {
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
     "keyword-magic-tool": "Open Search Console keywords to see site queries. Compare a catalog for volume and intent. Filter Declining, select phrases and save a list for planning or tracking.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
-    "keyword-strategy-builder": "Compare phrases sharing search results. Choose a matching catalog for volume and intent. Save a plan, then assign URLs and parent pages in Page map.",
+    "keyword-strategy-builder": "From Saved Keywords, choose Plan entire list. Select a Search Console report and Review pages to reuse existing URLs. In Topics and pages, pick a topic to edit its pages. Open Table to compare keywords.",
     "saved-keywords": "Choose a market and paste one phrase per line. Plan entire list previews all phrases. Choose a matching search snapshot to group them or start with one page per phrase.",
     "seo-writing-assistant": "Select a phrase or sentence to edit it. After saving, choose a project crawl to check for repeated wording. Review shared passages in context.",
     "topic-research": "Find a topic in your market. Follow branches in Mind Map or filter Explorer. Save favorites and add them to a brief.",

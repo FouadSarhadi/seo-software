@@ -74,6 +74,8 @@ jobs:
         run: uv run --no-project --with python-docx==1.2.0 python docs/seo-workspace/build_guides.py --check
       - name: Exercise Sherlock journeys and 120 route checks with synthetic fixtures
         run: uv run --locked --extra google --extra browser python docs/seo-workspace/rehearse.py --review --no-screenshots
+      - name: Exercise desktop and phone pilots including synthetic Google page review
+        run: uv run --locked --extra google --extra browser python docs/seo-workspace/rehearse.py --pilot
       - name: Check Persian keyword planning and local repair verification
         run: uv run --locked --extra google --extra browser python docs/seo-workspace/rehearse.py --practice
   quality:
