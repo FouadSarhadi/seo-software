@@ -8,6 +8,17 @@
 {% if studio_script %}
 {% if not bulk %}
 <div class="controls magic-acquire">
+{% if owned_sources %}
+<details class="owned-source"><summary>Search Console keywords</summary>
+<form method="post" class="controls" action="/seo/discovery/owned">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Saved Web report<select name="source">{% for id,s in owned_sources.items() %}<option value="{{ id }}" {% if catalog_source and catalog_source.gsc==id %}selected{% endif %}>{{ s.label }}</option>{% endfor %}</select></label>
+<label>Period<select name="span"><option value="0">Up to 28 days</option>{% for days in [7,28,56] %}<option value="{{ days }}">Last {{ days }} days</option>{% endfor %}</select></label>
+<label>Starting keyword<input dir="auto" name="seed" value="{{ criteria.seed }}" placeholder="All site queries"></label>
+{% if originals %}<label>Compare with<select name="supplement"><option value="">Site queries only</option>{% for s in originals %}<option value="{{ s.id }}" {% if catalog==s.id %}selected{% endif %}>{{ s.label }} · {{ s.date }} · {{ s.id[:7] }}</option>{% endfor %}</select></label>{% endif %}
+<button>Explore site queries</button></form>
+<p>Uses a saved report across all countries and devices. Only identical spellings share measurements.</p></details>
+{% else %}<a href="{{ seo_url('dashboard',project=project) }}">Sync Search Console queries</a>{% endif %}
 {% if captures_for_magic %}
 <form class="controls" method="post" action="/seo/discovery/catalog">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}">
@@ -77,7 +88,15 @@
 {{ controls.columns(options,columns) }}
 {% endif %}
 <button class="secondary">Apply</button></form>{% endif %}
-<p class="magic-coverage">{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {% if origin_meta and origin_meta.reused %}Mixed dates from {{ origin_meta.first_capture[:10] }} to {% endif %}{{ catalog_source.observed }}{% endif %}</p>
+{% if catalog_source and catalog_source.gsc %}
+<section class="owned-coverage"><bdi>{{ catalog_source.property }}</bdi> · {{ catalog_source.period_start }} – {{ catalog_source.observed }} · Web · All countries and devices
+<a href="{{ seo_url('dashboard',project=project,source=catalog_source.gsc,start=catalog_source.period_start,end=catalog_source.observed) }}">Open source report</a>
+{% if catalog_source.supplement %}<p>Catalog measures only · <a href="{{ seo_url(report,project=project,catalog=catalog_source.supplement) }}">{{ catalog_source.external.provider }}</a> · {{ catalog_source.external.locale }} · {{ catalog_source.external.device or 'Device unspecified' }} · {{ catalog_source.external.observed }}</p>{% endif %}
+<p>Clicks and impressions are site observations. Volume comes only from a catalog. Missing days are unknown. Click change requires every day in both periods.{% if not catalog_source.prior %} This report has no full preceding period.{% endif %}</p>
+{% if not bulk %}<nav class="match-strip" aria-label="Keyword evidence">{% for label,value in [('All sources',''),('Site only','GSC'),('Catalog only','Catalog'),('Both','Both'),('Declining','Declining'),('Spelling variants','Variants')] %}
+<a href="{{ catalog_href(evidence=value,page=1,topic='',subtopic='') }}" {% if criteria.evidence==value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}</section>
+{% endif %}
+<p class="magic-coverage">{{ match_count }} matching rows from {{ available }} {% if catalog_source.gsc %}phrases{% else %}imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }}{% endif %} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {% if origin_meta and origin_meta.reused %}Mixed dates from {{ origin_meta.first_capture[:10] }} to {% endif %}{{ catalog_source.observed }}{% endif %}</p>
 {% if magic %}<div class="magic-counts">
 <span>Keywords <strong>{{ '{:,}'.format(distinct) }}</strong></span>
 <span>Reported volume <strong>{{ '{:,}'.format(volume_total|int if volume_total==volume_total|int else volume_total) if volume_total is not none else '—' }}</strong></span>
@@ -142,12 +161,12 @@
 <div class="table"><table><thead><tr>{% if keyword_lists or studio_script %}<th>Select</th>{% endif %}{% if magic %}{% for k in ['term'] + columns %}<th {% if k==ordering %}aria-sort="{{ 'descending' if direction=='desc' else 'ascending' }}"{% endif %}><a href="{{ catalog_href(ordering=k,direction='asc' if k==ordering and direction=='desc' or k!=ordering and k in ('term','intent','topic') else 'desc',page=1) }}">{{ 'Keyword' if k=='term' else options[k] }}</a></th>{% endfor %}
 {% else %}<th>Keyword</th>{% if studio_script %}{% for k in columns %}<th>{{ options[k] }}</th>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<th>Topic</th>{% endif %}<th>Reported volume</th>{% endif %}{% endif %}<th>Evidence</th></tr></thead><tbody>
 {% for row in keyword_rows %}<tr>{% if keyword_lists or studio_script %}<td><input type="checkbox" name="row" value="{{ row.row }}" aria-label="Select {{ row.term }}"></td>{% endif %}
-<td><bdi>{{ row.term }}</bdi></td>{% if studio_script %}{% for k in columns %}<td><bdi>{{ row[k] if row[k] is not none and row[k]!='' else '—' }}</bdi></td>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
-<td>{{ row.volume if row.volume is not none else '—' }}</td>{% endif %}<td>{% if studio_script %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term,market=catalog_country,language=catalog_language) }}">SERP history</a> &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term,intake=1,market=catalog_country) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
+<td><bdi>{{ row.term }}</bdi>{% if row.variants and row.variants>1 %}<small> · {{ row.variants }} spellings</small>{% endif %}</td>{% if studio_script %}{% for k in columns %}<td><bdi>{{ row[k] if row[k] is not none and row[k]!='' else '—' }}</bdi></td>{% endfor %}{% else %}{% if report == 'keyword-magic-tool-2-0' %}<td><bdi>{{ row.topic or '—' }}</bdi></td>{% endif %}
+<td>{{ row.volume if row.volume is not none else '—' }}</td>{% endif %}<td>{% if studio_script %}{% if catalog_source.gsc and row.site_days %}<a href="{{ seo_url('organic-traffic-insights',project=project,source=catalog_source.gsc,view='queries',q=row.term,start=catalog_source.period_start,end=catalog_source.observed) }}">Search Console</a> · {% endif %}<a href="{{ seo_url('keyword-overview',project=project,term=row.term,market=catalog_country,language=catalog_language) }}">SERP history</a> &middot; <a href="{{ seo_url('search-discovery',project=project,seed=row.term,intake=1,market=catalog_country) }}">Explore</a>{% else %}<a href="/runs/{{ catalog }}/dataset/{{ row.row }}">Source row</a>{% endif %}</td></tr>{% endfor %}
 </tbody></table></div>
 {% if studio_script %}
 <div class="seo-scope"><label>New list name<input name="new_list" maxlength="120" dir="auto" {% if not keyword_lists %}required{% endif %}></label>
-{% if not catalog_country %}<label>New list market<input name="list_market" placeholder="IR"></label>{% endif %}
+{% if not catalog_country %}<label>New list market<input name="list_market" value="{{ project_scope.market if project_scope else '' }}" placeholder="IR"></label>{% endif %}
 {% if keyword_lists %}<label>Or use an existing list<select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} &middot; {{ item.market }}</option>{% endfor %}</select></label>{% endif %}
 <button>Save selected rows</button><small>Enter a name to create a new list{% if catalog_country %} in {{ catalog_country }}{% endif %}. Equivalent spellings keep the first saved observation.</small></div>
 {% elif keyword_lists %}<div class="seo-scope"><label>Keyword list <select name="list">{% for item in keyword_lists %}<option value="{{ item.name }}">{{ item.name }} · {{ item.market }}</option>{% endfor %}</select></label><button>Save selected rows</button><small>For equivalent spellings the first source row is saved. Existing spellings stay unchanged.</small></div>
@@ -165,5 +184,5 @@
 {% if not studio_script %}<a href="{{ catalog_href(download=1) }}">Export filtered CSV</a>{% endif %}</nav>
 {% else %}{% if bulk and not criteria.terms %}<p>Enter keywords to look up in the selected export.</p>{% else %}<p>No matching keywords in this export.</p>{% endif %}{% endif %}
 {% if studio_script and topics and not bulk %}</div></div>{% endif %}
-{% else %}<p>No keyword exports are saved for this project. Choose the Keywords source type when importing.</p>{% endif %}
+{% else %}<p>{% if owned_sources %}Open Search Console keywords above to explore a saved report, or import a keyword catalog.{% else %}No keyword exports are saved for this project. Choose the Keywords source type when importing.{% endif %}</p>{% endif %}
 {% endif %}

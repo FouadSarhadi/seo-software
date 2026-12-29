@@ -1,5 +1,11 @@
 # Sherlock developer regression log
 
+## M3 site queries to planning and tracking
+
+Based on 614c119. The [site-query guide](OWNED_KEYWORDS.md) records the source semantics and independent offline SQL comparison. Run the compact check with tests/test_owned_keywords.py, tests/test_discovery.py, tests/test_local_capture.py, tests/test_studio_entry.py, tests/test_editorial.py, tests/test_keyword_workspace.py and tests/test_owned_workflow.py plus --pilot. All 34 tests passed with one existing TestClient warning. Ruff and mypy passed. The browser pilot checks the two-day example for 16 clicks and 80 impressions at 1440 and 390 pixels. J2 gains one weighted point. No reference layout score change.
+
+Optional owner check within the existing walkthrough. From a saved Web report, explore one Persian seed, decide whether its evidence justifies a new page and open the plan. Note any unexpected group or missing source. This work requires no new consent or live refresh.
+
 ## M2 live Search Console and regional evidence
 
 From d37611e on SR. [Live checks](GOOGLE_REFRESH.md) covered both reporting periods, URL and query filters, saved project scope, the Dashboard and Organic Traffic Insights. No property identifiers, actual metrics, raw data or OAuth settings are required by CI. No recurring refresh was enabled.

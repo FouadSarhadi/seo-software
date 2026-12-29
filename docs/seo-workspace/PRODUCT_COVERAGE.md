@@ -4,7 +4,7 @@
 
 **How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **63.41/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.
 
-**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** then **39.85 at 36b97d2** then **44.35 in the three-journey preview** then **45.85 after the M1 visual review** and **49.30 after M2**. All assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
+**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** then **39.85 at 36b97d2** then **44.35 in the three-journey preview** then **45.85 after the M1 visual review** then **49.30 after M2** and **50.30 with the M3 site-query journey**. All assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
 
 | Outcome | Before to preview | Example and limit |
 |---|---|---|
@@ -16,7 +16,7 @@
 | Outcome | Project preview to three journeys | Example and limit |
 |---|---|---|
 | A4 | 55 to 75 | [Crawl checks](../../tests/test_studio_audit.py) order the issue queue and preserve the original URL and rule through verification. An unseen URL stays unassessed. Priority reflects a local heuristic, pending calibration. |
-| J2 | 30 to 55 | [Persian fixtures](../../tests/test_discovery.py) test shortlist, scope and tracking with later observations. [Practice](rehearse.cjs) tests a question through a saved list, brief and plan. Regional acquisition and recurring refresh are open. |
+| J2 | 55 to 75 | [Persian fixtures](../../tests/test_discovery.py) test shortlist, scope and tracking with later observations. [Practice](rehearse.cjs) tests a question through a saved list, brief and plan. [Site queries](OWNED_KEYWORDS.md) now link a Persian shortlist to a saved plan, brief and subsequent observed mobile rank after restart. Real regional relevance remains open. |
 | J3 | 30 to 75 | [Practice](rehearse.cjs) follows the missing title to the affected page, repairs the fixture, reloads the comparison and returns to the Dashboard. [Ordinary crawl](../../tests/test_studio_audit.py) repeats the original scope. Real sites pending. |
 
 Each changed outcome weighs five points. The increases contribute 1.00, 1.25 and 2.25 respectively. The controls and sample checks do not prove large-site accuracy, search demand or live collection.

@@ -13,7 +13,7 @@ TOOL_HELP = {
     "keyword-gap": "Choose a match mode for each rival. Compare dates and open Who moved ahead? Select earlier and current ranks to see the saved results.",
     "backlink-gap": "Add a rival and choose Prospect. Check coverage first. A missing link may simply be outside the file.",
     "keyword-overview": "Open Keyword ideas to explore related searches. Compare saved SERP features or open Bulk lookup for volume history.",
-    "keyword-magic-tool": "Search a phrase, check the source and filter questions. Set volume, difficulty or cost limits when available. Select rows and name your new list.",
+    "keyword-magic-tool": "Open Search Console keywords to see site queries. Compare a catalog for volume and intent. Filter Declining, select phrases and save a list for planning or tracking.",
     "keyword-magic-tool-2-0": "Sort groups by number or volume. In Bulk lookup, save up to 1,000 phrases and compare two catalogs.",
     "keyword-strategy-builder": "Compare phrases sharing search results. Choose a matching catalog for volume and intent. Save a plan, then assign URLs and parent pages in Page map.",
     "saved-keywords": "Choose a market and paste one phrase per line. Plan entire list previews all phrases. Choose a matching search snapshot to group them or start with one page per phrase.",

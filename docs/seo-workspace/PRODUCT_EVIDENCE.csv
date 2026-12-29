@@ -13,7 +13,7 @@ D2,30,75,tests/test_local_capture.py,Scoped capture history and dated reuse thro
 D3,30,30,tests/test_studio_audit.py,HTML and rendered comparisons,Full acquisition under interruptions
 D4,30,30,tests/test_studio_links.py,Dated samples and exclusions,Independent recurring acquisition
 J1,55,55,tests/test_owned_workflow.py,Decline to stored action and later dated comparison,Verify complete flow with real account and later period
-J2,30,55,tests/test_discovery.py,Persian branch to catalog and list plus browser plan and brief and controlled campaign observations,Verify regional refresh and recurring collection
+J2,30,75,tests/test_owned_keywords.py,Persian seed through shortlist and plan to brief and fresh mobile observation after restart,Verify relevance and later regional observation on intended host
 J3,30,75,docs/seo-workspace/rehearse.cjs,Two local crawls and persisted comparison link back to project Dashboard,Repeat with representative real site
 Q1,55,55,docs/seo-workspace/rehearse.py,Independent export counts and values,Check against provider source
 Q2,55,55,tests/test_search_diagnostics.py,Missing days and incomplete periods,Check all sources and reports

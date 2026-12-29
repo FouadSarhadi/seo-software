@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from seo_analysis.core.tools import IMPORT
+from seo_analysis.research.owned_keywords import TOOL as OWNED_KEYWORDS
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.keyword_views import MODES, campaign_report, catalog_rows, matches
@@ -50,13 +51,13 @@ def table_export(name, headers, rows, format="csv"):
 def keyword_catalogs(runs, detail, artifact_path):
     catalogs = []
     for run in runs:
-        if run["tool"] != IMPORT.id or run["status"] not in {"succeeded", "partial"}:
+        if run["tool"] not in (IMPORT.id,OWNED_KEYWORDS) or run["status"] not in {"succeeded", "partial"}:
             continue
         data = detail(run["id"])
         manifest = data["manifest"]
         if manifest.get("parameters", {}).get("kind") != "keywords" or "dataset.json" not in manifest["artifacts"]:
             continue
-        catalogs.append({"id": run["id"], "label": manifest["parameters"].get("provider") or "Keyword import",
+        catalogs.append({"id": run["id"], "owned":run["tool"]==OWNED_KEYWORDS, "label": manifest["parameters"].get("provider") or "Keyword import",
                          "date": manifest["parameters"].get("observed")})
     return catalogs
 
@@ -257,6 +258,16 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
                     (criteria["language"] and language != criteria["language"]))
     if mismatch:
         rows = []
+    if source.get("gsc") and not bulk:
+        group = criteria["evidence"] = args.get("evidence","")
+        if group not in ("","GSC","Catalog","Both","Declining","Variants"):
+            raise HTTPException(400,"Unknown evidence filter.")
+        if group=="Declining":
+            rows = [r for r in rows if (r["site_change"] or 0)<0]
+        elif group=="Variants":
+            rows = [r for r in rows if r["variants"]>1]
+        elif group:
+            rows = [r for r in rows if r["origin"].split(" · ")[0]==group]
     if criteria["questions"] and not bulk:
         rows = [r for r in rows if matches(r["term"], "", "questions")]
     context.update(scope_mismatch=mismatch, catalog_country=country, catalog_language=language)

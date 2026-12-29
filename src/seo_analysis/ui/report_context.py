@@ -41,7 +41,8 @@ def selected_rows(rows, field, requested):
 
 
 def sort_keywords(rows, order, direction):
-    if order not in ("term", "volume", "topic", "row", "intent", "difficulty", "cpc_usd") or direction not in ("asc", "desc"):
+    from seo_analysis.research.owned_keywords import COLUMNS
+    if order not in ("term", "volume", "topic", "row", "intent", "difficulty", "cpc_usd", *COLUMNS) or direction not in ("asc", "desc"):
         raise HTTPException(400, "Unknown keyword sort.")
     if (order, direction) != ("volume", "desc"):
         rows.sort(key=lambda r: r["row"])

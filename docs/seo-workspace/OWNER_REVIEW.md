@@ -10,6 +10,8 @@ Compare Web search for those Pacific dates across all countries and devices. Pro
 
 **After the first sync.** In Dashboard, open **Search Console settings** and **Updates**. Manual is the default. Choose Daily or Weekly only if you want Sherlock to update the last 56 days while it is open. If a sync stops, choose **Resume**. If it fails or has gaps, choose **Retry**. You can still open the last complete report. GA4 has its own settings under Organic Traffic Insights.
 
+**Use your own queries.** Open [Keyword Magic](OWNED_KEYWORDS.md), choose **Search Console keywords**, then **Explore site queries**. Try **Declining** and save a phrase to a list. A blank change means the comparison lacks daily evidence.
+
 **Continue a search.** In **Extras → Search Discovery**, open **Search history**. Select a session, pick an uncollected phrase and choose **Review follow-up**. Enter the later results or upload saved pages from the same market, language, location and device. Confirm the actual market and time. Open **Keyword Magic** to use the combined suggestions. A dash means the search did not provide that measurement.
 
 **Find a report.** Press **Ctrl+K** or use the top search box. Choose a project if asked. A website opens Domain Overview. A phrase opens Keyword Magic. Both use saved sources. If no source matches, follow the link to add one. On a phone, the menu button opens the report list.

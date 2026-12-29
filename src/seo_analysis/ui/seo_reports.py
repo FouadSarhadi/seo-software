@@ -20,6 +20,7 @@ from seo_analysis.core.artifacts import write_json
 from seo_analysis.core.tools import AUDIT
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.regional import history_options
+from seo_analysis.research.owned_keywords import COLUMNS as SITE_COLUMNS
 from seo_analysis.ui.regional import for_seed
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
 from seo_analysis.ui.editorial import CONTENT, register_content
@@ -240,7 +241,10 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                      for term,status,found in catalog["review"] for row in found or [{}]))
             rows = catalog["keyword_rows"]
             args = request.query_params
-            ordering = args.get("ordering","volume")
+            owned = catalog.get("catalog_source",{}).get("gsc")
+            ordering = args.get("ordering","site_clicks" if owned else "volume")
+            if not owned and ordering in SITE_COLUMNS:
+                ordering = "volume"
             direction = args.get("direction","desc")
             sort_keywords(rows,ordering,direction)
             options = {"volume":"Reported volume", "topic":"Topic", "row":"Source row"}
@@ -248,6 +252,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             for key, label in (("intent","Intent"), ("difficulty","Provider KD"), ("cpc_usd","CPC (USD)")):
                 if key in mapping:
                     options[key] = label
+            if owned:
+                options = {**SITE_COLUMNS,**options}
             columns = ordered_columns(args,options)
             if args.get("export") and audits_view:
                 if not catalog["catalog"] or args.get("catalog") != catalog["catalog"]:
@@ -255,10 +261,19 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 if args.get("subset") == "selected":
                     rows = selected_rows(rows,"row",args.getlist("pick"))
                 provenance = catalog["catalog_source"]
+                extra_fields = []
+                extra_values = []
+                if owned:
+                    extra_fields = ["Search Console snapshot","Period start","Compared catalog","Catalog date",
+                                    "Catalog locale","Catalog device","Catalog rows"]
+                    ext = provenance["external"]
+                    extra_values = [owned,provenance["period_start"],provenance["supplement"],
+                                    ext["observed"],ext["locale"],ext["device"]]
                 return table_export("keyword-results",
-                    ["Keyword", *[options[k] for k in columns], "Source run", "Provider", "Locale", "Observed"],
+                    ["Keyword", *[options[k] for k in columns], "Source run", "Provider", "Locale", "Observed", *extra_fields],
                     ([r["term"], *[r[k] for k in columns], catalog["catalog"],provenance.get("provider"),
-                      provenance.get("locale"),provenance.get("observed")] for r in rows),args["export"])
+                      provenance.get("locale"),provenance.get("observed"), *extra_values,
+                      *([",".join(map(str,r["catalog_rows"]))] if owned else [])] for r in rows),args["export"])
             if download:
                 provenance = catalog.get("catalog_source", {})
                 return table_export("keyword-results",
@@ -307,6 +322,16 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                     r["id"]:detail(r["id"])["manifest"]["parameters"] for r in runs
                     if r["tool"]=="studio.discovery" and r["status"]=="succeeded"}
                 catalog["project_scope"] = history.search_defaults(project)
+                if not catalog["bulk"]:
+                    from seo_analysis.ui.dashboard import catalog as gsc_sources
+                    from seo_analysis.research.owned import mapping as property_match
+                    bound = history.google_connection(project,"gsc")
+                    sites = history.targets(project)
+                    catalog["owned_sources"] = {rid:item for rid,item in gsc_sources(history,project).items()
+                        if item["native"] and item["status"]=="succeeded"
+                        and property_match(sites,item["property"],bound)=="Matches project website"
+                        and detail(rid)["manifest"].get("counts",{}).get("queries")}
+                    catalog["originals"] = [c for c in keyword_catalogs(runs,detail,artifact_path) if not c["owned"]]
                 criteria = catalog["criteria"]
                 prefs = catalog["project_scope"]
                 captures = catalog["captures_for_magic"]

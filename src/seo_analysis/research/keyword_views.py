@@ -5,6 +5,7 @@ from math import isfinite
 from urllib.parse import urlsplit
 
 from seo_analysis.storage.keyword_store import keyword_key
+from seo_analysis.research.owned_keywords import COLUMNS
 
 MODES = ("all", "broad", "phrase", "exact", "related", "questions")
 QUESTION_WORDS = {"چگونه", "چرا", "چیست", "چطور", "کدام", "how", "what", "why", "when", "where"}
@@ -62,6 +63,8 @@ def catalog_rows(source, seed, mode, include, exclude, topic="", bulk=()):
                     or (name == "difficulty" and value > 100)):
                 value = None
             extra[name] = value
+        if source.get("source",{}).get("gsc"):
+            extra.update({k:row.get(k) for k in (*COLUMNS,"variants","catalog_rows")})
         rows.append(dict(term=term, volume=volume, topic=group, row=row["row"],
                          intent=row.get("intent") or "", **extra))
     return sorted(rows, key=lambda row: (row["volume"] is None, -(row["volume"] or 0), row["term"], row["row"]))

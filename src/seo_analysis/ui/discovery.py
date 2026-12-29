@@ -16,7 +16,10 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from seo_analysis.ui.dashboard import catalog, FILE as PERFORMANCE
+from seo_analysis.ui.dashboard import catalog, FILE as PERFORMANCE, snapshot_bytes, parse_snapshot
+from seo_analysis.research.owned_keywords import build_catalog, TOOL as OWNED_KEYWORDS
+from seo_analysis.research.owned import mapping
+from seo_analysis.ui.keyword_routes import keyword_catalogs
 from seo_analysis.research.performance import metrics
 from seo_analysis.research.discovery import parse, replay, SURFACES
 from seo_analysis.storage.keyword_store import KeywordStore, market, text
@@ -132,6 +135,44 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
         except (ValueError,OverflowError) as exc:
             raise HTTPException(400,str(exc)[:500]) from exc
         return RedirectResponse(report_url(REPORT,project=project,source=rid,mode="auto" if baseline else ""),303)
+
+    @app.post("/seo/discovery/owned")
+    async def from_owned(request: Request):
+        fields = await form(request)
+        project = fields.get("project","")
+        rid = fields.get("source","")
+        supplement_id = fields.get("supplement","")
+
+        def prepare():
+            if not project or project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404,"Unknown project.")
+            choice = catalog(history,project).get(rid)
+            if not choice or not choice["native"] or choice["status"]!="succeeded":
+                raise HTTPException(404,"Choose a complete Search Console snapshot in this project.")
+            run = detail(rid)
+            raw, digest = snapshot_bytes(run,PERFORMANCE,artifact)
+            data = parse_snapshot(raw,run)
+            prop = data["source"].get("property")
+            if mapping(history.targets(project),prop,history.google_connection(project,"gsc"))!="Matches project website":
+                raise HTTPException(409,"Choose a snapshot matching the project website and connected property.")
+            extra = None
+            if supplement_id:
+                runs = history.list_runs(project,archived=False)
+                if not any(c["id"]==supplement_id and not c["owned"]
+                           for c in keyword_catalogs(runs,detail,artifact)):
+                    raise HTTPException(404,"Choose an original catalog from this project.")
+                extra = json.loads(artifact(detail(supplement_id),"dataset.json").read_text("utf8"))
+            try:
+                result = build_catalog(data,rid,int(fields.get("span","28")),extra,supplement_id)
+            except ValueError as exc:
+                raise HTTPException(400,str(exc)) from exc
+            identity = sha256(json.dumps([OWNED_KEYWORDS,project,digest,result],sort_keys=True).encode()).hexdigest()
+            return publish(history,project,identity,OWNED_KEYWORDS,"dataset.json",result,
+                           result["source"],{"rows":len(result["rows"])})
+
+        saved = await run_in_threadpool(prepare)
+        return RedirectResponse(report_url("keyword-magic-tool",project=project,catalog=saved,
+                                           seed=fields.get("seed","")[:512]),303)
 
     @app.post("/seo/discovery/catalog")
     async def from_capture(request: Request):

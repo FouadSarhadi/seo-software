@@ -1,6 +1,7 @@
 <form data-filter class="magic-filters" action="{{ seo_url(report) }}" method="get">
 <input type="hidden" name="project" value="{{ project }}">
 <input type="hidden" name="mode" value="{{ mode }}">
+{% if criteria.evidence %}<input type="hidden" name="evidence" value="{{ criteria.evidence }}">{% endif %}
 <input type="hidden" name="group_order" value="{{ criteria.group_order }}">
 <input type="hidden" name="ordering" value="{{ ordering }}">
 <input type="hidden" name="direction" value="{{ direction }}">

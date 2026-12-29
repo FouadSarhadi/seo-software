@@ -14,7 +14,9 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **M2 regional evidence** — [Search Discovery](REGIONAL_SEARCH.md) reopens scoped searches, carries dated branches into follow-ups and provides partial-result retries. The controlled journey reaches Keyword Magic. On the intended host, check a real local sample against the visible results and evaluate relevance. No paid source or automated Google search is required.
 
-**Next** — M3 keyword discovery to content and tracking. Use a labelled Persian topic and English control to check relevance, topic editing, overlap and later tracking. Retain real-market relevance, live GA4 and audit prioritization as external checks. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
+**M3 site queries** — [Keyword Magic](OWNED_KEYWORDS.md) now combines saved GSC queries with optional catalog evidence. The Persian seed, plan, linked brief and fresh tracking observation have a controlled regression test.
+
+**Next** — Continue M3 with labelled Persian and English topic groups, intent and SERP overlap. Verify grouping edits and competitor inspection against representative examples. Retain real-market relevance, live GA4 and audit prioritization as external checks. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 

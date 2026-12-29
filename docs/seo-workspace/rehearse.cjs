@@ -195,6 +195,15 @@ if(process.argv.includes('--pilot')){
       await updates.getByRole('button',{name:'Save refresh settings'}).click();
       await updates.locator('summary').filter({hasText:label}).waitFor();
     }
+    await p.goto(root+'keyword-magic-tool?project=Refresh');
+    await p.locator('.owned-source summary').click();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Owned selector overflow');
+    await p.getByRole('button',{name:'Explore site queries'}).click();
+    await p.getByRole('link',{name:'Open source report'}).waitFor();
+    const siteRow=p.locator('form[data-basket] tbody tr').first();
+    assert.equal(await siteRow.locator('td').nth(2).innerText(),'16');
+    assert.equal(await siteRow.locator('td').nth(3).innerText(),'80');
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Owned report overflow');
   }
   assert.deepEqual([failures,external],[[],[]]);
   console.log('Five pilot reports at 1440 and 390 OK');
