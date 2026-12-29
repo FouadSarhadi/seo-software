@@ -1,5 +1,10 @@
 # Sherlock developer regression log
 
+## SR2 regular-project Keyword Magic
+
+Check the default metrics table and Site performance switch with --pilot. Practice exercises a synthetic Google event, project-domain citation, duplicate removal and import on desktop and phone. Include tests/test_topic_sources.py for partial service failure and deduplication. Live public checks in Persian and English verified source responses, not search demand. Real Google DOM accuracy remains an external check.
+
+
 ## SR2 tab 01 • Keyword Magic
 
 See [screen map and one manual walkthrough](SR2_KEYWORD_MAGIC.md). Run check.py with tests/test_w3.py, tests/test_report_controls.py, tests/test_owned_keywords.py, tests/test_discovery.py, tests/test_local_capture.py, tests/test_studio_entry.py, tests/test_editorial.py and tests/test_keyword_workspace.py plus --pilot. Run rehearse.py --practice for the English and Persian paths. The olive oil fixture checks 5 rows, 116400 total, preview, first and repeated saves and Excel at 1340 and 390. Browser helper parser fixture runs with node tools/sherlock-google-test.cjs followed by the absolute Playwright driver/package directory. Live extension installation and Google markup are unverified. No private captures in CI. Review this tab before moving on.

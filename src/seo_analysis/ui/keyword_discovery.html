@@ -95,12 +95,17 @@
 {% endif %}
 <button class="secondary">Apply</button></form>{% endif %}
 {% if catalog_source and catalog_source.gsc %}
-<section class="owned-coverage"><bdi>{{ catalog_source.property }}</bdi> · {{ catalog_source.period_start }} – {{ catalog_source.observed }} · Web · All countries and devices
+{% if km %}<nav class="match-strip" aria-label="Keyword measurements">
+<a href="{{ catalog_href(col=keyword_columns,page=1) }}" {% if 'site_clicks' not in columns %}aria-current="page"{% endif %}>Keyword metrics</a>
+<a href="{{ catalog_href(col=site_columns,page=1) }}" {% if 'site_clicks' in columns %}aria-current="page"{% endif %}>Site performance</a>
 <a href="{{ seo_url('dashboard',project=project,source=catalog_source.gsc,start=catalog_source.period_start,end=catalog_source.observed) }}">Open source report</a>
+</nav><details><summary>Search Console · {{ catalog_source.period_start }} – {{ catalog_source.observed }} · all markets and devices</summary>{% endif %}
+<section class="owned-coverage"><bdi>{{ catalog_source.property }}</bdi> · {{ catalog_source.period_start }} – {{ catalog_source.observed }} · Web · All countries and devices
+{% if not km %}<a href="{{ seo_url('dashboard',project=project,source=catalog_source.gsc,start=catalog_source.period_start,end=catalog_source.observed) }}">Open source report</a>{% endif %}
 {% if catalog_source.supplement %}<p>Catalog measures only · <a href="{{ seo_url(report,project=project,catalog=catalog_source.supplement) }}">{{ catalog_source.external.provider }}</a> · {{ catalog_source.external.locale }} · {{ catalog_source.external.device or 'Device unspecified' }} · {{ catalog_source.external.observed }}</p>{% endif %}
 <p>Clicks and impressions are site observations. Volume comes only from a catalog. Missing days are unknown. Click change requires every day in both periods.{% if not catalog_source.prior %} This report has no full preceding period.{% endif %}</p>
 {% if not bulk %}<nav class="match-strip" aria-label="Keyword evidence">{% for label,value in [('All sources',''),('Site only','GSC'),('Catalog only','Catalog'),('Both','Both'),('Declining','Declining'),('Spelling variants','Variants')] %}
-<a href="{{ catalog_href(evidence=value,page=1,topic='',subtopic='') }}" {% if criteria.evidence==value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}</section>
+<a href="{{ catalog_href(evidence=value,col=site_columns if km and value=='Declining' else columns,page=1,topic='',subtopic='') }}" {% if criteria.evidence==value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}</section>{% if km %}</details>{% endif %}
 {% endif %}
 <p class="magic-coverage">{{ match_count }} matching rows from {{ available }} {% if catalog_source.gsc %}phrases{% else %}imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }}{% endif %} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {% if origin_meta and origin_meta.reused %}Mixed dates from {{ origin_meta.first_capture[:10] }} to {% endif %}{{ catalog_source.observed }}{% endif %}</p>
 {% if km and keyword_rows %}{% include 'magic_dialogs.html' %}{% elif magic %}<div class="magic-counts">

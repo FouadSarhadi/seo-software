@@ -807,6 +807,69 @@ if (byId('km-app')) {
     byId('km-history').showModal();
   };
   const siteForm=one('.owned-source form');
+  const expand=byId('km-expand');
+  const ideaList=byId('km-ideas');
+  const message=expand.querySelector('output');
+  const ideaSeed=expand.elements.seed;
+  const sourceLanguage=expand.elements.language;
+  if([...sourceLanguage.options].some(o=>o.value===config.language))sourceLanguage.value=config.language;
+  function showIdeas(items,note){
+    ideaList.replaceChildren();
+    const seen=new Set();
+    for(const {term,sources} of items){
+      const key=term.trim().toLowerCase();
+      if(!key || seen.has(key))continue;
+      seen.add(key);
+      const label=el('label','');
+      const check=el('input','');check.type='checkbox';check.value=term;check.checked=true;
+      label.append(check,el('bdi',term),el('small',' · '+sources.join(', ')));
+      ideaList.append(label);
+    }
+    message.textContent=seen.size+' distinct suggestions. '+note;
+    byId('km-save-ideas').hidden=!seen.size;
+  }
+  expand.onsubmit=async e=>{
+    e.preventDefault();
+    message.textContent='Checking public topics…';
+    const button=expand.querySelector('button');
+    button.disabled=true;
+    try{
+      const response=await fetch('/seo/discovery/topics',{method:'POST',body:new URLSearchParams(new FormData(expand))});
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      showIdeas(data.items,data.unavailable.length?'Unavailable: '+data.unavailable.join(', '):'Topic suggestions only. Review relevance before saving.');
+    }catch{message.textContent='Could not load topic suggestions.';}
+    finally{button.disabled=false;}
+  };
+  byId('km-save-ideas').onclick=async e=>{
+    const checked=[...ideaList.querySelectorAll('input:checked')];
+    if(!checked.length){message.textContent='Choose at least one suggestion.';return;}
+    const provider=[...new Set(checked.flatMap(c=>c.parentElement.querySelector('small').textContent.slice(3).split(', ')))].join(' + ');
+    const data=new FormData();
+    data.set('token',expand.elements.token.value);
+    data.set('project',config.project);
+    data.set('provider',provider);
+    data.set('report','keyword-magic-tool');
+    data.set('observed',new Date().toISOString().slice(0,10));
+    data.set('locale','');
+    data.set('device','');
+    const csv=['Keyword',...checked.map(c=>'"'+c.value.replaceAll('"','""')+'"')].join('\r\n');
+    data.set('file',new File([csv],'ideas.csv',{type:'text/csv'}));
+    e.target.disabled=true;
+    try{
+      const reply=await fetch('/seo/discovery/import',{method:'POST',body:data});
+      if(!reply.ok || !new URL(reply.url).searchParams.has('catalog'))throw Error();
+      location.assign(reply.url);
+    }catch{message.textContent='Import failed. Check the selected keywords.';e.target.disabled=false;}
+  };
+  function googleIdeas(seed,record){
+    byId('km-sources').open=true;
+    ideaSeed.value=seed;
+    showIdeas([...record.questions.map(term=>({term,sources:['Google questions']})),
+      ...record.related.map(term=>({term,sources:['Google related searches']}))].filter(x=>x.term.trim().toLowerCase()!==seed.trim().toLowerCase()),
+      'From your Google preview on '+record.date.slice(0,10)+'.');
+    expand.scrollIntoView({block:'center'});
+  }
   const start=byId('km-search');
   all('[data-example]').forEach(b=>b.onclick=()=>{start.elements.seed.value=b.textContent;start.elements.seed.focus();});
   function useSite(domain,seed,rid) {
@@ -946,6 +1009,16 @@ if (byId('km-app')) {
     function observation(record){
       result.replaceChildren();
       result.append(el('small','Google · browser observation · '+record.date));
+      const ownDomain=config.site?new URL(config.site).hostname.replace(/^www\./,''):'';
+      const belongs=url=>ownDomain && (new URL(url).hostname===ownDomain || new URL(url).hostname.endsWith('.'+ownDomain));
+      const position=record.organic.findIndex(r=>belongs(r.url));
+      if(ownDomain)result.append(el('p',ownDomain+' · '+(position<0?'Not in captured organic links':'Organic link '+(position+1))+' · '+(record.answer?(record.links.some(belongs)?'Cited in AI Overview':'No matching visible AI citation'):'AI citations unknown')));
+      if(record.questions.length||record.related.length){
+        const open=el('button','Review questions and related searches');
+        open.type='button';
+        open.onclick=()=>{mini.close();googleIdeas(currentTerm,record);};
+        result.append(open);
+      }
       if(record.answer){
         result.append(el('p','AI Overview · '+record.links.length+' links'),el('p',record.answer));
         for(const url of record.links)pair(result,new URL(url).hostname,'↗',url);

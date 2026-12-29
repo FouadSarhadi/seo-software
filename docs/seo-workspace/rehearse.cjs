@@ -20,6 +20,8 @@ if(process.argv.includes('--practice')){
     await p.goto(origin);
     await p.getByRole('status').getByText('Olive oil demo',{exact:true}).click();
     const search=p.locator('#km-search');
+    const example=search.locator('option').filter({hasText:'Illustrative demo'});
+    await search.locator('[name=catalog]').selectOption(await example.first().getAttribute('value'));
     await search.locator('[name=seed]').fill('olive oil');
     await snap('start');
     await search.getByRole('button',{name:'Search',exact:true}).click();
@@ -62,7 +64,20 @@ if(process.argv.includes('--practice')){
     assert((await file).suggestedFilename().endsWith('.xlsx'));
     await p.locator('#km-status + button + a').click();
     assert((await p.locator('main').innerText()).includes('Month 1 Focus'));
-    console.log('SR2 olive oil filters, overview, quick list and Excel OK',width);
+    await p.goBack();
+    await p.getByRole('button',{name:'Preview extra virgin olive oil',exact:true}).click();
+    await p.locator('#km-mini[open]').waitFor();
+    await p.evaluate(()=>document.dispatchEvent(new CustomEvent('sherlock-google',{detail:JSON.stringify({
+      query:'extra virgin olive oil',date:'2026-03-01T10:00:00Z',answer:'Example',links:['https://olive.example.test/'],
+      organic:[],questions:['Is it healthy?'],related:['extra virgin olive oil','best olive oils','best olive oils']
+    })})));
+    assert((await p.locator('[data-results]').innerText()).includes('Cited in AI Overview'));
+    await p.getByText('Review questions and related searches').click();
+    assert.equal(await p.locator('#km-ideas input').count(),2);
+    await p.locator('#km-save-ideas').click();
+    await p.locator('[data-basket]').getByText('best olive oils',{exact:true}).waitFor();
+    assert.equal(await p.locator('[data-plus]').count(),2);
+    console.log('SR2 olive oil filters, overview, quick list, Excel and Google handoff OK',width);
   }
 }
 if(process.argv.includes('--practice')){
@@ -253,6 +268,7 @@ if(process.argv.includes('--pilot')){
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Owned selector overflow');
     await p.getByRole('button',{name:'Explore site queries'}).click();
     await p.getByRole('link',{name:'Open source report'}).waitFor();
+    await p.getByRole('link',{name:'Site performance',exact:true}).click();
     const siteRow=p.locator('form[data-basket] tbody tr').first();
     assert.equal(await siteRow.locator('td').nth(2).innerText(),'16');
     assert.equal(await siteRow.locator('td').nth(3).innerText(),'80');

@@ -255,11 +255,13 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             if owned:
                 options = {**SITE_COLUMNS,**options}
             primary_magic = audits_view and report=="keyword-magic-tool" and not catalog["bulk"]
-            if primary_magic and not owned:
+            if primary_magic:
                 options = {"intent":"Intent","volume":"Reported volume","difficulty":"Provider KD",
                            "cpc_usd":"CPC (USD)","topic":"Topic","row":"Source row"}
+                if owned:
+                    options.update(SITE_COLUMNS)
             columns = ordered_columns(args,options)
-            if primary_magic and not owned and not args.getlist("col"):
+            if primary_magic and not args.getlist("col") and not args.get("export"):
                 columns = columns[:4]
             if args.get("export") and audits_view:
                 if not catalog["catalog"] or args.get("catalog") != catalog["catalog"]:
@@ -357,6 +359,9 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 from fastapi.responses import JSONResponse
                 catalog.update(magic_home=not any(k in args for k in ("catalog","seed","mode","topic","include","page","min_volume","max_volume")),
                                mean_kd=average_kd(rows),website=sites[0]["url"] if sites else "")
+                preferred = next((c["id"] for c in catalog["catalogs"] if c.get("market")
+                                  and c["market"]==prefs.get("market")),None)
+                catalog.update(preferred=preferred,site_columns=list(SITE_COLUMNS),keyword_columns=["intent","volume","difficulty","cpc_usd"])
                 if catalog["catalog"]:
                     serp = magic_observations(project,{r["term"] for r in catalog["keyword_rows"]},catalog,datasets,load_bundle)
                     catalog["magic_serp"] = serp

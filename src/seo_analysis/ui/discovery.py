@@ -136,6 +136,17 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
             raise HTTPException(400,str(exc)[:500]) from exc
         return RedirectResponse(report_url(REPORT,project=project,source=rid,mode="auto" if baseline else ""),303)
 
+    @app.post("/seo/discovery/topics")
+    async def topic_lookup(request: Request):
+        from seo_analysis.research.topic_sources import topics
+        fields = await form(request)
+        if fields.get("project") not in {p["name"] for p in history.projects()}:
+            raise HTTPException(404)
+        try:
+            return await run_in_threadpool(topics,fields.get("seed","").strip(),fields.get("language",""))
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
+
     @app.post("/seo/discovery/owned")
     async def from_owned(request: Request):
         fields = await form(request)

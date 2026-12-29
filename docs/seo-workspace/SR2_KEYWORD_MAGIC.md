@@ -32,3 +32,11 @@ The extension requests access to the active tab when clicked and loopback pages 
 ### Actual coverage
 
 The dropdown selects available sources and their markets. It cannot query an arbitrary national index. Update opens source selection. Send keywords goes to list controls. Groups and related phrases use token overlap, not a commercial semantic model. Country comparisons use matching provider, device, date and spelling. Trend lists comparable dated volumes when available. Global volume, proprietary authority, personalized traffic and page-level competitor estimates remain unavailable. A missing observation is not zero.
+
+### Regular projects
+
+Restart Sherlock after updating the code. Open Keyword Magic Tool in your project. The default table uses the regular keyword columns. On a Search Console catalog choose **Site performance** for clicks and impressions. Declining also opens these columns. Missing monthly volume, difficulty or CPC is shown as a dash.
+
+Open **Discover more keywords**, enter a public topic and select the language. **Find public topics** sends that phrase to Wikipedia title and text search and Wikidata entity search. Uncheck unrelated titles and aliases before **Open selected in Keyword Magic**. The resulting catalog stays in the project. Its date is the import date. Relevance and popularity are different. To compare with site queries, choose the new catalog under **Search Console keywords → Compare with**.
+
+After using the Google helper, inspect the first captured organic link matching your domain and whether visible AI citations link to that domain. These are sample observations. **Review questions and related searches** removes the original seed and duplicate suggestions before import. No Google or Wikimedia requests run on page load.

@@ -11,7 +11,7 @@
 <input type="search" aria-label="Seed keyword" placeholder="Enter a keyword" name="seed" value="{{ criteria.seed }}" required maxlength="512" dir="auto">
 <div class="km-line"><input type="text" placeholder="Enter connected domain" aria-label="Personalize with project domain" data-domain>
 <select name="catalog" aria-label="Database" required>
-{% for c in catalogs %}<option value="{{ c.id }}">{{ c.market or ('Site' if c.owned else 'Any') }} · {{ c.label }} {{ c.date or '' }}</option>{% endfor %}
+{% for c in catalogs %}<option value="{{ c.id }}" {% if c.id==preferred %}selected{% endif %}>{{ c.market or ('Site' if c.owned else 'Any') }} · {{ c.label }} {{ c.date or '' }}</option>{% endfor %}
 {% for id,o in owned_sources.items() %}<option value="site:{{ id }}">GSC · {{ o.label }}</option>{% endfor %}
 {% if not catalogs and not owned_sources %}<option value="setup">Add data</option>{% endif %}</select>
 <button type="submit">Search</button></div><output role="status"></output>
@@ -23,5 +23,11 @@
 <div class="km-line km-heading"><span>Database: <strong>{{ catalog_country or ('All countries' if catalog_source.gsc else 'Unspecified') }}</strong></span><span>Currency: USD</span>
 <button type="button" class="quiet" data-help>User manual</button><button type="button" class="quiet" data-history>View search history</button></div>
 {% endif %}
+<details id="km-sources"><summary>Discover more keywords · Wikipedia, Wikidata and Google</summary>
+<form id="km-expand" class="controls">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<label>Topic<input name="seed" required dir="auto" maxlength="150" value="{{ criteria.seed }}"></label>
+<label>Language<select name="language">{% for value in ['en','fa','ar','de','fr','es','tr'] %}<option>{{ value }}</option>{% endfor %}</select></label>
+<button>Find public topics</button><small>Sends only the topic and language to Wikipedia and Wikidata. For Google, open a keyword preview and choose Check Google.</small>
+<output role="status"></output></form><div id="km-ideas"></div><button hidden id="km-save-ideas" type="button">Open selected in Keyword Magic</button></details>
 <dialog id="km-help"><form method="dialog"><button aria-label="Close">×</button></form><h2>Keyword Magic Tool</h2><p>Search a broad phrase in a dated keyword catalog or your saved Search Console data. Start with a KD maximum of 49 and choose a minimum volume appropriate to your market.</p><p>I · Learn &nbsp; N · Visit a specific site &nbsp; C · Compare &nbsp; T · Act or buy</p><p>Use + to collect keywords. Open the preview beside a keyword to inspect related terms and available search results. A dash means the source did not report a value.</p></dialog>
 <dialog id="km-history"><form method="dialog"><button aria-label="Close">×</button></form><h2>Recent searches</h2><div></div></dialog>
