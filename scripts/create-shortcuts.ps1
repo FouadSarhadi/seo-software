@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Create Desktop and Start Menu shortcuts for the SEO Analysis workbench and CLI.
+    Create Desktop and Start Menu shortcuts for Sherlock and its CLI.
 
 .EXAMPLE
     powershell -File scripts\create-shortcuts.ps1
@@ -23,21 +23,21 @@ param(
 $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
-$workbench = Join-Path $repo "SEO-Workbench.bat"
+$workbench = Join-Path $repo "Start Sherlock.bat"
 $cli = Join-Path $repo "seo.bat"
-$icon = Join-Path $repo "assets\seo-analysis.ico"
+$icon = Join-Path $repo "assets\sherlock.ico"
 
 foreach ($file in @($workbench, $cli)) {
     if (-not (Test-Path $file)) { throw "Missing launcher: $file" }
 }
 
 $desktop = [Environment]::GetFolderPath("Desktop")
-$targets = @((Join-Path $desktop "SEO Analysis Workbench.lnk"),
-             (Join-Path $desktop "SEO Analysis CLI.lnk"))
+$targets = @((Join-Path $desktop "Sherlock.lnk"),
+             (Join-Path $desktop "Sherlock CLI.lnk"))
 if ($StartMenu) {
     $programs = [Environment]::GetFolderPath("Programs")
-    $targets += (Join-Path $programs "SEO Analysis Workbench.lnk")
-    $targets += (Join-Path $programs "SEO Analysis CLI.lnk")
+    $targets += (Join-Path $programs "Sherlock.lnk")
+    $targets += (Join-Path $programs "Sherlock CLI.lnk")
 }
 
 if ($Remove) {
@@ -62,9 +62,9 @@ function New-Launcher {
     Write-Host "Created $Path"
 }
 
-New-Launcher -Path $targets[0] -Script $workbench -Description "Start the local SEO Analysis workbench"
-New-Launcher -Path $targets[1] -Script $cli -Description "Run SEO Analysis commands"
+New-Launcher -Path $targets[0] -Script $workbench -Description "Start Sherlock"
+New-Launcher -Path $targets[1] -Script $cli -Description "Run Sherlock commands"
 if ($StartMenu) {
-    New-Launcher -Path $targets[2] -Script $workbench -Description "Start the local SEO Analysis workbench"
-    New-Launcher -Path $targets[3] -Script $cli -Description "Run SEO Analysis commands"
+    New-Launcher -Path $targets[2] -Script $workbench -Description "Start Sherlock"
+    New-Launcher -Path $targets[3] -Script $cli -Description "Run Sherlock commands"
 }

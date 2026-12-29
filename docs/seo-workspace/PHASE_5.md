@@ -12,6 +12,6 @@ One corpus is one project observation bundle. Within it the latest complete obse
 
 [Semrush Keyword Gap](https://www.semrush.com/knowledge-base/en/articles/18178505-keyword-gap) informs the five-target workflow. Missing requires every competitor, Untapped requires any competitor. Shared requires all targets. Stronger and Weaker compare the best rank with every competitor. The scope is organic only.
 
-[Semrush's topics announcement](https://www.semrush.com/news/478832-semrushs-new-topics-layer-helps-marketers-measure-brand-visibility-across-google-and-ai-search-in-one-view/) identifies the topic-level purpose of Organic Rankings 2.0. Studio groups by the first normalized word as an inspectable approximation. AI visibility and proprietary clustering remain unavailable. Every report uses imported observations. No remote collection runs on navigation.
+[Semrush's topics announcement](https://www.semrush.com/news/478832-semrushs-new-topics-layer-helps-marketers-measure-brand-visibility-across-google-and-ai-search-in-one-view/) identifies the topic-level purpose of Organic Rankings 2.0. Sherlock groups by the first normalized word as an inspectable approximation. AI visibility and proprietary clustering remain unavailable. Every report uses imported observations. No remote collection runs on navigation.
 
 Run tests/test_competitive.py for the sample reconciliation, cross-project isolation, multi-target classifications, dated replay and filtered export checks.

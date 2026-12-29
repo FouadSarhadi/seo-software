@@ -1,4 +1,4 @@
-"""Studio planning, evidence, editing and observed page checks."""
+"""Sherlock planning, evidence, editing and observed page checks."""
 from collections import Counter
 from difflib import unified_diff
 from html import escape

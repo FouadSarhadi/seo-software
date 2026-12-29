@@ -23,7 +23,7 @@ def parse_capture(raw, page):
     try:
         data = json.loads(raw)
     except (ValueError, RecursionError) as exc:
-        raise ValueError("Paste the complete SEO Studio page capture.") from exc
+        raise ValueError("Paste the complete Sherlock page capture.") from exc
     fields = {"url","observed","title","description","heading"}
     if (not isinstance(data,dict) or set(data)!=fields|{"version","headings","canonical"}
             or type(data["version"]) is not int or data["version"]!=1

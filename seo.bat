@@ -1,8 +1,8 @@
 @echo off
-rem Command-line front door for the SEO Analysis tools.
+rem Command-line front door for the Sherlock tools.
 rem Usage: seo.bat <command> [options]      e.g.  seo.bat audit https://example.org
 setlocal EnableExtensions
-title SEO Analysis CLI
+title Sherlock CLI
 
 call "%~dp0scripts\_find-python.bat"
 if not defined SEO_PY goto :nopython
@@ -21,7 +21,7 @@ exit /b %ERRORLEVEL%
 
 :help
 echo ============================================================
-echo   SEO Analysis - common commands
+echo   Sherlock - common commands
 echo ============================================================
 echo.
 echo   Audit a website (crawl + findings)
@@ -48,7 +48,7 @@ echo   Everything else
 echo       seo.bat tools list
 echo       seo.bat --help
 echo.
-echo   Start the browser workbench by double-clicking "SEO-Workbench.bat".
+echo   Start the browser workbench by double-clicking "Sherlock-Workbench.bat".
 echo ============================================================
 echo.
 pause

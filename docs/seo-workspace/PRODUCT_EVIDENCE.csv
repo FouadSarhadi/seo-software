@@ -20,6 +20,6 @@ Q2,55,55,tests/test_search_diagnostics.py,Missing days and incomplete periods,Ch
 Q3,30,30,src/seo_analysis/research/window_check.py,Matched observations and exclusions,Representative independent holdout
 R1,55,55,tests/test_owned_workflow.py,Project boundaries and restoration,Power loss and account review
 R2,30,30,tests/test_dashboard.py,Pagination and selected exports,Scale timings and cancellation
-R3,30,30,Start SEO Studio.bat,Local launch and dependency check,Installed upgrade and restore
+R3,30,30,Start Sherlock.bat,Local launch and dependency check,Installed upgrade and restore
 H1,,,docs/seo-workspace/OWNER_REVIEW.md,Owner review pending,Three tasks on preview
 H2,30,55,docs/seo-workspace/review.cjs,Empty project to source setup and import,Real consent failure and recovery

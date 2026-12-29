@@ -1,4 +1,4 @@
-"""Studio project identities, pinned GSC snapshots and dashboard report queries."""
+"""Sherlock project identities, pinned GSC snapshots and dashboard report queries."""
 from collections import defaultdict
 import csv
 from datetime import date, timedelta
@@ -27,7 +27,7 @@ LABELS = {"clicks": "Clicks", "impressions": "Impressions", "ctr": "CTR (%)", "p
 
 
 def portfolio(history):
-    # Additive Studio namespace. Existing history remains the owner of project deletion.
+    # Additive Sherlock namespace. Existing history remains the owner of project deletion.
     with history.transaction() as db:
         db.execute("""CREATE TABLE IF NOT EXISTS studio_projects (
             project TEXT PRIMARY KEY REFERENCES projects(name) ON DELETE CASCADE ON UPDATE CASCADE,
@@ -345,7 +345,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
             if not projects:
                 return render("seo_report", report="dashboard", title="SEO Dashboard",
                               project="", selected=None, choices={}, overview={})
-            # Use the same default as the Studio project selector. Pin it on reload.
+            # Use the same default as the Sherlock project selector. Pin it on reload.
             project = history.projects()[0]["name"]
             if not args.get("source"):
                 params = [(k, v) for k, v in args.multi_items() if k != "project"]

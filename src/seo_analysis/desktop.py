@@ -19,13 +19,14 @@ from platformdirs import PlatformDirs
 from filelock import FileLock
 import uvicorn
 
+from seo_analysis import PRODUCT_NAME
 from seo_analysis.core.artifacts import write_text
 from seo_analysis.core.workspace import Workspace
 from seo_analysis.storage.history import History, workspace_access_error as needs_writable_copy
 from seo_analysis.ui.server import create_app
 
 HOST = "127.0.0.1"
-TITLE = "SEO Workbench"
+TITLE = f"{PRODUCT_NAME} Workbench"
 LOG = logging.getLogger(__name__)
 STATE_FOLDER = "SEOAnalysisWorkbench"
 WORKSPACE_POINTER = "workspace-config.txt"
@@ -252,7 +253,7 @@ def serve_desktop(
 
 
 def main() -> int:
-    parser = ArgumentParser(prog="SEO-Workbench", description="Start the local SEO workbench.")
+    parser = ArgumentParser(prog="Sherlock-Workbench", description="Start the local Sherlock workbench.")
     parser.add_argument("--project-dir", type=Path, help="Keep launcher files and workspace data in this project.")
     parser.add_argument("--config-file", type=Path, help="Use a specific workspace configuration.")
     parser.add_argument("--state-dir", type=Path, help="Set the folder for launcher logs and recovered workspaces.")

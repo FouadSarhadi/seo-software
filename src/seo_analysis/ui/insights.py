@@ -1,4 +1,4 @@
-"""Studio source bindings, historical snapshots and Organic Traffic Insights."""
+"""Sherlock source bindings, historical snapshots and Organic Traffic Insights."""
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import date, timedelta

@@ -38,6 +38,8 @@ def test_atlas_product(tmp_path):
             response = client.get(link["href"])
             assert response.status_code == 200
             doc = BeautifulSoup(response.text, "html.parser")
+            assert doc.title.text.endswith(" | Sherlock")
+            assert doc.select_one(".sherlock-mark").get_text(strip=True) == "Sherlock"
             assert doc.select_one("aside [aria-current]").text == link.text
             assert doc.select_one("#project [selected]").text == "Persian"
             assert not doc.select(".rail")

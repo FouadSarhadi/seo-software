@@ -10,9 +10,9 @@ On 12 December 2026 an inspection of primary HTML under the supplied Semrush arc
 
 Captured paths below are reference paths only. Do not route local users to the vendor.
 
-| Outer rail | Reference path | Studio scope |
+| Outer rail | Reference path | Sherlock scope |
 | --- | --- | --- |
-| Home | / | Icon only in archive. No Studio Home tab. Use Projects for the portfolio and Dashboard for the selected site. |
+| Home | / | Icon only in archive. No Sherlock Home tab. Use Projects for the portfolio and Dashboard for the selected site. |
 | SEO | /seo/ | Full existing menu plus the proposed Extras tool. |
 | AI | /ai-seo/overview/ | Reserve. Captured navigation includes Prompt Research and Prompt Tracking. |
 | Traffic & Market | /analytics/traffic/ | Reserve. Four saved pages cover Traffic Analytics, Market Overview, Top Pages and Competitor Monitoring. |
@@ -21,14 +21,14 @@ Captured paths below are reference paths only. Do not route local users to the v
 | Ad | /advertising/ | Reserve. |
 | AI PR | /pr-toolkit/ | Reserve. |
 | Social | /social-media/ | Reserve. |
-| Reports | /my_reports/grid/ | Reference only. Omit from Studio. Export on each originating report. |
+| Reports | /my_reports/grid/ | Reference only. Omit from Sherlock. Export on each originating report. |
 | Apps | /apps/ | Reserve a future integration catalog. |
 
 **Reporting decision.** The atlas contains export actions on 32 of 43 captured screens. Prioritize each report's observed action and format, including table CSV/XLSX, report PDF, Topic Research XLSX and Content Template DOC. Preserve the selected dataset, market, date, filters, sort, column order and row scope. Distinguish selected rows, all filtered rows and an entire report. Put export history, saved views and any supported schedules on that report. Share the export service across reports. No global library, report builder or new tab in scope. Reconsider only for an explicit need to assemble multiple tools into branded client reports. [Semrush export guidance](https://www.semrush.com/knowledge-base/en/articles/8456140-how-to-save-my-semrush-account-data) and [My Reports](https://www.semrush.com/knowledge-base/en/articles/18178641-my-reports) document the distinction.
 
 4B1 adds the outer toolkit rail beside the inner toolkit menu. Each toolkit has its own route namespace, active selection, remembered report, scroll position and compatible project context. Keep existing /seo links. Use a compact toolkit switcher and dismissible report drawer on narrow screens. Preserve visible labels, keyboard operation and Back. A reserved toolkit is clearly marked in the preview. In production hide unsupported destinations or clearly mark unavailable options without creating empty report routes. The archived active/inactive list containers do not establish subscription rules or interaction outcomes.
 
-The baseline remains 29 SEO destinations and 43 screen states. Count the outer rail and new Studio extensions separately. Distinguish Traffic & Market Top Pages from SEO Top Pages. Search Discovery goes in **SEO → Extras**, after Semrush Rank. The captured **Other** group remains separate.
+The baseline remains 29 SEO destinations and 43 screen states. Count the outer rail and new Sherlock extensions separately. Distinguish Traffic & Market Top Pages from SEO Top Pages. Search Discovery goes in **SEO → Extras**, after Semrush Rank. The captured **Other** group remains separate.
 
 ## Search Discovery workflow
 
@@ -42,7 +42,7 @@ The baseline remains 29 SEO destinations and 43 screen states. Count the outer r
 
 ## How services deliver fresh results quickly
 
-These are provider descriptions, not a reconstruction of proprietary systems or a latency promise for Studio.
+These are provider descriptions, not a reconstruction of proprietary systems or a latency promise for Sherlock.
 
 | Evidence | Design implication |
 | --- | --- |

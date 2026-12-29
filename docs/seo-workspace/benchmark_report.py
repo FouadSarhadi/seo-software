@@ -1,4 +1,4 @@
-"""Time an actual filtered Studio request against a synthetic GSC snapshot."""
+"""Time an actual filtered Sherlock request against a synthetic GSC snapshot."""
 from pathlib import Path
 import platform
 from tempfile import TemporaryDirectory

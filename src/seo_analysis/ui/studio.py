@@ -7,6 +7,7 @@ from fastapi.responses import RedirectResponse
 from platformdirs import PlatformDirs
 import uvicorn
 
+from seo_analysis import PRODUCT_NAME
 from seo_analysis.core.workspace import Workspace
 from seo_analysis.ui.seo_reports import NAV, register_reports, report_url
 from seo_analysis.ui.server import build_host
@@ -28,6 +29,7 @@ SIDEBAR = tuple((name, items + ((("search-discovery", "Search Discovery"),) if n
 
 
 def studio_workspace(root: Path | None = None):
+    # This location is also part of the key for existing Google credentials.
     root = root or PlatformDirs("SEOStudio", appauthor=False).user_data_path
     return Workspace(root / "config.toml", root / "data", root / "exports")
 
@@ -169,10 +171,10 @@ def main():
     if "--practice" in sys.argv:
         with TemporaryDirectory(prefix="seo-practice-") as tmp:
             demo = practice_app(Path(tmp),Path("docs/seo-workspace"),PORT+1)
-            print(f"Practice only. Open http://127.0.0.1:{PORT+1}/")
+            print(f"{PRODUCT_NAME} Practice. Open http://127.0.0.1:{PORT+1}/")
             uvicorn.run(demo,host="127.0.0.1",port=PORT+1)
         return
-    print(f"Open http://127.0.0.1:{PORT}/")
+    print(f"{PRODUCT_NAME} is starting. Open http://127.0.0.1:{PORT}/")
     uvicorn.run(create_studio(), host="127.0.0.1", port=PORT)
 
 

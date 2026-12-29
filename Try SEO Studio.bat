@@ -1,2 +1,4 @@
 @echo off
-call "%~dp0Start SEO Studio.bat" --practice
+rem Forward existing shortcuts without changing the working directory.
+call "%~dp0Try Sherlock.bat" %*
+exit /b %errorlevel%

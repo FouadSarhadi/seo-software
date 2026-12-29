@@ -128,8 +128,8 @@ def test_readonly_migration_shows_storage_error_and_cli_recovery_guidance(tmp_pa
     with TestClient(create_app(ws), base_url=ORIGIN) as client:
         response = client.get("/")
         assert response.status_code == 503
-        assert "Start SEO Workbench.cmd" in response.text
+        assert "Start Sherlock Workbench.cmd" in response.text
         assert "Workspace unavailable" in response.text
     assert cli.main(["--config-file", str(config), "serve"]) == 2
     error = capsys.readouterr().err
-    assert "read-only or inaccessible" in error and "Start SEO Workbench.cmd" in error
+    assert "read-only or inaccessible" in error and "Start Sherlock Workbench.cmd" in error

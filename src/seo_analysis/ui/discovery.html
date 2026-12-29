@@ -8,7 +8,7 @@
 <small>Uses the saved source and seed with automatic expansion across all surfaces. Manual selections stay here.</small></form>{% endif %}
 {% if project %}{% include 'local_capture.html' %}{% endif %}
 {% if not preview %}
-{% if not project %}<p>Temporary research · the last five imports are available until Studio closes. Choose a project for persistent history.</p>{% endif %}
+{% if not project %}<p>Temporary research · the last five imports are available until Sherlock closes. Choose a project for persistent history.</p>{% endif %}
 <details {% if not rid %}open{% endif %}><summary>Import search observations</summary>
 <p>Use UTF-8 CSV with parent, child, surface and state columns. Surface defaults to related. For empty, missing, failed or unsupported blocks leave child blank. One market and date per file.</p>
 <form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">

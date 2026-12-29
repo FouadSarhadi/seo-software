@@ -1,4 +1,4 @@
-"""Studio Site Audit routes over project-scoped crawl evidence."""
+"""Sherlock Site Audit routes over project-scoped crawl evidence."""
 from collections import Counter
 from functools import partial
 from hashlib import sha256

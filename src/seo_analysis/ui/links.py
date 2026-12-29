@@ -1,4 +1,4 @@
-"""Studio off-page reports, scoped imports and manual decisions."""
+"""Sherlock off-page reports, scoped imports and manual decisions."""
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json

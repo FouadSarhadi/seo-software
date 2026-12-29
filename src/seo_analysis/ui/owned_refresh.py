@@ -1,4 +1,4 @@
-"""User-initiated Google updates and opt-in recurring refresh while Studio is open."""
+"""User-initiated Google updates and opt-in recurring refresh while Sherlock is open."""
 from datetime import date, datetime, timedelta, timezone
 import json
 import logging
@@ -87,7 +87,7 @@ class OwnedRefresh:
             try:
                 self.tick()
             except (OSError, sqlite3.Error):
-                logging.getLogger(__name__).warning("Could not read the Studio refresh queue. Will retry.")
+                logging.getLogger(__name__).warning("Could not read the Sherlock refresh queue. Will retry.")
             if self.stopping.wait(60):
                 return
 
@@ -159,7 +159,7 @@ class OwnedRefresh:
             try:
                 lock.acquire()
             except Timeout:
-                raise UpdateBusy("This project is updating in another Studio window.") from None
+                raise UpdateBusy("This project is updating in another Sherlock window.") from None
             try:
                 self.store.interrupt(project)
                 reason = "scheduled" if scheduled else "manual"
@@ -183,7 +183,7 @@ class OwnedRefresh:
                 except RuntimeError:
                     self.workers.discard(worker)
                     job.update(state="failed",finished=self.clock().isoformat(),
-                               message="The worker could not start. Reopen Studio and retry.")
+                               message="The worker could not start. Reopen Sherlock and retry.")
                     self.store.finish(job)
                     raise
                 return job

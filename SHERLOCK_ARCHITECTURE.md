@@ -1,17 +1,17 @@
-# SEO Analysis Software — Unified Architecture & Implementation Specification
+# Sherlock — Unified Architecture & Implementation Specification
 
-Historical implementation specification. For current SEO Studio development see the [revised roadmap](docs/seo-workspace/REMAINING_ROADMAP.md) and [user guide](docs/seo-workspace/SEO-Studio-Guide.docx).
-**Working project name:** SEO Analysis Software  
+Historical implementation specification. For current Sherlock development see the [revised roadmap](docs/seo-workspace/REMAINING_ROADMAP.md) and [user guide](docs/seo-workspace/Sherlock-Guide.docx).
+**Product name** Sherlock
 **Date:** 2026-11-21  
 **Starting code:** `samatoos-seo-audit.zip`, containing the existing `seo_audit/` Python package and `tests/`; these are functional unreleased tools, not a previously deployed application  
 **Verified starting baseline (2026-11-21):** Six CLI commands (`crawl`, `variants`, `analyze`, `review`, `calibrate`, `gsc-pull`); offline suite: **75 passed, 1 skipped** (optional Hazm). This result applies to the supplied archive, not necessarily a later working checkout  
-**Package and CLI:** `seo_analysis` / `seo-analysis` on CPython 3.12 or 3.13. Maintained source is in `src/seo_analysis/`.
+**Package and CLI:** `seo_analysis` / `sherlock-cli` on CPython 3.12 or 3.13. Maintained source is in `src/seo_analysis/`.
 **Current scope and verification:** See the [roadmap](docs/ROADMAP.md), [implementation state](docs/IMPLEMENTATION_STATE.md) and [manual audit log](docs/MANUAL_AUDIT_LOG.md).
 
 
 This document consolidates the complete architecture and tool catalogue with the critical review corrections. **It replaces both the earlier architecture draft and its review addendum for implementation purposes.** No separate addendum or predecessor specification is required. If the repository reveals facts that conflict with this document, verify them and record the decision in the living architecture and implementation record.
 
-SEO Analysis Software is a **local-first personal SEO, website analysis, and research workbench**. It is independent of any employer, agency, client, domain, or CMS. Each target is entered explicitly in the CLI, selected from saved targets, or provided through the local UI. The supplied Python audit code is a useful starting implementation, not an old application version to migrate from.
+Sherlock is a **local-first personal SEO, website analysis, and research workbench**. It is independent of any employer, agency, client, domain, or CMS. Each target is entered explicitly in the CLI, selected from saved targets, or provided through the local UI. The supplied Python audit code is a useful starting implementation, not an old application version to migrate from.
 
 **Development approach:** Establish the coherent module structure and shared contracts from the beginning; implement and verify real end-to-end tools inside that structure. The long-term module catalogue defines extensibility, not a requirement to implement every module before the application is usable. Do not create successive competing architecture specifications. Maintain this document as the architectural source of truth, with concise decisions and implementation state alongside it.
 
@@ -57,9 +57,9 @@ A ready-to-use first agent message is in Section 20. The agent should read this 
 
 # 1. Product vision and operating model
 
-## 1.1 What SEO Analysis Software is
+## 1.1 What Sherlock is
 
-SEO Analysis Software is a **general-purpose, local-first SEO analysis and website research application**. It is not tied to a specific company, customer, domain, industry, CMS or employer. The user chooses the website, domain, sitemap, URL list, or local source repository to inspect for each run. It combines focused tools for:
+Sherlock is a **general-purpose, local-first SEO analysis and website research application**. It is not tied to a specific company, customer, domain, industry, CMS or employer. The user chooses the website, domain, sitemap, URL list, or local source repository to inspect for each run. It combines focused tools for:
 
 - Website crawling and technical SEO.
 - Search visibility and keyword research.
@@ -184,7 +184,7 @@ Rust is attractive for:
 - Memory-efficient processing of large crawl datasets.
 - A future self-contained desktop/backend component.
 
-Adopt it only after profiling a realistic SEO Analysis Software workload. Keep the Python contract stable and implement a narrow Rust component behind it. Prefer a JSONL/stdin-stdout subprocess interface initially if it is easier to maintain. Use PyO3/maturin only when a Python extension provides a measurable benefit.
+Adopt it only after profiling a realistic Sherlock workload. Keep the Python contract stable and implement a narrow Rust component behind it. Prefer a JSONL/stdin-stdout subprocess interface initially if it is easier to maintain. Use PyO3/maturin only when a Python extension provides a measurable benefit.
 
 Rust does not make a vanilla JS interface faster by itself, and it does not reduce frontend DOM/layout costs. Backend language and frontend rendering are separate decisions.
 
@@ -268,7 +268,7 @@ Use a **local-first modular monolith**. Run one application process at first. Ke
 The current foundation uses these boundaries. Keep the root architecture document authoritative. Add directories for later capabilities when a working feature needs them.
 
 ```text
-SEO_ANALYSIS_SOFTWARE_ARCHITECTURE.md
+SHERLOCK_ARCHITECTURE.md
 README.md
 pyproject.toml
 uv.lock
@@ -295,8 +295,8 @@ Stage B stores page observations atomically. Stage C indexes run manifests, arti
 ## 3.2 Install and operational conventions
 
 - Choose and document a supported Python version range in `pyproject.toml` after checking repository/library compatibility; use reproducible dependency locking for the developer environment.
-- Document Windows CMD/PowerShell setup with `venv`, editable installation and `seo-analysis --help` / offline fixture smoke tests. Support paths containing spaces and Persian characters.
-- Add a minimal `seo-analysis system doctor` operation showing Python/runtime paths, safe config diagnostics and dependency health; never display credentials.
+- Document Windows CMD/PowerShell setup with `venv`, editable installation and `sherlock-cli --help` / offline fixture smoke tests. Support paths containing spaces and Persian characters.
+- Add a minimal `sherlock-cli system doctor` operation showing Python/runtime paths, safe config diagnostics and dependency health; never display credentials.
 - Provide basic backup/export, app-data inspection, and state reset/recovery instructions. Introduce SQLite schema migrations before altering persisted schemas.
 - Defer packaging as a Windows executable until the installed Python application works end to end.
 
@@ -576,32 +576,32 @@ Recommended commands (adjust names to the actual CLI framework, but preserve the
 
 ```bash
 # Easiest one-off audit: URL supplied directly
-seo-analysis audit https://example.com
+sherlock-cli audit https://example.com
 
 # Interactive mode: prompt for a URL or sitemap when omitted
-seo-analysis audit
+sherlock-cli audit
 
 # Explicit crawl scope and structured output
-seo-analysis crawl --url https://example.com --limit 100 --json
+sherlock-cli crawl --url https://example.com --limit 100 --json
 
 # Sitemap supplied directly when the user already knows it
-seo-analysis crawl --sitemap https://example.com/sitemap_index.xml --json
+sherlock-cli crawl --sitemap https://example.com/sitemap_index.xml --json
 
 # Use a URL list instead of sitemap discovery
-seo-analysis crawl --urls-file ./urls.txt --json
+sherlock-cli crawl --urls-file ./urls.txt --json
 
 # Inspect and reuse optional saved projects/targets
-seo-analysis project list
-seo-analysis project create "Example Website"
-seo-analysis site add --project example-website --url https://example.com
-seo-analysis run seo.technical-audit --project example-website --json
+sherlock-cli project list
+sherlock-cli project create "Example Website"
+sherlock-cli site add --project example-website --url https://example.com
+sherlock-cli run seo.technical-audit --project example-website --json
 
 # A one-off tool run can use --url without --project
-seo-analysis run seo.technical-audit --url https://another-example.org --json
+sherlock-cli run seo.technical-audit --url https://another-example.org --json
 
 # Research tools that need a website can accept --url; query-only tools need no site target
-seo-analysis run research.serp-search --query "example keyword" --country US --json
-seo-analysis report export --run latest --format xlsx
+sherlock-cli run research.serp-search --query "example keyword" --country US --json
+sherlock-cli report export --run latest --format xlsx
 ```
 
 Target-input behavior:
@@ -857,28 +857,28 @@ References: https://developers.google.com/custom-search/v1/overview and https://
 
 ## 6.5 Looker Studio integration — include as a real integration, but understand its role
 
-Assume the user means **Looker Studio (formerly Google Data Studio)**. It should be supported as a reporting destination and asset-management integration, not treated as a source of Google search/analytics data. If the user instead means **Google AI Studio**, that is a separate Gemini model prototyping/development product; it belongs under a future LLM-provider configuration, not the reporting integration described in this section.
+Assume the user means **Looker Studio (formerly Google Data Sherlock)**. It should be supported as a reporting destination and asset-management integration, not treated as a source of Google search/analytics data. If the user instead means **Google AI Sherlock**, that is a separate Gemini model prototyping/development product; it belongs under a future LLM-provider configuration, not the reporting integration described in this section.
 
 There are four practical integration patterns:
 
 #### Mode 1 — Google Sheets export/sync (first implementation)
 
-1. SEO Analysis Software generates normalized report tables.
+1. Sherlock generates normalized report tables.
 2. User exports or synchronizes selected tables to Google Sheets.
 3. Looker Studio uses its native Google Sheets connector.
-4. Reports can be opened or embedded back into the local SEO Analysis Software UI using the user's approved report URL.
+4. Reports can be opened or embedded back into the local Sherlock UI using the user's approved report URL.
 
 This is the simplest and safest first path for a local-only personal tool. Do not upload sensitive project data automatically; each sync should be explicitly enabled and limited to selected tables/fields.
 
 #### Mode 2 — BigQuery reporting warehouse (later, optional)
 
-For larger/historical datasets, SEO Analysis Software can export selected normalized tables to BigQuery. Looker Studio can use the native BigQuery connector. This introduces cloud project configuration, billing, storage, query cost, identity and retention responsibilities. It is not required for the first release.
+For larger/historical datasets, Sherlock can export selected normalized tables to BigQuery. Looker Studio can use the native BigQuery connector. This introduces cloud project configuration, billing, storage, query cost, identity and retention responsibilities. It is not required for the first release.
 
 #### Mode 3 — Looker Studio Community Connector (later, useful)
 
-A Community Connector is built with Google Apps Script and can read from an internet-accessible data source. SEO Analysis Software could expose a narrow, authenticated, read-only reporting endpoint and a private Community Connector could request selected project datasets.
+A Community Connector is built with Google Apps Script and can read from an internet-accessible data source. Sherlock could expose a narrow, authenticated, read-only reporting endpoint and a private Community Connector could request selected project datasets.
 
-Important limitation: Apps Script runs in Google's cloud. It cannot call a user's `127.0.0.1`/localhost SEO Analysis Software server. A live connector therefore needs one of:
+Important limitation: Apps Script runs in Google's cloud. It cannot call a user's `127.0.0.1`/localhost Sherlock server. A live connector therefore needs one of:
 
 - A deliberately exposed HTTPS endpoint behind strong authentication and a narrow read-only token.
 - A controlled relay/tunnel that the owner explicitly enables for the reporting session.
@@ -890,9 +890,9 @@ Community Connector docs: https://developers.google.com/data-studio/connector an
 
 #### Mode 4 — Looker Studio API and Linking API
 
-The Data Studio/Looker Studio API can search/manage assets and permissions, but it is available only to users in an organization with Google Workspace or Cloud Identity. It does not expose deeper report internals such as all filters, sections and dimensions. It is not a generic report data extraction API.
+The Data Sherlock/Looker Studio API can search/manage assets and permissions, but it is available only to users in an organization with Google Workspace or Cloud Identity. It does not expose deeper report internals such as all filters, sections and dimensions. It is not a generic report data extraction API.
 
-The Linking API can open a report-creation flow with preconfigured data source parameters, including Community Connectors. It can be used to create a one-click setup flow from a SEO Analysis Software report template, but it does not replace data storage or ingestion.
+The Linking API can open a report-creation flow with preconfigured data source parameters, including Community Connectors. It can be used to create a one-click setup flow from a Sherlock report template, but it does not replace data storage or ingestion.
 
 Docs:
 
@@ -909,13 +909,13 @@ Docs:
 - `looker.export.prepare` — prepare a report-ready Sheets/CSV dataset.
 - `looker.connector.config` — generate configuration/links for a future Community Connector.
 
-Do not claim that SEO Analysis Software can programmatically inspect or rebuild every part of a Looker report using the asset API.
+Do not claim that Sherlock can programmatically inspect or rebuild every part of a Looker report using the asset API.
 
 ## 6.6 SERP, search and web research tools
 
 This is a major part of the product, because the owner wants research sources that may not be directly crawlable by a generic agentic crawler.
 
-Build a **Research Source Hub** with multiple acquisition modes. Do not treat every result as a page that SEO Analysis Software must crawl directly.
+Build a **Research Source Hub** with multiple acquisition modes. Do not treat every result as a page that Sherlock must crawl directly.
 
 ### A. `research.web-search` — P2
 
@@ -962,11 +962,11 @@ Run targeted domain searches (for example, `site:domain.tld phrase`) through a s
 
 ### G. `research.source-fetch` — P2
 
-Fetch a selected page/thread only where the source allows access and SEO Analysis Software has permission. Use source-specific APIs/feeds first. Respect robots/policies for ordinary web crawl. If content is available only through a user's authenticated session, use the dedicated browser/REA flow with user authorization; do not export cookies into SEO Analysis Software.
+Fetch a selected page/thread only where the source allows access and Sherlock has permission. Use source-specific APIs/feeds first. Respect robots/policies for ordinary web crawl. If content is available only through a user's authenticated session, use the dedicated browser/REA flow with user authorization; do not export cookies into Sherlock.
 
 ### H. Source acquisition options for restricted or agent-inaccessible pages
 
-When a generic crawler or agent cannot directly visit a source, SEO Analysis Software should support, in this order:
+When a generic crawler or agent cannot directly visit a source, Sherlock should support, in this order:
 
 1. A public/official platform API or RSS/JSON feed.
 2. A search provider that legitimately supplies indexed result metadata.
@@ -1043,9 +1043,9 @@ This inventory is based on the vendors' public product/feature pages. Product pa
 - On Page SEO Checker, SEO Writing Assistant, topic/content research and content auditing: page-level content recommendations and content workflows.
 - Traffic Analytics and Market Explorer: estimated competitor traffic/audience/market research, based on external datasets and models.
 - Sensor, AI Visibility, Prompt Research and brand/sentiment tools: SERP volatility and emerging AI answer visibility/brand research.
-- Additional local, advertising, social and reporting toolkits exist but are lower priority for this website/SEO workbench.
+- Additional local, advertising, social and reporting toolkits exist but are lower priority for this website/Sherlock workbench.
 
-The independent SEO Analysis Software implementation should prioritize capabilities that can be reproduced with the owner's own crawl, GSC/GA4, open/search-source data and imported exports. Large web indexes, backlink graphs, clickstream models and vendor-specific AI citation databases remain external-data-dependent.
+The independent Sherlock implementation should prioritize capabilities that can be reproduced with the owner's own crawl, GSC/GA4, open/search-source data and imported exports. Large web indexes, backlink graphs, clickstream models and vendor-specific AI citation databases remain external-data-dependent.
 
 ### A. Domain overview — P2
 
@@ -1200,7 +1200,7 @@ Read-only hygiene checks: HTTPS, TLS expiry, HSTS/security headers, mixed conten
 
 # 7. Source acquisition and connector model
 
-SEO Analysis Software must support multiple ways of collecting data. An external API is only one of them.
+Sherlock must support multiple ways of collecting data. An external API is only one of them.
 
 ## 7.1 Acquisition modes
 
@@ -1208,7 +1208,7 @@ SEO Analysis Software must support multiple ways of collecting data. An external
 |---|---|---|
 | Official API | GSC, GA4, Ads, community APIs, CMS | Typed connector, OAuth/API key, quota handling |
 | User export/import | Ahrefs/Semrush UI exports, spreadsheets, reports | File import, schema detection, provenance |
-| REA/browser bridge | User-directed authenticated workflows | External agent owns browser session; SEO Analysis Software receives approved structured results/artifacts |
+| REA/browser bridge | User-directed authenticated workflows | External agent owns browser session; Sherlock receives approved structured results/artifacts |
 | SERP/search provider | Google SERPs, general search, location-specific observations | Provider adapter, cost and context tracking |
 | Public crawl/API/feed | Public websites, Discourse, RSS, open APIs | Respect access policy and rate limits |
 | Manual evidence | URLs, notes, copied excerpts | Preserve author/date/source URL and mark manual |
@@ -1219,15 +1219,15 @@ Do not assume what REA can do; inspect its actual skill/tools and integrate only
 
 Preferred first contract:
 
-1. SEO Analysis Software creates a research/export request with a stable `request_id`, schema and allowed fields.
+1. Sherlock creates a research/export request with a stable `request_id`, schema and allowed fields.
 2. REA performs the user-authorized browser/API task using its own session and credentials.
 3. REA returns a structured JSON/CSV artifact plus source URLs, timestamps, retrieval method and any warnings.
-4. SEO Analysis Software validates the result, records provenance and imports it into the project.
+4. Sherlock validates the result, records provenance and imports it into the project.
 5. The owner can inspect and approve before it is used in analysis.
 
-Do not copy browser cookies, local-storage tokens or passwords into SEO Analysis Software. REA should remain the credential/session boundary. Browser automation should not bypass CAPTCHAs, paywalls, bot challenges or service access controls. If a service disallows automation, use its export or a permitted method.
+Do not copy browser cookies, local-storage tokens or passwords into Sherlock. REA should remain the credential/session boundary. Browser automation should not bypass CAPTCHAs, paywalls, bot challenges or service access controls. If a service disallows automation, use its export or a permitted method.
 
-A later MCP server can expose the same import and workflow operations. SEO Analysis Software should not need to know which agent performed the research.
+A later MCP server can expose the same import and workflow operations. Sherlock should not need to know which agent performed the research.
 
 ## 7.3 Ahrefs/Semrush account use without making vendor APIs foundational
 
@@ -1540,13 +1540,13 @@ GSC / GA4 / crawl / other tools
   -> normalized report tables
   -> user-approved export/sync to Google Sheets
   -> Looker Studio native Sheets connector
-  -> optional report embed/open inside SEO Analysis Software
+  -> optional report embed/open inside Sherlock
 ```
 
 Later:
 
 ```text
-SEO Analysis Software read-only reporting API (HTTPS, scoped token)
+Sherlock read-only reporting API (HTTPS, scoped token)
   -> Apps Script Community Connector
   -> Looker Studio report template via Linking API
 ```
@@ -1635,7 +1635,7 @@ The agent should be able to:
 - Submit explicit human review decisions.
 - Compose preapproved workflows.
 
-Do not let REA receive credentials or arbitrary filesystem access simply because it can call SEO Analysis Software.
+Do not let REA receive credentials or arbitrary filesystem access simply because it can call Sherlock.
 
 ## 12.2 MCP adapter — later, but design contracts for it now
 
@@ -1704,7 +1704,7 @@ This is **one evolving application**, not a series of separate software products
 2. Verify available offline tests (starting archive previously reported 75 passed, 1 skipped; reproduce rather than assume).
 3. Choose supported Python/runtime range, `pyproject.toml`, locked dependencies and documented Windows installation path.
 4. Establish the target package tree, clear module boundaries, shared config/error/network-policy interfaces and concise architecture/ADR/implementation-state records.
-5. Configure app-data storage (not repo-root runtime state) and meaningful Git checkpoint. Provide `seo-analysis --help` and a simple `system doctor` path diagnostic.
+5. Configure app-data storage (not repo-root runtime state) and meaningful Git checkpoint. Provide `sherlock-cli --help` and a simple `system doctor` path diagnostic.
 6. Do not write historical-migration code or compatibility wrappers unless there is a real external consumer.
 
 **Working checkpoint:** Fresh Windows environment can install and invoke the CLI; existing useful tests still run; agents have one clear skeleton to extend.
@@ -1843,9 +1843,9 @@ Use a **single application and development history**, with Git commits and a liv
 
 The first usable milestone must do real work without requiring a saved project, Google account, paid API, LLM, MCP server, Looker Studio connection or graphical UI. The framework and module skeleton can exist already; tools beyond the audit are not release prerequisites.
 
-1. A new user can install the app on Windows, run `seo-analysis --help`, and locate config/data/export directories using `seo-analysis system doctor` (or equivalent).
-2. `seo-analysis audit https://example.org --max-pages 100 --max-depth 2` runs against an explicitly supplied permitted website URL, and `seo-analysis audit --sitemap https://example.org/sitemap.xml` supports a direct sitemap. URL-list input is also supported.
-3. `seo-analysis audit` prompts for a target in interactive CMD/terminal use. In noninteractive mode without a target it reports a clear usage error, with no hidden default domain.
+1. A new user can install the app on Windows, run `sherlock-cli --help`, and locate config/data/export directories using `sherlock-cli system doctor` (or equivalent).
+2. `sherlock-cli audit https://example.org --max-pages 100 --max-depth 2` runs against an explicitly supplied permitted website URL, and `sherlock-cli audit --sitemap https://example.org/sitemap.xml` supports a direct sitemap. URL-list input is also supported.
+3. `sherlock-cli audit` prompts for a target in interactive CMD/terminal use. In noninteractive mode without a target it reports a clear usage error, with no hidden default domain.
 4. Website targets discover sitemap references from robots.txt and configured common locations. If none is available, the user can opt into a bounded link crawl with clear limits; the tool never explores unrestricted parameter spaces.
 5. Request scope, robots policy, response-size limits, request/page/depth/time budget, permitted hosts and output path are inspectable. The HTTP layer applies public/private policy to first requests and redirects; local/staging access requires explicit approval.
 6. The audit extracts HTTP/redirect details, titles, descriptions, headings, robots/canonical declarations, relevant technical observations, and content/overlap candidates where meaningful. Link checks and deeper schema capabilities can expand afterward.
@@ -1885,7 +1885,7 @@ Re-check documentation, terms, access, quotas and pricing before implementing ea
 
 ## Looker Studio
 
-- Data Studio/Looker Studio API: https://developers.google.com/data-studio/integrate/api
+- Data Sherlock/Looker Studio API: https://developers.google.com/data-studio/integrate/api
 - API reference: https://developers.google.com/data-studio/integrate/api/reference
 - Community Connectors: https://developers.google.com/data-studio/connector
 - Community Connector reference: https://developers.google.com/data-studio/connector/reference
@@ -1954,7 +1954,7 @@ Keep network scope and data sharing explicit, secrets isolated, public and owned
 
 The following prompt is designed to accompany **this consolidated specification and the actual source archive/repository** (`samatoos-seo-audit.zip` or its extracted checkout). The architecture document alone does not contain the source code. It is a reusable first message for any implementing agent; its assessment phase is intentionally read-only.
 
-> We are beginning development of the **first actual release** of **SEO Analysis Software**. Read `SEO_ANALYSIS_SOFTWARE_ARCHITECTURE.md` completely and inspect the repository as it exists now.
+> We are beginning development of the **first actual release** of **Sherlock**. Read `SHERLOCK_ARCHITECTURE.md` completely and inspect the repository as it exists now.
 >
 > This document describes the complete intended architecture and future capabilities. The existing `seo_audit/` package in `samatoos-seo-audit.zip` is a **functional, tested starting codebase**, not an older deployed application: it already has `crawl`, `variants`, `analyze`, `review`, `calibrate`, `gsc-pull` and an offline test suite. There are no previous production users, installed application versions, customer migrations or legacy output contracts to preserve. Study these actual modules and their tests as starting material, not architectural constraints. Reuse useful behavior, but freely refactor, reorganize, or replace existing implementations when appropriate for the intended application. Do not preserve code solely because it already exists. If the archive is not present in the workspace, report that blocker instead of treating the application as an empty repository.
 >

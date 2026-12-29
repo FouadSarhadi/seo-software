@@ -14,5 +14,5 @@
     title:clean(document.title),description:clean(document.querySelector('meta[name="description" i]')?.content),
     heading:clean(headings[0]?.textContent),headings:headings.length,
     canonical:[...document.querySelectorAll('link[rel~="canonical" i][href]')].filter(el=>el.getAttribute("href").trim()).map(el=>el.href)};
-  prompt("Review and copy the page details into SEO Studio. Do not share private URLs.",JSON.stringify(data));
+  prompt("Review and copy the page details into Sherlock. Do not share private URLs.",JSON.stringify(data));
 })()

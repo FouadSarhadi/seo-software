@@ -16,7 +16,7 @@ class RefreshStore:
         return FileLock(self.history.path.parent / f".refresh-{key}.lock",timeout=0,thread_local=False)
 
     def recover(self):
-        """A missing OS lock distinguishes abandoned runs from another Studio process."""
+        """A missing OS lock distinguishes abandoned runs from another Sherlock process."""
         if not self.history.path.exists():
             return
         with self.history.transaction() as db:
@@ -32,7 +32,7 @@ class RefreshStore:
     def interrupt(self, project):
         with self.history.transaction() as db:
             db.execute("""UPDATE studio_refresh_runs SET state='interrupted',
-                message='Studio closed during the update. Resume to reuse completed days.'
+                message='Sherlock closed during the update. Resume to reuse completed days.'
                 WHERE project=? AND state='running'""",(project,))
 
     @staticmethod

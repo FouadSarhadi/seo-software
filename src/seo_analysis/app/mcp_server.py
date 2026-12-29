@@ -7,6 +7,7 @@ from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
+from seo_analysis import PRODUCT_NAME
 from seo_analysis.app.agent import run_snapshot_tool
 from seo_analysis.core import tools
 from seo_analysis.storage.history import History
@@ -28,7 +29,7 @@ def build_server(workspace, run_ids):
         raise ValueError("Select at least one workspace run.")
     for rid in allowed:
         history.show(rid)
-    server = FastMCP("SEO Analysis")
+    server = FastMCP(PRODUCT_NAME)
     derived = set()
 
     def selection(rid):

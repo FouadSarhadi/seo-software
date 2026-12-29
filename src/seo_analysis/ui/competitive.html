@@ -20,7 +20,7 @@
 {% else %}
 <details {% if not datasets and not overview %}open{% endif %}><summary>Import a search observation bundle</summary>
 <form class="controls" action="/seo/import" method="post" enctype="multipart/form-data">{{ csrf() }}{{ field('project',project) }}{{ field('destination',report) }}
-<label>Studio SERP bundle<input type="file" name="file" accept=".json" required></label><button>Import</button></form></details>
+<label>Sherlock SERP bundle<input type="file" name="file" accept=".json" required></label><button>Import</button></form></details>
 {% if datasets %}
 <form class="controls">{{ field('project',project) }}<label>Corpus<select name="dataset">{% for d in datasets %}<option value="{{ d.id }}" {% if d.id==dataset %}selected{% endif %}>{{ d.id[:8] }} · Imported {{ d.started[:10] }}</option>{% endfor %}</select></label><button>Open corpus</button></form>
 <p>{{ bundle.collector }} {{ bundle.collector_version }} · {{ bundle.source_run_id }} · {{ bundle.captures|length }} captures.

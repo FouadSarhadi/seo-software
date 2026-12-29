@@ -1,5 +1,6 @@
+{% set product_name = product_name|default('Sherlock') %}
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Audit report · {{ audit.site or 'saved run' }}</title>
+<title>Audit report · {{ audit.site or 'saved run' }} | {{ product_name }}</title>
 <style>
 :root{--ink:#14201a;--soft:#55645a;--line:#dcded0;--paper:#f7f6ef;--card:#fffef9;--pine:#122a1e;--accent:#cdf36b}
 *{box-sizing:border-box}
@@ -30,7 +31,7 @@ footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:v
 @media print{body{background:#fff}.page{padding:0}article{break-inside:avoid}header{margin-bottom:18px}}
 </style></head><body><div class="page">
 <header>
-<p class="kicker">SEO Analysis · audit report</p>
+<p class="kicker">{{ product_name }} · audit report</p>
 <h1>{{ audit.site or 'Saved audit' }}</h1>
 <p class="meta">{{ run.started_at[:19]|replace('T',' ') if run.started_at else 'Date unavailable' }} UTC · <span class="status">{{ run.status|replace('_',' ') }}</span> · run <code>{{ rid }}</code>{% if run.project %} · {{ run.project }}{% endif %}</p>
 </header>
@@ -74,6 +75,6 @@ footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);color:v
 {% endfor %}
 
 <footer>
-<p>Generated {{ generated_at }} by SEO Analysis {{ run.tool_version or '' }}. This report is self-contained: it needs no server and no network. Findings are observations from one crawl, not verdicts about ranking, and a missing page is unassessed rather than clean.</p>
+<p>Generated {{ generated_at }} by {{ product_name }} {{ run.tool_version or '' }}. This report is self-contained: it needs no server and no network. Findings are observations from one crawl, not verdicts about ranking, and a missing page is unassessed rather than clean.</p>
 </footer>
 </div></body></html>

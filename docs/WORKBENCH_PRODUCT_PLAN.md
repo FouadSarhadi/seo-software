@@ -8,7 +8,7 @@ The first useful session should let someone choose a site, run an audit, underst
 
 ## What completion means
 
-The delivery target is a single-operator, local-first SEO workbench. An owner can install it, audit a site, explain a finding with evidence, save a decision, produce a readable report and return later to verify a change. Research and traffic analysis use sources the owner can identify and inspect. The checklist includes cross-stage product acceptance and an owner sign-off for this outcome.
+The delivery target is a single-operator, local-first Sherlock workbench. An owner can install it, audit a site, explain a finding with evidence, save a decision, produce a readable report and return later to verify a change. Research and traffic analysis use sources the owner can identify and inspect. The checklist includes cross-stage product acceptance and an owner sign-off for this outcome.
 
 Google, Brave and other connected features have separate live verification milestones. Ahrefs and Semrush inform the workflows; a continuously updated web-wide backlink index, market-wide keyword volumes and unattended rank monitoring would each require a separate data acquisition and operating plan.
 

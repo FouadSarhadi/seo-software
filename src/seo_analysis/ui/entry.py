@@ -1,4 +1,4 @@
-"""Translate a user's explicit search into a read-only, scoped Studio report."""
+"""Translate a user's explicit search into a read-only, scoped Sherlock report."""
 
 from urllib.parse import urlsplit
 

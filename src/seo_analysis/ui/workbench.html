@@ -1,6 +1,7 @@
+{% set product_name = product_name|default('Sherlock') %}
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {% if view=="job" and job.status in ("queued","running") %}<meta http-equiv="refresh" content="2">{% endif %}
-<title>SEO Analysis · Workbench</title><style>
+<title>{{ product_name }} · Workbench</title><style>
 :root{--paper:#f1f0e6;--card:#fffef9;--ink:#121b16;--ink-soft:#55645a;--line:#dcdece;--line-strong:#b4bca7;--pine:#122a1e;--pine-soft:#1c3a29;--pine-line:#2b4a37;--accent:#cdf36b;--accent-ink:#1a2a0f;--warn:#9c3f27;--radius:10px;--display:"Bahnschrift","DIN Alternate","Franklin Gothic Medium","Segoe UI Variable Display",system-ui,sans-serif;--body:"Segoe UI Variable Text","Segoe UI","Noto Sans",system-ui,sans-serif;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:15px/1.55 var(--body);background:radial-gradient(1200px 520px at 12% -12%,#e8ead6 0,transparent 60%),radial-gradient(900px 420px at 105% 0%,#edefe0 0,transparent 55%),var(--paper);-webkit-font-smoothing:antialiased}
@@ -108,7 +109,7 @@ p{overflow-wrap:anywhere}
    'workspace' %}
 <div class="app">
 <aside class="rail">
-<a class="brand" href="/">SEO Analysis<span>Local search workbench</span></a>
+<a class="brand" href="/">{{ product_name }}<span>Local search workbench</span></a>
 <form class="switcher" method="get" action="{% if view == 'seo_report' %}{{ seo_url(report) }}{% else %}/{% endif %}">
 <label for="nav-project">Project</label>
 {% if nav_projects %}<select id="nav-project" name="project">{% for p in nav_projects %}<option value="{{p.name}}"{% if selected is defined and selected and selected.name == p.name %} selected{% endif %}>{{p.name}}</option>{% endfor %}</select><button type="submit">Switch project</button>{% else %}<p>No projects yet.</p>{% endif %}
@@ -328,7 +329,7 @@ p{overflow-wrap:anywhere}
 <label>Desktop client JSON <input name="client_file" placeholder="C:\path\to\client.json" required></label>
 <button class="ghost">Connect {{ label }}</button>
 </form>
-<p><small>A browser window opens for Google consent, then you pick the property here. The same connection can be made from a terminal with <code>seo-analysis google connect {{ service }}</code>.</small></p>
+<p><small>A browser window opens for Google consent, then you pick the property here. The same connection can be made from a terminal with <code>sherlock-cli google connect {{ service }}</code>.</small></p>
 {% endif %}
 </div>
 {% endfor %}

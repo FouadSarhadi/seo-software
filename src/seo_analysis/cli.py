@@ -1,4 +1,4 @@
-"""Command-line interface for the local SEO workbench."""
+"""Command-line interface for the local Sherlock workbench."""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +9,7 @@ import sqlite3
 from urllib.parse import urlsplit
 from pathlib import Path
 
-from seo_analysis import __version__
+from seo_analysis import PRODUCT_NAME, __version__
 from seo_analysis.analysis import similarity
 from seo_analysis.analysis.checks import CHECKS, CompareInput, SnapshotInput
 from seo_analysis.app.operations import AnalysisInput, CalibrationInput, ReviewInput, VariantInput
@@ -104,7 +104,7 @@ def cmd_doctor(args):
     if args.json:
         print(json.dumps(facts, ensure_ascii=False))
     else:
-        print(f"SEO Analysis {facts['app_version']} on Python {facts['python']}")
+        print(f"{PRODUCT_NAME} {facts['app_version']} on Python {facts['python']}")
         for key in ("interpreter", "config_file", "data_dir", "runs_dir", "history_db", "export_dir"):
             print(f"{key}: {facts[key]}")
         print("Configuration:", "loaded" if facts["config_loaded"] else "defaults")
@@ -227,7 +227,7 @@ def cmd_serve(args):
     except (OSError, sqlite3.Error) as exc:
         if workspace_access_error(exc):
             raise RuntimeError(f"The workspace is read-only or inaccessible: {args.workspace.data_dir}. "
-                               "On Windows, open Start SEO Workbench.cmd to use the project workspace, "
+                               "On Windows, open Start Sherlock Workbench.cmd to use the project workspace, "
                                "or use --config-file to open a writable workspace.") from exc
         raise
     uvicorn.run(create_app(args.workspace, args.port), host="127.0.0.1", port=args.port)
@@ -252,7 +252,7 @@ def cmd_snapshot(args):
 
 
 def build_parser():
-    p = argparse.ArgumentParser(prog="seo-analysis", description="Analytics-only SEO audit tools. You make the decisions.")
+    p = argparse.ArgumentParser(prog="sherlock-cli", description=f"{PRODUCT_NAME} SEO analysis and audit tools.")
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--config-file", type=Path, help="application workspace settings (TOML)")
     sub = p.add_subparsers(dest="cmd", required=True)

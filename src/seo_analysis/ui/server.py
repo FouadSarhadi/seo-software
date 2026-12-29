@@ -23,6 +23,7 @@ from threading import Thread
 
 from starlette.concurrency import run_in_threadpool
 
+from seo_analysis import PRODUCT_NAME
 from seo_analysis.analysis import review
 from seo_analysis.research.performance import metrics
 from seo_analysis.analysis.browserqa import BrowserQAInput
@@ -230,6 +231,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
     token = token_urlsafe()
     history = History(workspace)
     templates = Environment(loader=PackageLoader("seo_analysis.ui", "."), autoescape=select_autoescape())
+    templates.globals["product_name"] = PRODUCT_NAME
     templates.policies["json.dumps_kwargs"] = {"sort_keys": True, "ensure_ascii": False}
     pool = ThreadPoolExecutor(max_workers=1)
     jobs = {}
@@ -255,7 +257,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
             job.cancel.set()
         pool.shutdown(wait=True)
 
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app = FastAPI(title=PRODUCT_NAME, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.middleware("http")
     async def boundary(request, next_handler):
@@ -299,7 +301,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
         LOG.error("Workspace storage error for %s %s", request.method, request.url.path, exc_info=exc)
         if workspace_access_error(exc):
             message = ("The workbench cannot write to its saved data. On Windows, close this server and open "
-                       "Start SEO Workbench.cmd from a writable checkout to use the project workspace.")
+                       "Start Sherlock Workbench.cmd from a writable checkout to use the project workspace.")
         elif isinstance(exc, Timeout) or getattr(exc, "sqlite_errorcode", 0) & 0xff in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
             message = "The workspace is busy. Wait for the other operation to finish and try again."
         else:

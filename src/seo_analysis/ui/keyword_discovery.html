@@ -43,7 +43,7 @@
 {% if studio_script and bulk %}<details><summary>Save a batch of up to 1,000 keywords</summary>
 <form method="post" action="/seo/keyword-batch">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="catalog" value="{{ catalog }}"><input type="hidden" name="report" value="{{ report }}">
-<p>Paste one phrase per line. Studio saves the list in this project and checks it against the current catalog. A saved batch keeps long lists out of the report address.</p>
+<p>Paste one phrase per line. Sherlock saves the list in this project and checks it against the current catalog. A saved batch keeps long lists out of the report address.</p>
 <label>Batch keywords<textarea name="phrases" required rows="5" dir="auto"></textarea></label>
 <button>Save and check batch</button></form></details>{% endif %}
 {% if magic %}{% include 'magic_filters.html' %}{% else %}

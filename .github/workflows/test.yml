@@ -28,7 +28,7 @@ jobs:
               venv.create(env, with_pip=True)
               bin_dir = env / ("Scripts" if os.name == "nt" else "bin")
               python = bin_dir / ("python.exe" if os.name == "nt" else "python")
-              cli = bin_dir / ("seo-analysis.exe" if os.name == "nt" else "seo-analysis")
+              cli = bin_dir / ("sherlock-cli.exe" if os.name == "nt" else "sherlock-cli")
               fixture = pathlib.Path(scratch) / "build"
               fixture.mkdir()
               (fixture / "index.html").write_text("<title>Fixture</title><main>نمونه</main>", encoding="utf-8")
@@ -48,7 +48,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         uses: actions/upload-artifact@v5
         with:
-          name: seo-analysis-wheel
+          name: sherlock-wheel
           path: dist/*.whl
           if-no-files-found: error
   studio:
@@ -72,7 +72,7 @@ jobs:
       - run: uv sync --locked --extra google --extra browser
       - name: Check committed guide content and structure
         run: uv run --no-project --with python-docx==1.2.0 python docs/seo-workspace/build_guides.py --check
-      - name: Exercise Studio journeys and 120 route checks with synthetic fixtures
+      - name: Exercise Sherlock journeys and 120 route checks with synthetic fixtures
         run: uv run --locked --extra google --extra browser python docs/seo-workspace/rehearse.py --review --no-screenshots
       - name: Check Persian keyword planning and local repair verification
         run: uv run --locked --extra google --extra browser python docs/seo-workspace/rehearse.py --practice

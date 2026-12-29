@@ -1,6 +1,6 @@
-# SEO Analysis Software
+# Sherlock
 
-## SEO Studio (SR)
+## Start Sherlock on SR
 
 [Continue from a saved phrase into a campaign](docs/seo-workspace/W3.md). The W3 samples include two Persian spellings, an English control, different ranking sources and a repeatable offline refresh.
 
@@ -8,23 +8,25 @@ Try [the W2 traffic decline example](docs/seo-workspace/W2.md) to follow a drop 
 
 Open **Data providers** in the top bar to import [a fictional Persian Google results sample](docs/seo-workspace/example-serpapi.json). Use **example.test**, **IR**, **fa** and **mobile**, then open **Position Changes**. See the [provider plan and updated score](docs/seo-workspace/PROVIDER_PLAN.md) for limits and upcoming work.
 
-The [four-page guide](docs/seo-workspace/SEO-Studio-Guide.docx) is optional. Open [Try SEO Studio.bat](Try%20SEO%20Studio.bat) and visit http://127.0.0.1:8767/ for disposable examples. See the [first preview](docs/seo-workspace/OWNER_REVIEW.md) to connect your own site in the regular workspace. The numbered workbook is a developer reference.
+The [four-page guide](docs/seo-workspace/Sherlock-Guide.docx) is optional. Open [Try Sherlock.bat](Try%20Sherlock.bat) and visit http://127.0.0.1:8767/ for disposable examples. See the [first preview](docs/seo-workspace/OWNER_REVIEW.md) to connect your own site in the regular workspace. The numbered workbook is a developer reference.
 
-On Windows, double-click [Start SEO Studio.bat](Start%20SEO%20Studio.bat) and leave its console open. An initial setup needs uv and Python 3.12. Open http://127.0.0.1:8766/ and create a practice project. Hover over, focus or tap the question mark beside any SEO report for a short explanation. Escape dismisses it.
+On Windows, double-click [Start Sherlock.bat](Start%20Sherlock.bat) and leave its console open. An initial setup needs uv and Python 3.12. Open http://127.0.0.1:8766/ and choose or create your project. Hover over, focus or tap the question mark beside any SEO report for a short explanation. Escape dismisses it.
 
 For a first report, import [chart](docs/seo-workspace/example-chart.csv) and [pages](docs/seo-workspace/example-pages.csv) together in Dashboard for `sc-domain:example.test`, January 1–28, 2026. Expect 207 clicks and a gap on January 8. No live account is required.
 
 [Current roadmap](docs/seo-workspace/REMAINING_ROADMAP.md) · [Test log](docs/seo-workspace/TEST_LOG.md) · [Original phase plan](docs/seo-workspace/roadmap.md)
 
-After installing the current checkout, run `seo-studio` and open http://127.0.0.1:8766/.
+After installing the current checkout, run `sherlock` and open http://127.0.0.1:8766/.
 From a source checkout with dependencies installed, use `python -m seo_analysis.ui.studio` with `src` on PYTHONPATH.
-Studio uses a separate local data directory. The existing desktop launcher still starts the legacy workbench.
+Sherlock opens existing projects, reports and Google connections in place. The data folder and OS credential keys retain their original identifiers. Keep them where they are. Restart the local app after upgrading to see the new name.
+
+Use the main launcher above for Search Console and your projects. The optional Workbench and command line keep their separate workspaces. Older shortcuts and the installed commands `seo-studio` and `seo-analysis` still work. New installations also include `sherlock` and `sherlock-cli`.
 
 ## Legacy workbench
 
 [SEO workspace · Phase 1 screen atlas and interaction contracts](docs/seo-workspace/README.md)
 
-A local SEO workbench. Enter a website URL to crawl its pages and flag issues such as missing titles, broken links to checked pages, and similar content across pages. The app shows which pages it reached, links findings to the pages it checked, and saves reports you can download or revisit in **History**.
+A local Sherlock workbench. Enter a website URL to crawl its pages and flag issues such as missing titles, broken links to checked pages, and similar content across pages. The app shows which pages it reached, links findings to the pages it checked, and saves reports you can download or revisit in **History**.
 
 You can also compare saved audits, turn Search Console and GA4 exports into an Excel report, or check a local site build before publishing. A basic audit needs access to the site, with no API keys or accounts.
 
@@ -32,7 +34,7 @@ The workbench organises this by project. **Overview** shows the selected project
 
 ## Open the workbench on Windows
 
-If you've already installed the project, double-click **Start SEO Workbench.cmd** in the project folder. It checks for `.venv` in the project folder and then in its parent. For a first-time installation, follow the Windows setup under [Run from Python](#run-from-python).
+If you've already installed the project, double-click **Start Sherlock Workbench.cmd** in the project folder. It checks for `.venv` in the project folder and then in its parent. For a first-time installation, follow the Windows setup under [Run from Python](#run-from-python).
 
 The script runs the checkout with your installed Python. It creates `.seo-workbench` beside the script and stores `config.toml`, `launcher.log` and the `data` folder there. Git ignores this directory. Use **Open Workbench** to reopen the browser tab and **Exit** to stop the app. To use the same workspace from the CLI, pass `--config-file ".seo-workbench\config.toml"` before the command.
 
@@ -40,7 +42,7 @@ The first project-local launch starts with an empty history. To bring earlier au
 
 ### Optional standalone Windows app
 
-If you need a copy with Python included, download **SEO-Workbench-Windows-x64** from a successful build. Extract the ZIP and double-click **SEO-Workbench.exe**. Optional browser captures use Playwright's Chromium when installed and can use Microsoft Edge on Windows. External providers require their own credentials and setup. [Windows desktop builds](https://github.com/fouadsarhadi-beep/seo-software/actions/workflows/windows-desktop.yml)
+If you need a copy with Python included, download **Sherlock-Workbench-Windows-x64** from a successful build. Extract the ZIP and double-click **Sherlock-Workbench.exe**. Optional browser captures use Playwright's Chromium when installed and can use Microsoft Edge on Windows. External providers require their own credentials and setup. [Windows desktop builds](https://github.com/FouadSarhadi/seo-software/actions/workflows/windows-desktop.yml)
 
 ### Build the executable on Windows
 
@@ -48,11 +50,11 @@ From the repository folder with uv installed, run these commands.
 
 ```powershell
 uv sync --locked --python 3.12 --all-extras --group desktop-build
-uv run --no-sync pyinstaller --noconfirm packaging/SEO-Workbench.spec
-uv run --no-sync python packaging/smoke_desktop.py dist/SEO-Workbench.exe
+uv run --no-sync pyinstaller --noconfirm packaging/Sherlock-Workbench.spec
+uv run --no-sync python packaging/smoke_desktop.py dist/Sherlock-Workbench.exe
 ```
 
-The executable is in `dist\SEO-Workbench.exe`. GitHub Actions runs the same build for version tags or on demand and checks that the executable can open the workbench from a folder with spaces and Persian characters.
+The executable is in `dist\Sherlock-Workbench.exe`. GitHub Actions runs the same build for version tags or on demand and checks that the executable can open the workbench from a folder with spaces and Persian characters.
 
 ## Run from Python
 
@@ -65,17 +67,17 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -e .
 ```
 
-Double-click **Start SEO Workbench.cmd** to open the installed project.
+Double-click **Start Sherlock Workbench.cmd** to open the installed project.
 
 On macOS or Linux, use these commands.
 
 ```sh
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -e .
-.venv/bin/seo-analysis serve
+.venv/bin/sherlock-cli serve
 ```
 
-When using `seo-analysis serve` from a terminal, open [http://127.0.0.1:8765](http://127.0.0.1:8765). Press Ctrl+C to stop that server.
+When using `sherlock-cli serve` from a terminal, open [http://127.0.0.1:8765](http://127.0.0.1:8765). Press Ctrl+C to stop that server.
 
 Enter your website URL and click **Run audit**. Under **Crawl options**, enable **Follow internal links if no sitemap is available** if your site has no sitemap. When the audit finishes, check the crawl coverage, open a finding to see its evidence, and download the report.
 
@@ -83,16 +85,16 @@ For a reproducible development environment with uv, run `uv sync --locked` then 
 
 The quality job checks Ruff error rules, mypy, Bandit medium and high findings, and advisories in the locked runtime dependencies. Install its tools locally with `uv sync --locked --group quality`.
 
-To install a built wheel, download the `seo-analysis-wheel` artifact from a successful Foundation checks run and extract it. In the virtual environment, replace the editable install above with `.venv\Scripts\python -m pip install path\to\seo_analysis-0.4.0-py3-none-any.whl`. The Python wheel contains the CLI, workbench templates and Persian stopwords.
+To install a built wheel, download the `sherlock-wheel` artifact from a successful Foundation checks run and extract it. In the virtual environment, replace the editable install above with `.venv\Scripts\python -m pip install path\to\seo_analysis-0.4.0-py3-none-any.whl`. The Python wheel contains the CLI, workbench templates and Persian stopwords.
 
 ## Run an audit
 
 With the virtual environment active, choose a website, a sitemap or a single-origin list of URLs. A CSV list needs a `URL` column. A text list takes one URL per line.
 
 ```sh
-seo-analysis audit https://example.org --max-pages 100 --max-depth 2
-seo-analysis audit --sitemap https://example.org/sitemap.xml --max-requests 150
-seo-analysis audit --urls-file seeds.csv --json
+sherlock-cli audit https://example.org --max-pages 100 --max-depth 2
+sherlock-cli audit --sitemap https://example.org/sitemap.xml --max-requests 150
+sherlock-cli audit --urls-file seeds.csv --json
 ```
 
 For a website, the crawler checks robots declarations and conventional sitemap paths. Use `--link-crawl` to follow links when discovery finds no usable sitemap. With no arguments, an interactive terminal prompts for a target. Scripts can use `--non-interactive`. An approved local test server requires `--allow-local` for that run. A saved target stores the URL and input kind. It confers no network or account permission.
@@ -106,10 +108,10 @@ The result includes a run ID and directory. Read `issues.txt` for findings, or u
 ## Replay and review
 
 ```sh
-seo-analysis variants --in-dir "<crawl directory>"
-seo-analysis analyze --in-dir "<crawl directory>" --json
-seo-analysis review --in-dir "<analysis directory>"
-seo-analysis calibrate --in-dir "<analysis directory>"
+sherlock-cli variants --in-dir "<crawl directory>"
+sherlock-cli analyze --in-dir "<crawl directory>" --json
+sherlock-cli review --in-dir "<analysis directory>"
+sherlock-cli calibrate --in-dir "<analysis directory>"
 ```
 
 Each execution receives its own run directory. Use the analysis directory printed by `analyze` for review and calibration. Decisions are saved alongside the selected pair set. The review and calibration runs retain copies of their outputs. Existing Search Console CSVs can enrich an offline replay. The `crawl --sitemap` command runs acquisition on its own.
@@ -117,9 +119,9 @@ Each execution receives its own run directory. Use the analysis directory printe
 To estimate how many useful pairs the thresholds miss, review a sample from both flagged and unflagged pairs in the saved crawl.
 
 ```sh
-seo-analysis analyze --in-dir "<crawl directory>" --sample-per-stratum 25 --sample-seed 2026
-seo-analysis review --in-dir "<analysis directory>" --sample
-seo-analysis calibrate --in-dir "<analysis directory>" --sample
+sherlock-cli analyze --in-dir "<crawl directory>" --sample-per-stratum 25 --sample-seed 2026
+sherlock-cli review --in-dir "<analysis directory>" --sample
+sherlock-cli calibrate --in-dir "<analysis directory>" --sample
 ```
 
 The sample inherits the crawl's coverage. Calibration reports weighted estimates after all selected pairs have decisions. Small samples remain provisional. Calibrating flagged pairs alone reports precision within the reviewed set and leaves recall unavailable.
@@ -130,18 +132,18 @@ The sample inherits the crawl's coverage. Calibration reports weighted estimates
 
 Use **Delete** next to a run to permanently remove its database entries, reports and page evidence. Under **History → Manage saved data**, choose **Delete all audits**, **Delete all runs**, or **Clear workspace data**. Read the scope on the confirmation screen and check the workspace path before confirming. Clearing workspace data also removes projects, targets, saved workflows, review decisions and local connection and publication records. If another program holds a saved file open, close it and choose **Retry file cleanup**.
 
-If the terminal server reports a read-only workspace on Windows, close it and open **Start SEO Workbench.cmd** from a writable checkout. The data management screen shows the active folder. See [Open the workbench on Windows](#open-the-workbench-on-windows) to bring an older workspace into the project.
+If the terminal server reports a read-only workspace on Windows, close it and open **Start Sherlock Workbench.cmd** from a writable checkout. The data management screen shows the active folder. See [Open the workbench on Windows](#open-the-workbench-on-windows) to bring an older workspace into the project.
 
 Use **Create audit workflow** inside a project to save a target, page cap and link-crawl fallback. Run or edit it from the project. Each run records the workflow name and its settings. For a trusted local or staging site, enable private-network access on the individual run.
 
 ### Run a saved workflow from a scheduler
 
 ```text
-seo-analysis workflow list --project "My project"
-seo-analysis workflow run <workflow-id> --json
+sherlock-cli workflow list --project "My project"
+sherlock-cli workflow run <workflow-id> --json
 ```
 
-Use the saved ID to run an audit without prompts. For Windows Task Scheduler, use the installed `seo-analysis.exe` as the program and `workflow run <workflow-id> --json` as the arguments. Run the task as the user whose workbench owns the workflow, with the same workspace configuration. If you use a custom configuration, put `--config-file "C:\path\to\config.toml"` before `workflow` in the arguments. Set the trigger and use **Do not start a new instance** for overlapping task runs. The app also prevents the same workflow from running concurrently from the CLI and workbench. Runs appear in the usual History. Exit code `3` means the audit saved partial results.
+Use the saved ID to run an audit without prompts. For Windows Task Scheduler, use the installed `sherlock-cli.exe` as the program and `workflow run <workflow-id> --json` as the arguments. Run the task as the user whose workbench owns the workflow, with the same workspace configuration. If you use a custom configuration, put `--config-file "C:\path\to\config.toml"` before `workflow` in the arguments. Set the trigger and use **Do not start a new instance** for overlapping task runs. The app also prevents the same workflow from running concurrently from the CLI and workbench. Runs appear in the usual History. Exit code `3` means the audit saved partial results.
 
 Audit results show the sampled coverage and link to the findings CSV, page inventory CSV and text report under **Downloads**. Expand **Technical files** for the raw data and request log. The local or private-network crawl option applies to one audit of a trusted local site, internal staging site or test server on a nonstandard port.
 
@@ -154,9 +156,9 @@ Use **Cancel audit** to stop a crawl in progress. Completed observations stay av
 Use run IDs printed by the CLI or listed under History. The following commands read existing snapshots offline.
 
 ```sh
-seo-analysis check --run <crawl-id> --check broken-links --json
-seo-analysis check --run <crawl-id> --check hreflang
-seo-analysis compare --before <older-crawl-id> --after <newer-crawl-id>
+sherlock-cli check --run <crawl-id> --check broken-links --json
+sherlock-cli check --run <crawl-id> --check hreflang
+sherlock-cli compare --before <older-crawl-id> --after <newer-crawl-id>
 ```
 
 Omit `--check` to run all eight checks. A broken-link result requires an observed HTTP error at the target. A link to an uncrawled page has unknown status. Older snapshots can lack the new markup inventory. To continue editorial review across crawls, pass the same `--decisions path/to/decisions.jsonl` to successive review and calibration commands. Changed page content reopens its pair for review.
@@ -170,11 +172,11 @@ For keyword and competitor research in the browser, open **Tools → Keyword and
 Import an export with its source and observation date. Use `--period-start` for an aggregated measurement and `--locale` and `--device` for search results. Each import prints a dataset run ID. CSV, TSV and the active worksheet in XLSX are supported. Community imports also accept local RSS or Atom feeds. Map custom column headers with `--columns`, a JSON object from normalized field names to original headers.
 
 ```sh
-seo-analysis import-data rankings.csv --kind serp --provider "Account export" --observed 2026-11-21 --locale fa-IR --device desktop
-seo-analysis research --dataset <rankings-id> --owned-host example.org
-seo-analysis import-data pages.csv --kind gsc --provider "Search Console" --period-start 2026-11-01 --observed 2026-11-21
-seo-analysis import-data landing-pages.csv --kind ga4 --provider "GA4" --period-start 2026-11-01 --observed 2026-11-21
-seo-analysis workbook --crawl <crawl-id> --dataset <gsc-id> --dataset <ga4-id>
+sherlock-cli import-data rankings.csv --kind serp --provider "Account export" --observed 2026-11-21 --locale fa-IR --device desktop
+sherlock-cli research --dataset <rankings-id> --owned-host example.org
+sherlock-cli import-data pages.csv --kind gsc --provider "Search Console" --period-start 2026-11-01 --observed 2026-11-21
+sherlock-cli import-data landing-pages.csv --kind ga4 --provider "GA4" --period-start 2026-11-01 --observed 2026-11-21
+sherlock-cli workbook --crawl <crawl-id> --dataset <gsc-id> --dataset <ga4-id>
 ```
 
 Supply repeated `--dataset` arguments to compare dated SERP samples or include keyword, community and backlink exports. The research output includes a keyword map, competitor gaps, overlapping results, sampled rank history, brief candidates and source-row references. The Excel workbook keeps Search Console and GA4 on separate sheets with row-level match status. Query-only Search Console exports retain their clicks and impressions without page attribution. GA4 paths from imported files assume the crawl origin, so select an export filtered to that host when the property covers several hosts. An optional `--report-url` records an existing Looker Studio report link in the report metadata.
@@ -182,25 +184,25 @@ Supply repeated `--dataset` arguments to compare dated SERP samples or include k
 ## Local site QA and agent access
 
 ```sh
-seo-analysis site-qa ./build
-seo-analysis site-qa ./build --lighthouse lighthouse.json --axe axe.json --access-log access.log --baseline approved.png --screenshot current.png
-seo-analysis tools run seo.check --run <crawl-id> --check canonicals
-seo-analysis mcp --allow-run <crawl-id>
+sherlock-cli site-qa ./build
+sherlock-cli site-qa ./build --lighthouse lighthouse.json --axe axe.json --access-log access.log --baseline approved.png --screenshot current.png
+sherlock-cli tools run seo.check --run <crawl-id> --check canonicals
+sherlock-cli mcp --allow-run <crawl-id>
 ```
 
-Each QA input is optional. The PNG comparison requires an explicitly chosen baseline and identical dimensions. The log summary counts paths and HTTP statuses and discards client addresses and query strings. For an MCP client, configure the installed `seo-analysis` executable with arguments `mcp --allow-run <crawl-id>`. Repeat the flag to select additional runs. The stdio server exposes selected summaries, page evidence, and paginated findings. It exits when the client disconnects.
+Each QA input is optional. The PNG comparison requires an explicitly chosen baseline and identical dimensions. The log summary counts paths and HTTP statuses and discards client addresses and query strings. For an MCP client, configure the installed `sherlock-cli` executable with arguments `mcp --allow-run <crawl-id>`. Repeat the flag to select additional runs. The stdio server exposes selected summaries, page evidence, and paginated findings. It exits when the client disconnects.
 
 Select both crawl IDs to compare snapshots, or select one crawl to run offline technical checks and content analysis. Derived runs remain available in the same session. Select a saved review run to read editorial decisions, a workbook run to read its recorded Looker Studio link, or a publication run to read its published Sheets link. The session can create up to 20 offline runs. Reads are limited to 100 rows per page and 32 MB per artifact. Reports returned by these tools are local references and excerpts.
 
 ## Optional projects and history
 
 ```sh
-seo-analysis project create Personal
-seo-analysis target add blog https://example.org --project Personal
-seo-analysis audit --project Personal --target blog
-seo-analysis history list --project Personal
-seo-analysis history show <run-id> --json
-seo-analysis history reindex
+sherlock-cli project create Personal
+sherlock-cli target add blog https://example.org --project Personal
+sherlock-cli audit --project Personal --target blog
+sherlock-cli history list --project Personal
+sherlock-cli history show <run-id> --json
+sherlock-cli history reindex
 ```
 
 History includes ad hoc runs. `history show` resolves artifact paths and page evidence within a run. `history reindex` rebuilds index entries from manifests, skips active writers and recovers completed observations from a process that exited before finalization. The recovered run shows incomplete coverage. Saved targets use website input by default. Specify `--kind sitemap` to save a sitemap URL.
@@ -212,11 +214,11 @@ In the workbench, open **Tools → Keyword and competitor research** and choose 
 Brave Search is an optional source for keyword and competitor research. It samples which pages rank for a query in Brave's web results. Saved samples can help compare competing sites, group queries with overlapping results, or track observed ranking changes across comparable dates. The website audit runs independently, and Google rankings require a separate source.
 
 ```sh
-seo-analysis research-feed https://example.com/feed.xml --max-items 25
+sherlock-cli research-feed https://example.com/feed.xml --max-items 25
 python -m pip install -e '.[research]'
-seo-analysis research-key set
-seo-analysis research-search "example topic" --country us --language en --count 10 --allow-storage
-seo-analysis research --dataset <sample-run-id> --owned-host example.com
+sherlock-cli research-key set
+sherlock-cli research-search "example topic" --country us --language en --count 10 --allow-storage
+sherlock-cli research --dataset <sample-run-id> --owned-host example.com
 ```
 
 The feed reader requests the selected public RSS or Atom feed and its robots.txt. It follows redirects within the same origin and saves entry titles, links and available publication dates. Each response is limited to 2 MB.
@@ -226,8 +228,8 @@ The search command sends the selected query and locale to the official Brave Sea
 ## Plan content from research evidence
 
 ```sh
-seo-analysis research --owned-host example.com --dataset <serp-run> --dataset <older-gsc-run> --dataset <newer-gsc-run>
-seo-analysis research --owned-host example.com --dataset <serp-run> --owned-crawl <owned-run> --competitor-crawl <competitor-run>
+sherlock-cli research --owned-host example.com --dataset <serp-run> --dataset <older-gsc-run> --dataset <newer-gsc-run>
+sherlock-cli research --owned-host example.com --dataset <serp-run> --owned-crawl <owned-run> --competitor-crawl <competitor-run>
 ```
 
 Open `content-plan.json` in the research run. It groups related queries when observed search results share at least two URLs and half of the combined result set in the same provider, date, locale and device sample. The editorial briefs link to the observed competitor pages and provide prompts for review.
@@ -247,9 +249,9 @@ python -m pip install -e '.[google]'
 In Google Cloud, enable the Search Console API for `gsc` or the Google Analytics Admin API and Google Analytics Data API for `ga4`. Configure the OAuth consent screen and create an OAuth client of type **Desktop app**. If the consent screen is in testing mode, add the Google account as a test user. Download the client JSON to a private location outside the repository.
 
 ```sh
-seo-analysis google connect gsc --client-file path/to/desktop-client.json
-seo-analysis google status gsc
-seo-analysis google disconnect gsc
+sherlock-cli google connect gsc --client-file path/to/desktop-client.json
+sherlock-cli google status gsc
+sherlock-cli google disconnect gsc
 ```
 
 Sign in and grant the requested read-only permission in the browser on the same computer, then select one of the properties printed in the terminal. Use `--property sc-domain:example.com` or `--property properties/123456789` to provide the exact property ID instead of choosing from the numbered list. The same commands accept `ga4` for Analytics. Add `--project NAME` to keep a connection with an existing project.
@@ -259,9 +261,9 @@ The credential manager holds the refresh token and OAuth client secret. SQLite h
 ### Retrieve Search Console data
 
 ```sh
-seo-analysis google search-analytics --start 2026-11-01 --end 2026-11-21 --dimensions query page device country
-seo-analysis google inspect-url https://example.com/article/
-seo-analysis workbook --crawl <audit-run-id> --dataset <search-analytics-run-id>
+sherlock-cli google search-analytics --start 2026-11-01 --end 2026-11-21 --dimensions query page device country
+sherlock-cli google inspect-url https://example.com/article/
+sherlock-cli workbook --crawl <audit-run-id> --dataset <search-analytics-run-id>
 ```
 
 Both Google commands use the selected Search Console property. Add `--project NAME` to use that project's connection. Search Analytics uses Pacific Time dates and defaults to finalized web results grouped by query and page. Choose at least one of those two dimensions. You can also group by date, device or country. `--data-state all` includes provisional data when available.
@@ -271,8 +273,8 @@ Each pull saves `normalized.csv` and `dataset.json` in its run directory. Use it
 ### Retrieve GA4 landing-page data
 
 ```sh
-seo-analysis google landing-pages --start 2026-11-01 --end 2026-11-21 --channel "Organic Search" --stream-id 123456789 --origin https://example.com
-seo-analysis workbook --crawl <audit-run-id> --dataset <ga4-run-id> --dataset <search-analytics-run-id>
+sherlock-cli google landing-pages --start 2026-11-01 --end 2026-11-21 --channel "Organic Search" --stream-id 123456789 --origin https://example.com
+sherlock-cli workbook --crawl <audit-run-id> --dataset <ga4-run-id> --dataset <search-analytics-run-id>
 ```
 
 The GA4 command uses the selected property and the property's reporting time zone. Add `--project NAME` for a project connection. By default it reports all web channels and streams. The example filters to Organic Search and one web stream. The dataset keeps sessions and key events in separate columns and records Google's reported row count, quota information and any sampling or privacy threshold notices.
@@ -282,11 +284,11 @@ Landing paths retain their query strings. Supply `--origin` only when the select
 ### Measure page performance
 
 ```sh
-seo-analysis google pagespeed https://example.com/ --strategy mobile
-seo-analysis lighthouse-report lighthouse.json
-seo-analysis google performance-key set
-seo-analysis google crux https://example.com/ --form-factor PHONE
-seo-analysis google crux https://example.com --scope origin
+sherlock-cli google pagespeed https://example.com/ --strategy mobile
+sherlock-cli lighthouse-report lighthouse.json
+sherlock-cli google performance-key set
+sherlock-cli google crux https://example.com/ --form-factor PHONE
+sherlock-cli google crux https://example.com --scope origin
 ```
 
 PageSpeed Insights runs a Lighthouse lab test for a public URL. It sends the URL, including its query string, to Google. To connect a key, enable the PageSpeed Insights API and Chrome UX Report API in Google Cloud, install the Google extra and run `google performance-key set` in an interactive terminal. The key is shared by the two performance commands within the selected workspace and stored in the OS credential manager. CrUX requires the key. Add `--use-key` to PageSpeed Insights to use it. `google performance-key delete` removes the saved key locally.
@@ -298,7 +300,7 @@ Generate local Lighthouse JSON with Chrome DevTools or the Lighthouse CLI, then 
 Create a local preview from a normalized dataset run, such as a Search Analytics pull, a GA4 landing-page pull or a file import. Repeat `--column` in the order you want the columns written.
 
 ```sh
-seo-analysis export-dataset --dataset <dataset-run-id> --title "Search report" --column query --column url --column clicks
+sherlock-cli export-dataset --dataset <dataset-run-id> --title "Search report" --column query --column url --column clicks
 ```
 
 Review `selected.csv` or `selected.xlsx` in the export run directory. `export.json` lists the title, columns, row count, coverage and confirmation SHA-256. Preparing the export works offline. Select fewer rows with `--max-rows` if the upload limit is reached.
@@ -306,8 +308,8 @@ Review `selected.csv` or `selected.xlsx` in the export run directory. `export.js
 Enable the Google Sheets API in the Google Cloud project for your Desktop OAuth client. Connect Sheets separately using the app-file permission, then publish the reviewed export.
 
 ```sh
-seo-analysis google connect sheets --client-file path/to/desktop-client.json
-seo-analysis google publish-sheets <export-run-id> --confirm <sha256-from-export.json>
+sherlock-cli google connect sheets --client-file path/to/desktop-client.json
+sherlock-cli google publish-sheets <export-run-id> --confirm <sha256-from-export.json>
 ```
 
 Use the same `--project NAME` for preparing, connecting and publishing when working in a project. Publishing creates a spreadsheet in the connected Google account and writes the selected values into its **Data** tab. Google sharing permissions are managed separately. Open the URL in `publication.json`, or select that spreadsheet and tab through the Google Sheets connector in Looker Studio. Strings are written as literal cell values. Empty measurements appear as blank cells and numeric zeros stay numeric.
@@ -323,8 +325,8 @@ After installing Chromium through Playwright, select **Capture browser screensho
 ```sh
 python -m pip install -e '.[browser]'
 python -m playwright install chromium
-seo-analysis browser-qa ./build --page /docs/ --width 1365 --height 768
-seo-analysis browser-qa ./build --page /docs/ --axe-script ./node_modules/axe-core/axe.min.js --baseline approved.png
+sherlock-cli browser-qa ./build --page /docs/ --width 1365 --height 768
+sherlock-cli browser-qa ./build --page /docs/ --axe-script ./node_modules/axe-core/axe.min.js --baseline approved.png
 ```
 
 Choose a trusted build directory and an HTML route. Use a trailing slash for a directory index such as `/docs/`. The command runs Chromium with a fresh profile, serves files from the selected build and blocks external resources. Use `--chromium` to select an installed Chromium executable. The run saves `screenshot.png` and `browser-qa.json` with browser version, viewport, resource observations and local navigation timings.
@@ -334,7 +336,7 @@ To run accessibility checks, pass the `axe.min.js` file from a trusted axe-core 
 ### Generate a local Lighthouse lab report
 
 ```sh
-seo-analysis lighthouse-run ./build --page / --device desktop --lighthouse-cli ./node_modules/lighthouse/cli/index.js --chromium /path/to/chromium
+sherlock-cli lighthouse-run ./build --page / --device desktop --lighthouse-cli ./node_modules/lighthouse/cli/index.js --chromium /path/to/chromium
 ```
 
 Install Lighthouse with npm and use a compatible Node.js version plus an installed Chrome or Chromium executable. The command serves one trusted build on loopback and runs Lighthouse against a fresh browser profile. External resources are blocked, so the lab measurements describe the files in the selected build. The run saves the generated `lighthouse.json` and normalized `performance.json`. Pass the raw report to `site-qa --lighthouse` to include it in a build QA report.
@@ -342,7 +344,7 @@ Install Lighthouse with npm and use a compatible Node.js version plus an install
 ## Inspect published WordPress metadata
 
 ```sh
-seo-analysis wordpress inventory https://example.com/blog --resource pages --max-items 50
+sherlock-cli wordpress inventory https://example.com/blog --resource pages --max-items 50
 ```
 
 Pass the installation's exact HTTPS base URL, including its subdirectory if present. Public reads follow the site's robots policy. The run saves `wordpress.json` and `wordpress.csv` with selected metadata from published posts or pages. Yoast canonical and index directives appear when the REST API exposes them. Results reflect the selected item limit and any incomplete pages of API results.
@@ -353,27 +355,27 @@ For authorized access, create an Application Password for a dedicated WordPress 
 
 ```sh
 python -m pip install -e '.[wordpress]'
-seo-analysis wordpress connect https://example.com/blog
-seo-analysis wordpress inventory https://example.com/blog --resource posts --authenticated
-seo-analysis wordpress forget https://example.com/blog
+sherlock-cli wordpress connect https://example.com/blog
+sherlock-cli wordpress inventory https://example.com/blog --resource posts --authenticated
+sherlock-cli wordpress forget https://example.com/blog
 ```
 
 Credentials are stored in the OS credential manager and scoped to the installation, workspace and optional `--project NAME`. The connector reads the selected REST route over HTTPS and stops at redirects. `forget` removes the saved copy locally. To revoke the Application Password itself, use WordPress's user profile screen.
 
 ## Workspace
 
-Run `system doctor` to locate the configuration, data, run and export directories. Configuration is optional. To customize paths, copy [config.example.toml](config.example.toml) to the reported config path, or select a file with `seo-analysis --config-file "<path>" system doctor`. Relative directory settings resolve beside the configuration file. When all commands have exited, back up the config file and complete data directory, including history.sqlite3 and runs/. Restore them to the locations reported by doctor. Reindexing recovers run records from manifests. The database backup also preserves projects and targets that have never been used. To start a fresh workspace, select a new data directory.
+Run `system doctor` to locate the configuration, data, run and export directories. Configuration is optional. To customize paths, copy [config.example.toml](config.example.toml) to the reported config path, or select a file with `sherlock-cli --config-file "<path>" system doctor`. Relative directory settings resolve beside the configuration file. When all commands have exited, back up the config file and complete data directory, including history.sqlite3 and runs/. Restore them to the locations reported by doctor. Reindexing recovers run records from manifests. The database backup also preserves projects and targets that have never been used. To start a fresh workspace, select a new data directory.
 
 ### Back up and restore the workspace
 
 Stop the workbench and every command first. The database and the run folders are only consistent while nothing is writing to them.
 
-1. Run `seo-analysis system doctor` and note the configuration file, data directory and export directory it prints.
+1. Run `sherlock-cli system doctor` and note the configuration file, data directory and export directory it prints.
 2. Copy the configuration file and the **entire data directory**, including `history.sqlite3` and `runs/`, to the backup location.
-3. To restore, put them back at the printed paths. To restore somewhere else, copy both the configuration file and the data directory together and start with `seo-analysis --config-file "<copied config>"`, because relative `data_dir` settings resolve beside the configuration file.
-4. Run `seo-analysis history reindex` if the database is missing or older than the `runs` folder. Run records, evidence and archived state are rebuilt from each run's manifest, and a run interrupted before finalization is recovered with reduced coverage rather than lost.
+3. To restore, put them back at the printed paths. To restore somewhere else, copy both the configuration file and the data directory together and start with `sherlock-cli --config-file "<copied config>"`, because relative `data_dir` settings resolve beside the configuration file.
+4. Run `sherlock-cli history reindex` if the database is missing or older than the `runs` folder. Run records, evidence and archived state are rebuilt from each run's manifest, and a run interrupted before finalization is recovered with reduced coverage rather than lost.
 5. Reconnect connected accounts. A Google connection is stored against the workspace's data-directory path, so a restored copy at a different location needs `google connect` again for each service and project. Existing published spreadsheet links stay readable; publishing again needs the connection.
 
 Archived runs, saved workflows, projects, targets and review decisions travel inside the database, so they survive a restore. Exports you already downloaded are ordinary files and are not managed by the workspace.
 
-Follow the [roadmap](docs/ROADMAP.md) for the current step and what comes next. See the [architecture](SEO_ANALYSIS_SOFTWARE_ARCHITECTURE.md) for the detailed design, the [implementation state](docs/IMPLEMENTATION_STATE.md) for verification and limits, and the [implementation log](docs/IMPLEMENTATION_LOG.md) for dated changes. The rules each audit and snapshot check can report are catalogued in [docs/AUDIT_RULES.md](docs/AUDIT_RULES.md), every screen and its prerequisites in [docs/TOOL_CATALOGUE.md](docs/TOOL_CATALOGUE.md), and which provider actions have actually run live in [docs/CAPABILITY_STATUS.md](docs/CAPABILITY_STATUS.md).
+Follow the [roadmap](docs/ROADMAP.md) for the current step and what comes next. See the [architecture](SHERLOCK_ARCHITECTURE.md) for the detailed design, the [implementation state](docs/IMPLEMENTATION_STATE.md) for verification and limits, and the [implementation log](docs/IMPLEMENTATION_LOG.md) for dated changes. The rules each audit and snapshot check can report are catalogued in [docs/AUDIT_RULES.md](docs/AUDIT_RULES.md), every screen and its prerequisites in [docs/TOOL_CATALOGUE.md](docs/TOOL_CATALOGUE.md), and which provider actions have actually run live in [docs/CAPABILITY_STATUS.md](docs/CAPABILITY_STATUS.md).

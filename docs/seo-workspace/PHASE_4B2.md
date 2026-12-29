@@ -1,6 +1,6 @@
 # Organic Traffic Insights
 
-Run Start SEO Studio.bat from the SR checkout. A fresh checkout needs uv and Python 3.12. Use --check to test imports. Open the loopback address printed by the launcher and choose a project, then Google sources & insights.
+Run Start Sherlock.bat from the SR checkout. A fresh checkout needs uv and Python 3.12. Use --check to test imports. Open the loopback address printed by the launcher and choose a project, then Google sources & insights.
 
 Use a Google desktop OAuth client file with Search Console enabled. For optional Analytics also enable Analytics Admin and Data APIs. Keep credentials outside Git. Consent runs locally and uses the existing Google connector and OS credential store. Choose the exact property. For GA4 confirm the landing origin and use the relevant web stream for multi-site properties.
 

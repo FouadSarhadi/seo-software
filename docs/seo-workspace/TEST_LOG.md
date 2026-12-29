@@ -1,4 +1,14 @@
-# SEO Studio developer regression log
+# Sherlock developer regression log
+
+## Sherlock upgrade on SR
+
+From fd6a74f. Use Start Sherlock.bat for the existing workspace and Try Sherlock.bat for disposable examples. The previous launchers forward to their matching replacements. The Python distribution, imports, crawler identity, local data directories, stored workflow IDs and credential keys are stable. Keep the original directories in place.
+
+The new and previous main launchers passed --check. The focused run covered test_sherlock_upgrade, test_studio, test_search_console, test_google_connections, test_ui, test_desktop, test_data_management, test_console and test_source_refresh. All 68 passed with one TestClient deprecation warning. Five pilot reports passed at 1440 and 390 pixels. Ruff and mypy passed. Both guides passed content and structure checks. The wheel includes both pairs of command names and the renamed interface.
+
+The full synthetic browser run passed 30 routes at four widths and reconciled both sets of CSV and Excel exports. Practice passed at both widths. The Dashboard help check now verifies import and retry instructions plus the visible Sherlock name. The Windows build initially omitted the domain suffix list. The rebuilt Workbench bundles it and passed packaging/smoke_desktop.py on Windows, checking the Overview link and the form on /audit/new in a temporary workspace.
+
+The live workspace path, projects, research defaults and Google bindings matched their pre-upgrade fingerprint. The saved read-only connection returned the same seven days and totals as the previous check. No sync or scheduled refresh was started. No credentials or live values are included in the test data. No change to the product or reference scores.
 
 ## M2 Google source refresh
 
@@ -23,11 +33,11 @@ From 663ae45. Search Market and Language by English or Persian name or code on c
 
 ## M1 keyword research and repair verification with M2 observations
 
-From `36b97d2` on SR. [Owner preview](OWNER_REVIEW.md) is optional. No extra owner checklist. The saved Keyword Magic All Keywords page shows group filters, keyword transfer and export. Saved Keywords shows list creation. The local Site Audit capture covers the project entry, not a populated verification result. See [Semrush Saved Keywords](https://www.semrush.com/knowledge-base/en/articles/18624221-saved-keywords) and [Site Audit reports](https://www.semrush.com/knowledge-base/en/articles/18180164-exporting-site-audit-results). Studio uses its own transparent priority ordering and explicit confirmation of local access.
+From `36b97d2` on SR. [Owner preview](OWNER_REVIEW.md) is optional. No extra owner checklist. The saved Keyword Magic All Keywords page shows group filters, keyword transfer and export. Saved Keywords shows list creation. The local Site Audit capture covers the project entry, not a populated verification result. See [Semrush Saved Keywords](https://www.semrush.com/knowledge-base/en/articles/18624221-saved-keywords) and [Site Audit reports](https://www.semrush.com/knowledge-base/en/articles/18180164-exporting-site-audit-results). Sherlock uses its own transparent priority ordering and explicit confirmation of local access.
 
 - Run `python docs/seo-workspace/rehearse.py --practice` with the browser extra, Node and Edge installed. Both 1440 and 390 passed. Start in the banner, research the sample seed, check the question filter, save a new list, reload, add to brief and use Back to plan the list. Verify three distinct suggestions from five edges, including one loop and one duplicate. Volume stays unknown. The real search acquisition routes accept reviewed saved Google HTML or a search edge CSV. The controlled Persian test also checks wrong project, market, language, device, nonexistent rows, absent seed, duplicate list, dated tracking and source recovery.
 - On both widths open the sample audit, follow the missing title to the affected page, run the simulated repair and actual recrawl, reload the comparison and return to the project Dashboard. On the regular server the fixture test changes the site externally, requires renewed permission for a local address and compares the same page and rule to the chosen earlier crawl. Check persistent and unassessed cases against the bounded crawl fixture. The sample button only edits the fictional site.
-- Run `python docs/seo-workspace/check.py tests/test_dashboard.py tests/test_owned_workflow.py tests/test_insights.py tests/test_studio.py tests/test_local_capture.py tests/test_studio_providers.py tests/test_atlas_acceptance.py tests/test_studio_audit.py tests/test_keyword_workspace.py tests/test_editorial.py tests/test_discovery.py tests/test_content_plan.py tests/test_w3.py tests/test_w4.py tests/test_competitive.py --browser`. 72 focused tests passed with one Starlette TestClient deprecation warning. The 120 route and width checks passed with no external browser requests. Both 55-row CSV and Excel comparisons passed, as did Ruff and mypy. After hiding the practice repair button when the title is already fixed, the practice browser test and eight audit and evidence tests passed again. The separate five-screen pilot passed. Both Word files regenerated and checked. GitHub Actions now runs the practice rehearsal in addition to the shared Studio checks.
+- Run `python docs/seo-workspace/check.py tests/test_dashboard.py tests/test_owned_workflow.py tests/test_insights.py tests/test_studio.py tests/test_local_capture.py tests/test_studio_providers.py tests/test_atlas_acceptance.py tests/test_studio_audit.py tests/test_keyword_workspace.py tests/test_editorial.py tests/test_discovery.py tests/test_content_plan.py tests/test_w3.py tests/test_w4.py tests/test_competitive.py --browser`. 72 focused tests passed with one Starlette TestClient deprecation warning. The 120 route and width checks passed with no external browser requests. Both 55-row CSV and Excel comparisons passed, as did Ruff and mypy. After hiding the practice repair button when the title is already fixed, the practice browser test and eight audit and evidence tests passed again. The separate five-screen pilot passed. Both Word files regenerated and checked. GitHub Actions now runs the practice rehearsal in addition to the shared Sherlock checks.
 - Open evidence: real regional capture and repeat acquisition, representative site priorities, live GSC and owner feedback. The [coverage table](PRODUCT_COVERAGE.md) records A4, J2 and J3 changes. The five-screen visual comparison and Domain Overview transfer remain open. No private captures are sent to CI.
 
 ## M0 / M1 project preview with M2 Search Console
@@ -43,7 +53,7 @@ From `36b97d2` on SR. [Owner preview](OWNER_REVIEW.md) is optional. No extra own
 
 **No owner checklist is due.** The [three preview tasks](OWNER_REVIEW.md) replace the full workbook as the request for owner feedback. The [active workflow](DEVELOPMENT_WORKFLOW.md) governs new development. This log preserves prior checks, including unverified live conditions. A case here is not automatically a user assignment or evidence of a pass.
 
-Developer reference only. Use the [workbook](SEO-Studio-Testing-Guide.docx) to reproduce individual cases. Pages 1-4 are the [beginner guide](SEO-Studio-Guide.docx). Keep Links and QA separate. Check case 31 before 08 or reimport the full sample in a fresh project. Use fresh data when repeating a cycle.
+Developer reference only. Use the [workbook](Sherlock-Testing-Guide.docx) to reproduce individual cases. Pages 1-4 are the [beginner guide](Sherlock-Guide.docx). Keep Links and QA separate. Check case 31 before 08 or reimport the full sample in a fresh project. Use fresh data when repeating a cycle.
 
 ## Pending owner questions
 
@@ -64,7 +74,7 @@ Fourteen focused checks passed. Temporary fixtures covered missing and altered f
 
 ## R7 agency handoff, 28 December 2026
 
-- [ ] Follow case 215. Reopen the action after closing and restarting Studio. Check the Persian query, project, source dates, click change and saved instruction in the spreadsheet.
+- [ ] Follow case 215. Reopen the action after closing and restarting Sherlock. Check the Persian query, project, source dates, click change and saved instruction in the spreadsheet.
 - [ ] Select a later snapshot for the same property. Verify its period and change separately. Try another property and confirm that the CSV states why comparison is unavailable.
 
 Nine focused checks, both guides, lint and type checks passed. The local HTTP workflow checked project creation, import, investigation, action, export, restart, isolation, archive and restoration. The initial negative test placed a query parameter after a URL fragment. Correcting the test confirmed that an unsaved action cannot be exported. No full browser sweep for this report-specific change. Organic Traffic Insights is outside the 43-screen score. Historical parity remains 62.91/100.
@@ -223,7 +233,7 @@ Eleven focused tests passed with one existing Starlette warning. The browser reh
 
 ## R1 tracking and backlink history, 27 December 2026
 
-The original screens 41 and 37 matched their saved hashes. Seven tests passed in the compact keyword and backlink suites after moving chart assertions from the legacy application into the Studio fixture. The full browser rehearsal passed 30 reports at four widths and both export comparisons. Ruff, mypy and guide checks passed. No live collection.
+The original screens 41 and 37 matched their saved hashes. Seven tests passed in the compact keyword and backlink suites after moving chart assertions from the legacy application into the Sherlock fixture. The full browser rehearsal passed 30 reports at four widths and both export comparisons. Ruff, mypy and guide checks passed. No live collection.
 
 Workbook checks 182 to 184 cover campaign bounds, missing dates, full-sample history and filtered pairs. Repeat with a longer authorized campaign, including a missed check, and a link export with multiple types and attributes for one pair. Check responsiveness at 90 days on your own project. Screen 37 gains task credit. Estimated historical parity is 62.91/100.
 
@@ -255,7 +265,7 @@ The command checks tracked changes for whitespace errors, validates both committ
 - **Reference work** Inspect the relevant saved HTML locally. Use `--archive "C:/Users/ASUS/Desktop/personal/semrush"` to reconcile the atlas when needed. Add `--paired` for a full screenshot comparison only when useful. Never upload the private archive, screenshots or local logs to CI.
 - **Guides** Run `python docs/seo-workspace/build_guides.py` with python-docx 1.2.0 when the source changes. The compact check uses the bundled document Python or uv to compare freshly generated Word content, structure, titles, tables and practice steps with the committed files in memory. Inspect rendered pages for template changes, likely overflow or final delivery. Structural validation cannot confirm pagination.
 - **Integration checkpoints** For substantial cross-cutting changes or before local delivery without a push, run `.\.venv\Scripts\python.exe docs/seo-workspace/check.py --checkpoint` instead of selecting tests. This runs full pytest and the synthetic Edge rehearsal. Use the existing quality and build commands in `.github/workflows/test.yml` locally when those areas change.
-- **Approved pushes** Foundation checks cover four OS and Python combinations, wheel installation, quality checks and the synthetic Studio job. Check the run for the exact pushed commit. Read job conclusions first and fetch only failing steps when needed. The executable workflow remains manual or version-tagged.
+- **Approved pushes** Foundation checks cover four OS and Python combinations, wheel installation, quality checks and the synthetic Sherlock job. Check the run for the exact pushed commit. Read job conclusions first and fetch only failing steps when needed. The executable workflow remains manual or version-tagged.
 
 ### Verification workflow, 27 December 2026
 
@@ -420,7 +430,7 @@ Copy this table for each pass. Record the commit from `git rev-parse --short HEA
 
 All example files in this folder are synthetic. Use the same browser tab unless a step says otherwise.
 
-- [ ] **01 · Launch and isolation.** Double-click [Start SEO Studio.bat](../../Start%20SEO%20Studio.bat), leave its console open and visit http://127.0.0.1:8766/. Create projects QA and Empty. Use QA for the sample imports. Check that project switching keeps the selected report and that Empty has no QA records.
+- [ ] **01 · Launch and isolation.** Double-click [Start Sherlock.bat](../../Start%20Sherlock.bat), leave its console open and visit http://127.0.0.1:8766/. Create projects QA and Empty. Use QA for the sample imports. Check that project switching keeps the selected report and that Empty has no QA records.
 - [ ] **02 · Dashboard.** Follow [4B1](PHASE_4B1.md) using [chart](example-chart.csv) and [pages](example-pages.csv) together, property sc-domain:example.test and January 1–28, 2026. Expect 207 clicks across 27 days. January 8 must be missing, not zero. Filter and export a page. Check its dates and source.
 - [ ] **03 · Discovery.** Before saving any terms, import [discovery](example-discovery.csv) under SEO > Extras > Search Discovery. Enter car, Google, IR, fa, mobile and January 2, 2026. Select auto, related, depth 3, goal 30 and cap 16. Expect 4 new ideas, jaguar in Review, 3 source links for car price, and an empty next block for car price today. Keep jaguar and apply. Expect 5. Save exploration, reopen it and export its selected rows. Check every parent is retained. See [4B4](PHASE_4B4.md).
 - [ ] **04 · Competitive reports.** Import [competition](example-competition.json) in Domain Overview. Follow [Phase 5](PHASE_5.md). Expect 5 queries, 3 target keywords, 4 positions and 2 shared keywords. Open Keyword Gap > Weaker > rival page. Expect a missing crawl notice. Return and verify the same date, competitors, scope and filter. Export both target ranks for red car.
@@ -454,8 +464,8 @@ Use the QA project offline.
 
 - [ ] **18 - AI Sources Overview.** Import [sample answers](example-answers.json). Enter Atlas Bikes and River Cycles on separate lines and choose Get insights. Expect two and one mentions respectively across three answers. Inspect atlas.test. Both cited URLs belong to one answer (33.3%). Confirm the uncited answer remains searchable. Filter to Fixture A and expect two answers.
 - [ ] **19 - Sensor and Domain Rank.** Import [search observations](example-competition.json) in Sensor. Choose Google, IR, fa, mobile, depth 10 and January 1-2, 2026. Expect one shared term, no baseline change value and 66.67% on day two. Inspect red car and confirm slots 2 and 3 changed. Follow Domain Rank. Expect b.test first (1 point) and a.test second (0.5). Verify the panel identifier matches. Filter to green and check for an empty comparison.
-- [ ] **20 - Saved views.** Save a filtered Sensor view with Daily CSV copies. Download the same CSV manually. Wait 35 seconds, reload and open Saved views. Compare the indicated file with the download. Restart Studio and reopen the saved view. Check filters and snapshot, then switch projects and confirm isolation. Remove the view in QA. The old CSV should remain. For failure recovery use a disposable competitive snapshot, archive it before a scheduled run and check for an error with no replacement CSV.
-- [ ] **21 - Offline navigation.** Open SEOquake and check the guide is optional and no extension is installed by Studio. Visit all sidebar destinations offline. At actual 200% browser zoom, use Tab, Enter and Shift+Tab to open, filter, save and reopen a report. Record any lost focus, clipped actions or unexpected network dependency.
+- [ ] **20 - Saved views.** Save a filtered Sensor view with Daily CSV copies. Download the same CSV manually. Wait 35 seconds, reload and open Saved views. Compare the indicated file with the download. Restart Sherlock and reopen the saved view. Check filters and snapshot, then switch projects and confirm isolation. Remove the view in QA. The old CSV should remain. For failure recovery use a disposable competitive snapshot, archive it before a scheduled run and check for an error with no replacement CSV.
+- [ ] **21 - Offline navigation.** Open SEOquake and check the guide is optional and no extension is installed by Sherlock. Visit all sidebar destinations offline. At actual 200% browser zoom, use Tab, Enter and Shift+Tab to open, filter, save and reopen a report. Record any lost focus, clipped actions or unexpected network dependency.
 
 ## Phase 9 - Your local collection checks
 
@@ -463,8 +473,8 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 
 - [ ] **22 - Local rehearsal.** In Search Discovery choose Collect from saved Google pages and select [sample-google.html](sample-google.html). Review captures. Expect red car, b.test/item then a.test/item, red car price then red car guide and no ad. Use target a.test, session 2026-01-02T10:00:00+03:30, IR, Test city, fa, mobile and depth 2. Confirm historical replay and review. Save. Open the dated SERP and Sensor. Expect two ranks and no turnover yet. Repeat unchanged without a baseline. Expect the same source ID after restart.
 - [ ] **23 - Dated comparison and rejection.** Repeat case 22 with the earlier ranking session selected, date January 3 and second URL https://c.test/item. Expect 50% turnover and an edited URL indicator. Retry with actual market US while requesting IR. Expect rejection and no extra snapshot. Try a future date and an old date without the historical box. Both must fail. Use manual entry with one URL at depth two and a blank Failed related block. Expect partial organic coverage and no inferred related terms.
-- [ ] **24 - Real local Google sample.** On the intended host use permitted saved pages for a Persian seed and at least two related follow-ups from the same session. Repeat separately for English. Record the original time, actual region and device. Compare every rank and related phrase before correcting the preview. Record missing, extra or reordered items, including an unseen block. Follow one cycle and a repeated child in the graph. Neither should add another unique result. Confirm the saved rows against the originals after disconnecting and reopening Studio.
-- [ ] **25 - Freshness and outages.** Restart Studio and preview the same files twice, then select Reparse cached files. For distinct files expect zero hits, one hit per file, then zero hits. Record milliseconds separately from live retrieval. Try an unreadable page. Expect rejection without overwriting prior data. For an actual refresh obtain a new authorized capture on a later UTC day and compare the manually counted changed slots against Sensor using the earlier baseline.
+- [ ] **24 - Real local Google sample.** On the intended host use permitted saved pages for a Persian seed and at least two related follow-ups from the same session. Repeat separately for English. Record the original time, actual region and device. Compare every rank and related phrase before correcting the preview. Record missing, extra or reordered items, including an unseen block. Follow one cycle and a repeated child in the graph. Neither should add another unique result. Confirm the saved rows against the originals after disconnecting and reopening Sherlock.
+- [ ] **25 - Freshness and outages.** Restart Sherlock and preview the same files twice, then select Reparse cached files. For distinct files expect zero hits, one hit per file, then zero hits. Record milliseconds separately from live retrieval. Try an unreadable page. Expect rejection without overwriting prior data. For an actual refresh obtain a new authorized capture on a later UTC day and compare the manually counted changed slots against Sensor using the earlier baseline.
 - [ ] **26 - Discovery quality.** Copy [sample labels](sample-labels.csv) and label actual branches from held-out Persian and English seeds. Include commercial, informational, ambiguous and unrelated paths. Run the benchmark in [Phase 9](PHASE_9.md) with the CSV path. Record one versus three levels, missed relevant terms, off-topic expansions, extra useful terms per lookup and precision among the first 20. Keep guided review if precision drops or useful coverage does not increase. Return the sanitized results table and any reproducible mismatches.
 
 ## W0 and W1 - Report acceptance
@@ -481,7 +491,7 @@ Follow the [capture protocol and results sheet fields](PHASE_9.md). Use a new pr
 
 ## W1B and W8A — Data providers and position changes
 
-Use page 11 of the [testing guide](SEO-Studio-Testing-Guide.docx) in a new Practice project. Use no credentials. These manual checks are open.
+Use page 11 of the [testing guide](Sherlock-Testing-Guide.docx) in a new Practice project. Use no credentials. These manual checks are open.
 
 - [ ] **33 — Import and replay.** In Data providers import [the sample](example-serpapi.json) for example.test, IR, fa and mobile. Expect three searches and two UTC dates. Repeat the import and confirm one entry. Select desktop instead and verify rejection without saving. Switch to a different project and confirm the import is hidden.
 - [ ] **34 — Position Changes.** Compare January 2 with January 1. Expect one common query and one improvement from 2 to 1. Inspect both URLs and open the current result. Export Improved and compare its single row to the page. Lost should have no rows. The other keyword in Positions has no earlier measurement. Open Domain Overview and follow Improved back. Check at phone width, keyboard only and 200% zoom.
@@ -587,7 +597,7 @@ Repeat with `python -m pytest -q -rs`, `python docs/seo-workspace/benchmark_repo
 
 | Phase | Checks completed | Still to verify |
 |---|---|---|
-| 4B1–4B4 | Local fixtures, Studio routes, cancellation, review identity, keyword and discovery replay | Real property reconciliation and site checks |
+| 4B1–4B4 | Local fixtures, Sherlock routes, cancellation, review identity, keyword and discovery replay | Real property reconciliation and site checks |
 | 5 | Synthetic corpus counts, competitor return path, Edge desktop and narrow widths | Representative local-market corpus |
 | 6 | Fixture counts, repeated and omitted prospects, Edge at 1440 and 390 pixels, launcher and dependency checks | Real provider column mappings and production-scale snapshots |
 | [7](PHASE_7.md) | English and Persian fixtures, clustering threshold, answer cycles, project isolation, revision recovery and conflicts, three local crawls, Edge at 1440 and 390 pixels | Saved WordPress inventory and a real reference crawl |

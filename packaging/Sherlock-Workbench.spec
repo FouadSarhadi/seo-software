@@ -4,7 +4,12 @@ from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 analysis = Analysis(
     [str(Path(SPECPATH) / "desktop_entry.py")],
-    datas=collect_data_files("seo_analysis") + copy_metadata("seo-analysis") + copy_metadata("keyring"),
+    datas=(
+        collect_data_files("seo_analysis")
+        + collect_data_files("publicsuffixlist", includes=["public_suffix_list.dat"])
+        + copy_metadata("seo-analysis")
+        + copy_metadata("keyring")
+    ),
     hiddenimports=[
         "uvicorn.lifespan.on",
         "uvicorn.loops.asyncio",
@@ -19,7 +24,7 @@ exe = EXE(
     analysis.binaries,
     analysis.datas,
     [],
-    name="SEO-Workbench",
+    name="Sherlock-Workbench",
     console=False,
     upx=False,
 )

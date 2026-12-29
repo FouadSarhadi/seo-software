@@ -24,11 +24,11 @@ jobs:
       - name: Bundle the executable
         run: |
           uv sync --locked --python 3.12 --all-extras --group desktop-build
-          uv run --no-sync pyinstaller --noconfirm packaging/SEO-Workbench.spec
+          uv run --no-sync pyinstaller --noconfirm packaging/Sherlock-Workbench.spec
       - name: Open the packaged workbench
-        run: python packaging/smoke_desktop.py dist/SEO-Workbench.exe
+        run: python packaging/smoke_desktop.py dist/Sherlock-Workbench.exe
       - uses: actions/upload-artifact@v5
         with:
-          name: SEO-Workbench-Windows-x64
-          path: dist/SEO-Workbench.exe
+          name: Sherlock-Workbench-Windows-x64
+          path: dist/Sherlock-Workbench.exe
           if-no-files-found: error

@@ -1,4 +1,4 @@
-"""Generate the two Studio guides with python-docx, using the sidebar's tool descriptions."""
+"""Generate the two Sherlock guides with python-docx, using the sidebar's tool descriptions."""
 import argparse
 import ast
 from io import BytesIO
@@ -55,10 +55,10 @@ def guide(testing, check=False):
         borders=style.element.find("w:pPr/w:pBdr",style.element.nsmap)
         if borders is not None:
             borders.getparent().remove(borders)
-    title="SEO Studio user guide"+(" and testing workbook" if testing else "")
+    title="Sherlock user guide"+(" and testing workbook" if testing else "")
     doc.core_properties.title=title
     p=section.header.paragraphs[0]
-    r=p.add_run("SEO STUDIO     /     "+("TESTING COPY" if testing else "QUICK START"))
+    r=p.add_run("SHERLOCK     /     "+("TESTING COPY" if testing else "QUICK START"))
     r.bold=True
     r.font.color.rgb=RGBColor.from_string("1853A4")
     foot=section.footer.paragraphs[0]
@@ -68,8 +68,8 @@ def guide(testing, check=False):
     foot._p.append(field)
     doc.add_heading(title,0)
     doc.add_paragraph("Start with sample data. No Google account or live website is needed.")
-    doc.add_heading("Open Studio",2)
-    step(doc,"1. Start the app.","Open Start SEO Studio.bat for your projects or Try SEO Studio.bat for practice. Keep the window open.")
+    doc.add_heading("Open Sherlock",2)
+    step(doc,"1. Start the app.","Use Start Sherlock.bat for existing projects or Try Sherlock.bat for practice. Keep the window open.")
     step(doc,"2. Open your browser.","Go to http://127.0.0.1:8766/ for your projects or http://127.0.0.1:8767/ for practice. Practice resets on exit.")
     step(doc,"3. Create a practice project.","Name it QA, leave Website blank and choose a market and language. Create project opens Dashboard. All devices are included.")
     doc.add_heading("Make your first report",2)
@@ -82,7 +82,7 @@ def guide(testing, check=False):
     step(doc,"10. Check an estimate.","In Data providers, try w8d-check.csv under Check prediction accuracy. Use Match forecasts to outcomes for separate files.")
     doc.add_heading("Find your way around",2)
     doc.add_paragraph("Use Switch to change sites. Press Ctrl+K to analyze a website or keyword. Use the menu button on a phone. Hover over a ? or press it for help. Escape closes it.")
-    doc.add_paragraph("A dash means no reading. Zero is a measured value. To stop Studio, return to its startup window and press Ctrl+C. Your saved reports stay on this computer.")
+    doc.add_paragraph("A dash means no reading. Zero is a measured value. To stop Sherlock, return to its startup window and press Ctrl+C. Your saved reports stay on this computer.")
     if testing:
         doc.paragraphs[-1].add_run(" Practice checks start on page 5.")
     for heading,lead,tools in [
@@ -114,7 +114,7 @@ def guide(testing, check=False):
                     r.font.color.rgb=RGBColor.from_string("FFFFFF")
     if testing:
         checks(doc)
-    path = HERE/("SEO-Studio-Testing-Guide.docx" if testing else "SEO-Studio-Guide.docx")
+    path = HERE/("Sherlock-Testing-Guide.docx" if testing else "Sherlock-Guide.docx")
     if not check:
         doc.save(path)
         return

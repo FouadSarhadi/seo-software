@@ -1,6 +1,6 @@
-# Studio 4B1 | Projects and Search Console dashboard
+# Sherlock 4B1 | Projects and Search Console dashboard
 
-Start the installed SR checkout with `seo-studio` and open http://127.0.0.1:8766/. Create a project, then open Dashboard. The toolbar reserves other toolkit identities. Only SEO is active. Projects is the portfolio. Report actions live on the individual report.
+Start the installed SR checkout with `sherlock` and open http://127.0.0.1:8766/. Create a project, then open Dashboard. The toolbar reserves other toolkit identities. Only SEO is active. Projects is the portfolio. Report actions live on the individual report.
 
 ## Try the offline sample
 

@@ -37,7 +37,7 @@
 {% for r in imports %}<tr><td><a href="{{ seo_url('data-providers',project=project,dataset=r.id) }}">{{ r.parameters.target }}</a></td><td>{{ r.counts.captures }}</td><td>{{ r.finished }}</td></tr>{% endfor %}</table></div>{% endif %}
 <section id="windows">
 <h2>Match forecasts to outcomes</h2>
-<p>Compare a frozen forecast with a separate observation file. Use approved, anonymous data. Studio saves a local copy of both sets of rows.</p>
+<p>Compare a frozen forecast with a separate observation file. Use approved, anonymous data. Sherlock saves a local copy of both sets of rows.</p>
 <details><summary>Prepare two files</summary>
 <p>Use the same metric, market, segment, entity, item and dates for each pair. Include the language, device, time zone and measurement definition in the segment. Use one model and feature version per check.</p>
 <p>Cutoff is the last day available to the model. It must be on or before the issue date. Start the measurement later. Keep the same window length and forecast lead time. Assign each entity to train, validation or test.</p>

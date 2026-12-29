@@ -1,6 +1,6 @@
-# SEO Studio documentation
+# Sherlock documentation
 
-[Beginner guide](SEO-Studio-Guide.docx) · [First preview feedback](OWNER_REVIEW.md) / [Developer workbook](SEO-Studio-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
+[Beginner guide](Sherlock-Guide.docx) · [First preview feedback](OWNER_REVIEW.md) / [Developer workbook](Sherlock-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
 
 The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) for structural checks and selective visual review. The generator checks the report names against the menu.
 

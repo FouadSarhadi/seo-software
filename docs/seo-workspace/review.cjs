@@ -9,11 +9,15 @@ module.exports=async function review(browser,p,root){
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:820});
     if(width<=940) await p.locator('#navigation-toggle').click();
+    const brand=p.getByRole('link',{name:'Sherlock',exact:true});
+    assert(await brand.isVisible());
+    assert.equal((await brand.innerText()).trim(),'Sherlock');
+    assert((await p.title()).endsWith(' | Sherlock'));
     const help=sidebar.getByRole('button',{name:'Help for Dashboard',exact:true});
     await help.hover();
     const tip=p.getByRole('tooltip');
     await tip.waitFor();
-    assert.match(await tip.innerText(),/Connect GSC or import a report/);
+    assert.match(await tip.innerText(),/Connect GSC or import data.*open Updates to retry/);
     const rect=await tip.boundingBox();
     assert(rect.x>=0 && rect.x+rect.width<=width && rect.y>=0 && rect.y+rect.height<=820);
     await help.click();

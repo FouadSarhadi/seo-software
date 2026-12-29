@@ -10,7 +10,7 @@ body>.layout{display:block}
 .workspace-bar a,.workspace-bar button,.workspace-bar input,.workspace-bar select{font:400 14px/20px var(--display);color:var(--ink);margin:0}
 .workspace-bar a:hover{text-decoration:underline}
 .workspace-bar button,.workspace-bar input,.workspace-bar select{height:32px;padding:5px 9px;border:1px solid #d6d7da;background:white}
-.workspace-bar .studio-mark{position:fixed;top:0;left:0;width:75px;height:53px;display:grid;place-items:center;z-index:3}
+.workspace-bar .sherlock-mark{position:fixed;top:0;left:0;width:75px;height:53px;display:grid;place-items:center;align-content:center;z-index:3;font-weight:700;letter-spacing:-.4px;line-height:17px;background:var(--paper)}
 .quick-search,.account-tools,.workspace-bar .switch{display:flex;align-items:center;gap:0;flex-wrap:nowrap;min-width:0}
 .quick-search{width:min(436px,54%);margin:0}
 .quick-search input{border-radius:6px 0 0 6px;min-width:0;flex:1;padding-inline:12px}
@@ -27,7 +27,7 @@ body>.layout{display:block}
 #navigation-toggle:hover{background:#e5e5e5}
 .read-mode #navigation-toggle{position:relative;width:32px;height:32px;border:1px solid #cdd0d1;border-radius:5px}
 .read-mode #navigation-toggle:after{content:'»'}
-.read-mode .studio-mark{display:none}
+.read-mode .sherlock-mark{display:none}
 body>.layout>.tools,body>.layout>aside{position:fixed;top:0;bottom:0;height:100dvh;max-height:none;z-index:20;margin:0;padding:6px;overflow-y:auto;scrollbar-width:thin;background:var(--paper);color:#54595d;border-right:1px solid #cdd0d1}
 body>.layout>.tools{left:0;width:76px;padding:53px 6px 49px;scrollbar-width:none}
 .tools span{font-size:12px;line-height:16px;min-height:64px;align-content:center;color:#575d61;margin:6px 0;padding:5px 0;border-radius:6px}
@@ -82,7 +82,9 @@ body>.layout.reading>.tools,body>.layout.reading>aside{display:none}
 #navigation-toggle,.read-mode #navigation-toggle{position:relative;grid-area:1/1;width:34px;height:34px;border:1px solid var(--line);border-radius:6px;background:#fff}
 #navigation-toggle:after,.read-mode #navigation-toggle:after{content:'☰';font-size:19px}
 #navigation-toggle[aria-expanded=true]:after{content:'×'}
-.workspace-bar .studio-mark{display:none}
+.workspace-bar .sherlock-mark{display:none}
+body:has(#navigation-toggle[aria-expanded="true"]) .workspace-bar .sherlock-mark{display:grid;top:98px;border-right:1px solid #cdd0d1;width:76px}
+body>.layout>.tools{top:151px;height:calc(100dvh - 151px)}
 .quick-search{width:100%;grid-row:2;grid-column:1/-1}
 .quick-search select{max-width:90px}
 .account-tools{grid-area:1/2;justify-content:space-between}

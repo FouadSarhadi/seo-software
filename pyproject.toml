@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "seo-analysis"
 version = "0.4.0"
-description = "Local-first SEO analysis and website research tools"
+description = "Sherlock — local SEO analysis and website research"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
@@ -34,6 +34,9 @@ wordpress = ["keyring>=25,<26"]
 browser = ["playwright>=1.48,<2"]
 
 [project.scripts]
+sherlock = "seo_analysis.ui.studio:main"
+sherlock-cli = "seo_analysis.cli:main"
+# Installed scripts and scheduled tasks may still use the original commands.
 seo-studio = "seo_analysis.ui.studio:main"
 seo-analysis = "seo_analysis.cli:main"
 

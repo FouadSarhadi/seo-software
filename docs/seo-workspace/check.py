@@ -1,4 +1,4 @@
-"""Compact local verification for Studio. Run with the project Python from the repo root."""
+"""Compact local verification for Sherlock. Run with the project Python from the repo root."""
 import argparse
 import os
 from pathlib import Path

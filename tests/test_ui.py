@@ -262,7 +262,7 @@ def test_ui_page_table_paginates_filters_and_opens_exact_counts(tmp_path):
         assert "Showing the first 20 of 32 affected pages." in detail.get_text(" ", strip=True)
         # The spreadsheet covers every matching page, not just the 30 on screen.
         csv_text = client.get(base + "/pages.csv", params={"rule": "seo.missing-meta"}).text
-        assert csv_text.splitlines()[0].lstrip("\ufeff").startswith("# SEO Analysis page export")
+        assert csv_text.splitlines()[0].lstrip("\ufeff").startswith("# Sherlock page export")
         csv_rows = [line for line in csv_text.splitlines() if line and not line.lstrip("\ufeff").startswith("#")]
         assert len(csv_rows) == 33 and csv_rows[0].startswith("URL,URL (decoded),Final URL")
 
@@ -517,7 +517,7 @@ def test_ui_search_traffic_shows_connection_state_datasets_and_the_journey(tmp_p
     with TestClient(create_app(ws, 8972), base_url="http://127.0.0.1:8972") as client:
         page = client.get("/tools/search-traffic").text
         assert "Not connected" in page
-        assert "seo-analysis google connect gsc" in page
+        assert "sherlock-cli google connect gsc" in page
         assert "Search Console API · Acme" in page
         assert "2026-11-01 – 2026-11-20" in page and ">7<" in page.replace(" ", "").replace("\n", "")
         assert f'href="/runs/{audit}/report"' in page

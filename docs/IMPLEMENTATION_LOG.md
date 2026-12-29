@@ -1,6 +1,6 @@
 # Implementation log
 
-Dates use Tehran time and reflect when the work was recorded in Git. Step numbers follow [Section 14 of the architecture](../SEO_ANALYSIS_SOFTWARE_ARCHITECTURE.md#14-implementation-sequence--stable-foundation-and-working-vertical-slices).
+Dates use Tehran time and reflect when the work was recorded in Git. Step numbers follow [Section 14 of the architecture](../SHERLOCK_ARCHITECTURE.md#14-implementation-sequence--stable-foundation-and-working-vertical-slices).
 
 ## Stages A–D
 
@@ -219,7 +219,7 @@ Dates use Tehran time and reflect when the work was recorded in Git. Step number
 - Batch 6 — Old bookmark semantics are restored on an audit run: `?page=2` and `?evidence_page=2` both open the page table at page two, `?q=` filters findings again (rule id, label or detail) instead of being read as a URL search, and `?url_q=` still filters pages. `?category=` continues to open findings.
 - Batch 6 — A known indexing exclusion is now distinct from an unknown verdict. `not_indexable_status` is filtered as **Excluded by HTTP status** in the page table, the overview links and the filtered spreadsheet, while **Unknown** means the directive genuinely could not be read.
 - Batch 6 — Interrupted runs are recoverable from a discoverable action: **Manage saved data → Recover interrupted runs** reuses the existing reindex, reports how many runs it recovered, and leaves completed runs and active writers alone. Startup still runs only a writable check, not a workspace rebuild.
-- Batch 6 — The everyday `seo.bat` and `SEO-Workbench.bat` now pass `--config-file` for the project-local `.seo-workbench` workspace when it exists, so the CLI, the browser launcher and `Start SEO Workbench.cmd` share one history instead of the launcher writing to a different workspace.
+- Batch 6 — The everyday `seo.bat` and `Sherlock-Workbench.bat` now pass `--config-file` for the project-local `.seo-workbench` workspace when it exists, so the CLI, the browser launcher and `Start Sherlock Workbench.cmd` share one history instead of the launcher writing to a different workspace.
 - Batch 6 — Verified by test: page-two and evidence-page bookmarks, a findings search, the exclusion filter and the filtered CSV. The actual Windows launch from a path with spaces and Persian text stays owner-pending until observed.
 
 ## DS delivery plan — batch 7: quality and CI parity

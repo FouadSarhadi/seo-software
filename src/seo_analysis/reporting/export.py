@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from seo_analysis import PRODUCT_NAME
 from seo_analysis.reporting.report import csv_safe
 
 BUNDLE_SCHEMA = 1
@@ -59,7 +60,7 @@ def _describe(filters: dict) -> str:
 
 def page_csv(query, *, run: dict, site: str, generated_at: str = "") -> str:
     """Every matching page, with the scope written into the file."""
-    scope = (f"# SEO Analysis page export · run {run.get('run_id', '')} · site {site or 'unknown'} · "
+    scope = (f"# {PRODUCT_NAME} page export · run {run.get('run_id', '')} · site {site or 'unknown'} · "
              f"{query.matched} of {query.total} observed pages · filters: {_describe(query.filters)} · "
              f"exported {generated_at or stamp()}")
     buffer = StringIO()

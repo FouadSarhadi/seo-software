@@ -1,4 +1,4 @@
-# Google refresh in SEO Studio
+# Google refresh in Sherlock
 
 29 December 2026. Available on SR. [First connection](OWNER_REVIEW.md) remains the owner entry point.
 
@@ -8,7 +8,7 @@ Connect a property and run a manual sync. On Dashboard open Search Console setti
 
 A successful sync for this property must exist. Search Console must cover a project website. For GA4, confirm a matching landing origin, stream if applicable, and session scope. The enabled plan keeps the original GA4 choices even after another manual sync. Save the settings again to adopt a different scope. Disconnecting or choosing a property clears that service's schedule.
 
-- The next update is due one or seven UTC dates after enabling. Studio checks when launched and once a minute while open. A missed series runs once for the current period. The project is locked against overlapping updates, including in another process. A busy project is deferred. No operating-system task or external service is installed.
+- The next update is due one or seven UTC dates after enabling. Sherlock checks when launched and once a minute while open. A missed series runs once for the current period. The project is locked against overlapping updates, including in another process. A busy project is deferred. No operating-system task or external service is installed.
 - Each update covers 56 days ending four UTC calendar dates before today. This gives two 28-day periods with a conservative delay. GSC dates are Pacific dates. GA4 uses its property's reporting time zone. They remain separate.
 - A GSC day has four extracts covering property totals, pages, queries and page-query pairs. A GA4 day has one for landing pages. With an empty cache a 56-day GSC update can request 224 extracts, plus pagination. Normally only new or incomplete days are fetched. Refresh saved days deliberately repeats the chosen window. An extract may require more than one request.
 - Stopping takes effect between extracts. Retry reuses successful daily requests. A missing property day is retried and excluded from complete comparisons. Empty query groups can be legitimate. Changed, partial or failed daily evidence is never silently replaced by an older successful reading. A failed run leaves the previous report intact. A partial report can be inspected separately.

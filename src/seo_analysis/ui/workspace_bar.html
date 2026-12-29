@@ -2,8 +2,10 @@
 {% set query=(state.target if is_domain and state and state.target else requested_target if is_domain and requested_target else criteria.seed if criteria and criteria.seed else seed if report=='search-discovery' and seed else '') %}
 <header class="workspace-bar">
 <button id="navigation-toggle" aria-controls="toolkits seo-menu" aria-expanded="true" type="button" hidden>Hide navigation</button>
-<a class="studio-mark" aria-label="SEO Studio" title="SEO Studio" href="{{ seo_url('dashboard',project=project) if project else seo_url('projects') }}">
-<svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><path fill="currentColor" d="M4 23 14 8l5 8L25 6l4 4-10 15-5-8-5 8z"/></svg></a>
+<a class="sherlock-mark" aria-label="{{ product_name }}" title="{{ product_name }}" href="{{ seo_url('dashboard',project=project) if project else seo_url('projects') }}">
+<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3">
+<circle cx="13" cy="13" r="10"/><path d="M20 20l8 8" stroke-width="4"/><path d="M9 16v-2m4 2v-5m4 5V9" stroke="#167960" stroke-width="2.4"/></svg>
+{{ product_name }}</a>
 <form action="/studio/analyze" role="search" class="quick-search">
 {% if project %}<input type="hidden" name="project" value="{{ project }}">{% endif %}
 <input type="search" id="quick-search" name="query" placeholder="Enter website or keyword" aria-label="Website or keyword" value="{{ query }}" maxlength="512" dir="auto" autocomplete="off" required>

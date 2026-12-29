@@ -9,7 +9,7 @@
 <td>{% if r.now.retry %}<a href="{{ seo_url('keyword-overview',project=project,dataset=r.now.retry[0],capture=r.now.retry[1]) }}">{{ r.now.retry[2] }} · {{ r.now.retry[3] }}</a>{% else %}{{ r.now.time or 'No check on this day' }}{% endif %}</td></tr>{% endfor %}</table></div>
 {% else %}<p>No pending checks for this date.</p>{% endif %}
 <details><summary>Refresh from saved results</summary>
-<p>Collect the listed queries separately using {{ campaign.collector }} and the campaign settings above. Import the new dated Studio bundle, then select the observation date. Importing uses no search credits.</p>
+<p>Collect the listed queries separately using {{ campaign.collector }} and the campaign settings above. Import the new dated Sherlock bundle, then select the observation date. Importing uses no search credits.</p>
 <form class="controls" action="/seo/import" method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="destination" value="position-tracking"><input type="hidden" name="campaign" value="{{ campaign.name }}"><input type="hidden" name="through" value="{{ through }}"><input type="hidden" name="span" value="{{ span }}"><input type="hidden" name="competitor" value="{{ competitor }}"><input name="file" type="file" accept=".json" required aria-label="New observations"><button>Import checks</button></form>
 <a href="{{ seo_url('data-providers',project=project) }}">SerpApi file import</a> · <a href="{{ seo_url('search-discovery',project=project) }}">Review saved Google pages</a></details></section>
 <div class="grid">

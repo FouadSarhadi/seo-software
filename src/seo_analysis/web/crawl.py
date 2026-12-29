@@ -24,6 +24,7 @@ from seo_analysis import __version__
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.core.urls import decoded, url_key
 
+# Preserve robots.txt rules and permissions for the existing crawler identity.
 TOOL_TOKEN = "SEOAnalysis"
 
 INVENTORY_HEADER = [

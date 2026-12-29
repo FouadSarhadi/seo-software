@@ -33,7 +33,7 @@ The R cycle supersedes the W task order below. Keep SR, the existing analysis en
 
 ## User help and testing
 
-The [beginner guide](SEO-Studio-Guide.docx) shares its descriptions with the question marks beside Studio tools. Each wave should update the relevant descriptions, add a practice check to the [testing workbook](SEO-Studio-Testing-Guide.docx) and keep [the full checklist](TEST_LOG.md) aligned. Verify hover, focus, touch dismissal and small-screen placement after navigation changes.
+The [beginner guide](Sherlock-Guide.docx) shares its descriptions with the question marks beside Sherlock tools. Each wave should update the relevant descriptions, add a practice check to the [testing workbook](Sherlock-Testing-Guide.docx) and keep [the full checklist](TEST_LOG.md) aligned. Verify hover, focus, touch dismissal and small-screen placement after navigation changes.
 
 ## Verification for each batch
 
@@ -107,14 +107,14 @@ The provider work crosses the original stages below. W8A covers 8.1 and the repo
 ### P0 · W0 — Establish a trustworthy acceptance baseline
 
 1. Keep the [manual log](TEST_LOG.md) as the execution record. Start cases 10–12 and 22–26 as real sources become available. Add a sanitized fixture per distinct failure and a stable source ID. Separate denied, stale, partial, missing, empty and outside-depth results.
-2. Build a repeatable comparison harness for each state. Capture reference and populated Studio at the same viewport, zoom, market, period and approximate row density. Compare zone ordering, visible KPIs, chart interactions, number of visible rows, tabs and primary actions. Start with 43, 40, 42, 22 and 41. Record default, empty, loaded and failed states independently.
+2. Build a repeatable comparison harness for each state. Capture reference and populated Sherlock at the same viewport, zoom, market, period and approximate row density. Compare zone ordering, visible KPIs, chart interactions, number of visible rows, tabs and primary actions. Start with 43, 40, 42, 22 and 41. Record default, empty, loaded and failed states independently.
 3. For each unresolved label, record before, click, resulting state and Back. Deduplicate identical behaviors while retaining each screen occurrence. First resolve decisions affecting queries, denominators, transfers and data mutation. Defer banners and access promotions. Keep gated cases unknown until demonstrated.
 
 **Exit** Every reference state has a test owner, fixture or explicit evidence blocker, and a tracked discrepancy. Each new claim links to a reproducible run. No score increases for specifications alone.
 
 ### P0 · W1 — Shared report controls, applied to Dashboard first
 
-Reuse Studio routing, Dashboard tables, the keyword basket and scheduled snapshot exports. Create a typed report context for project, target scope, requested and effective market, language, device, period, capture, previous period and filters. Keep measurement inputs distinct from personal presentation settings. Use it for shareable URLs, Back, reset, compatible transfers and stale-state warnings. Reuse an accessible report header, tabs, metric cards, time comparison chart, filter chips and table controls. Build saved columns, sort ties, select page versus all filtered, row drill-down and export from the same query. Keep CSV/XLSX and add PDF only where the reference warrants it.
+Reuse Sherlock routing, Dashboard tables, the keyword basket and scheduled snapshot exports. Create a typed report context for project, target scope, requested and effective market, language, device, period, capture, previous period and filters. Keep measurement inputs distinct from personal presentation settings. Use it for shareable URLs, Back, reset, compatible transfers and stale-state warnings. Reuse an accessible report header, tabs, metric cards, time comparison chart, filter chips and table controls. Build saved columns, sort ties, select page versus all filtered, row drill-down and export from the same query. Keep CSV/XLSX and add PDF only where the reference warrants it.
 
 **Exit** On Dashboard and one keyword view, change filters, select across pages, drill down, return, reload and export. Identical source, totals and selected IDs are required. Switching projects cannot expose the previous selection. Test RTL, actual 200% zoom, keyboard recovery, 390/1280/1440 widths and the existing 100k-fact performance budget. Document cold start separately.
 

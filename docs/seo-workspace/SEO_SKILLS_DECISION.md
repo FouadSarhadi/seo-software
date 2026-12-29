@@ -2,7 +2,7 @@
 
 28 December 2026. Static fit review of the supplied research handoff, two upstream repositories and the current SR evidence. No skill was installed, run or added to the product. No provider account, paid data or client input was used. This is a product decision, not a full empirical benchmark of the candidates.
 
-**Keep this here as an optional interpretation experiment.** Use ordinary Codex with existing Studio evidence first. A separate application or a new development session would create another place to maintain SEO rules and calculations. Use a fresh isolated session only for a later blind comparison if useful. No dependency for M1. An owner can benefit from the core product without a model or vendor plan. Defer agency pricing, sales, customer access and content publishing.
+**Keep this here as an optional interpretation experiment.** Use ordinary Codex with existing Sherlock evidence first. A separate application or a new development session would create another place to maintain SEO rules and calculations. Use a fresh isolated session only for a later blind comparison if useful. No dependency for M1. An owner can benefit from the core product without a model or vendor plan. Defer agency pricing, sales, customer access and content publishing.
 
 ## What survives inspection
 
@@ -18,7 +18,7 @@ Bourd's [validator](https://github.com/bourd-dev/seo-skills/blob/4b0005f6e62ca3b
 
 ### Provider boundaries
 
-| Vendor step | What it needs | What Studio should do without it |
+| Vendor step | What it needs | What Sherlock should do without it |
 |---|---|---|
 | `projects/list_projects`, `site_audit/snapshots`, `info`, `meta_issues` | Authorized project and active audit, selected completed snapshot | Use a known local crawl and its scope. If none exists, offer a crawl. A list of rule definitions cannot prove defects. |
 | `issue_details`, `page_list`, `page_info` | Project, snapshot, issue or page identifiers, limited results and pagination as available | Use affected URL evidence. Check whether the crawl was capped or failed. No automatic vendor project writes or recrawls. |

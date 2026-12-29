@@ -1,4 +1,4 @@
-"""Atlas competitive report screens in Studio."""
+"""Atlas competitive report screens in Sherlock."""
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from hashlib import sha256

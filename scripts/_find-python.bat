@@ -1,6 +1,6 @@
 @echo off
 rem Locate a Python interpreter that can import seo_analysis and export it as SEO_PY.
-rem Shared by "SEO-Workbench.bat" and "seo.bat". Override with SEO_ANALYSIS_PYTHON.
+rem Shared by "Sherlock-Workbench.bat" and "seo.bat". Override with SEO_ANALYSIS_PYTHON.
 setlocal EnableExtensions
 set "SEO_PY="
 set "SEO_PY_LABEL="

@@ -176,7 +176,7 @@ def browser_qa(ctx, request):
     except Error as exc:
         detail = str(exc)
         if "Executable doesn't exist" in detail and sys.platform == "win32" and getattr(sys, "frozen", False):
-            raise RuntimeError("Install Microsoft Edge to capture local builds from SEO Workbench.") from None
+            raise RuntimeError("Install Microsoft Edge to capture local builds from Sherlock Workbench.") from None
         if "Executable doesn't exist" in detail:
             raise RuntimeError("Install Chromium with playwright install chromium or supply --chromium.") from None
         raise RuntimeError("Chromium could not capture the selected local build.") from None

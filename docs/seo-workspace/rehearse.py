@@ -120,7 +120,7 @@ def main():
                     break
                 sleep(.1)
             if not server.started:
-                raise RuntimeError("Studio did not start.")
+                raise RuntimeError("Sherlock did not start.")
             driver=Path(playwright.__file__).parent/"driver/package"
             subprocess.run(["node",str(Path(__file__).with_suffix(".cjs")),str(driver),str(port),*sys.argv[1:]],
                            check=True,timeout=420,env=dict(os.environ,TEMP=d,TMP=d))

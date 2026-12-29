@@ -1,4 +1,4 @@
-"""Generate assets/seo-analysis.ico, the icon used by the shortcut launchers.
+"""Generate assets/sherlock.ico, the icon used by the shortcut launchers.
 
 Run from the repository root:  python scripts/make_icon.py
 """
@@ -31,7 +31,7 @@ def build() -> Image.Image:
 
 
 def main() -> int:
-    target = Path(__file__).resolve().parent.parent / "assets" / "seo-analysis.ico"
+    target = Path(__file__).resolve().parent.parent / "assets" / "sherlock.ico"
     target.parent.mkdir(parents=True, exist_ok=True)
     build().save(target, format="ICO", sizes=SIZES)
     print(f"Wrote {target}")

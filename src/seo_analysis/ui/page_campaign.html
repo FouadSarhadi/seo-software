@@ -5,7 +5,7 @@
 <div class="controls"><label>Campaign name<input name="name" required maxlength="100" value="{{ setup.name if setup else '' }}"></label>
 <label>Domain<input name="domain" placeholder="example.test" value="{{ setup.domain if setup else default_domain or '' }}" required></label>
 {{ crawl_picker('crawl','Suggest pages from',crawl) }}</div>
-<p>Use one phrase per line, up to 200. Add a vertical bar and a full page URL to assign a page yourself. A phrase alone asks Studio to suggest a page from the saved crawl. Ties need your review.</p>
+<p>Use one phrase per line, up to 200. Add a vertical bar and a full page URL to assign a page yourself. A phrase alone asks Sherlock to suggest a page from the saved crawl. Ties need your review.</p>
 <label>Target phrases and pages<textarea name="assignments" rows="6" required dir="auto" placeholder="red car | https://example.test/red&#10;blue bike">{% if setup %}{% for r in setup.rows %}{{ r.phrase }}{% if r.url %} | {{ r.url }}{% endif %}{{ '\n' }}{% endfor %}{% endif %}</textarea></label>
 <p>Get ideas saves the assignments here. It does not fetch or edit your site.</p><button>Get ideas</button></form></details>
 {% if chosen %}

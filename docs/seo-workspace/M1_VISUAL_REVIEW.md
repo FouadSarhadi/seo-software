@@ -4,11 +4,11 @@ SR after 95b832e, 28–29 December 2026. This is a local layout and interaction 
 
 ## What was compared
 
-Checked the saved HTML for Projects (43), Dashboard (40), Domain Overview (3), Keyword Magic (17–19) and Site Audit (42) against the archive hashes. Reviewed the local pages with vendor scripts disabled and network blocked. The main and supplementary SEO captures matched for the shared states. Projects comes from the supplementary capture. Compared desktop screenshots at 1440 × 900. Exercised Studio again at 390 × 900 with a collapsed menu and mixed Persian and English terms. Browser captures, credentials and the sample site's private data stay out of version control.
+Checked the saved HTML for Projects (43), Dashboard (40), Domain Overview (3), Keyword Magic (17–19) and Site Audit (42) against the archive hashes. Reviewed the local pages with vendor scripts disabled and network blocked. The main and supplementary SEO captures matched for the shared states. Projects comes from the supplementary capture. Compared desktop screenshots at 1440 × 900. Exercised Sherlock again at 390 × 900 with a collapsed menu and mixed Persian and English terms. Browser captures, credentials and the sample site's private data stay out of version control.
 
 The desktop toolkit, report menu and header now measure 76, 200 and 53 pixels, respectively. The search box starts at x=308, y=10. Entering a site opens Domain Overview. Entering a phrase opens Keyword Magic. A missing project leads to creation or a choice. Back returns to the caller. A website or keyword search reads saved evidence and never starts a crawl or submits a live search on its own.
 
-| Screen | Before and reference | Action and result checked in Studio | Deliberate gap |
+| Screen | Before and reference | Action and result checked in Sherlock | Deliberate gap |
 |---|---|---|---|
 | Projects | The old creation form dominated the page. The saved shortcuts start at y=78 and the portfolio at y=230. | Shortcuts and the project heading now start at those positions. Open Create project, check focus, cancel and reopen by link. Select a card or compare projects. | Shortcuts lead only to available reports. No commercial upsell or shared account management. |
 | Dashboard | The saved page establishes widget order and labels. Some widget CSS is missing. | Switch projects and dates. Open a daily metric or losing page and return to the same snapshot. Four small charts show clicks, impressions, CTR and average position. Missing days stay disconnected. | Local property selection and import are necessary. No overall layout increase until a stronger visual comparison is possible. |

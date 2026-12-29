@@ -32,7 +32,7 @@
 <button>Save reviewed observations</button></form>
 {% else %}
 <details><summary>Collect from saved Google pages or enter manually</summary>
-<p>Choose up to 10 authorized UTF-8 results pages from one session, 20 MB total. Include one page per query and its follow-ups. Leave files blank for one manual query. Studio reads local files only. Keep the originals for comparison. An earlier session extends the ranking panel only. Discovery explores the current batch.</p>
+<p>Choose up to 10 authorized UTF-8 results pages from one session, 20 MB total. Include one page per query and its follow-ups. Leave files blank for one manual query. Sherlock reads local files only. Keep the originals for comparison. An earlier session extends the ranking panel only. Discovery explores the current batch.</p>
 <form class="controls" action="/seo/discovery/preview" method="post" enctype="multipart/form-data">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}">
 <label>Saved Google HTML<input type="file" name="pages" accept=".htm,.html" multiple></label>

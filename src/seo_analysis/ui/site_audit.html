@@ -114,7 +114,7 @@
 {% if decision %}<small>Reviewed {{ decision.updated_at }} · {{ decision.run_id }} {% if fingerprint!=decision.fingerprint %} · Evidence changed, check again{% endif %}</small>{% endif %}</form>{% endfor %}
 <details id="rendered" {% if rendered %}open{% endif %}><summary>Compare browser content</summary>
 {% if bookmark %}
-<p>Drag <a href="{{ bookmark }}" draggable="true">Capture for SEO Studio</a> to your bookmarks bar. Open this exact page on a site you may inspect. After it loads, select the bookmark. Copy the text from the prompt and paste it here.</p>
+<p>Drag <a href="{{ bookmark }}" draggable="true">Capture for Sherlock</a> to your bookmarks bar. Open this exact page on a site you may inspect. After it loads, select the bookmark. Copy the text from the prompt and paste it here.</p>
 <p>The bookmark reads the address, title, description, H1 and canonical links. It sends nothing. Check for private details before saving. Some sites block bookmarks that run scripts.</p>
 <form method="post" action="/seo/site-audit/rendered">{{ fields(project) }}{{ hidden('audit',rid) }}{{ hidden('url',focus.url) }}
 <label>Browser capture<textarea rows="3" name="capture" required></textarea></label><button>Save and compare</button></form>

@@ -63,7 +63,7 @@ Reproduce the larger audit with `python benchmarks/audit.py --pages 300`. It ser
 
 Values are medians of three runs per version on this Linux machine. The fixture contains 300 pages and makes 302 requests including sitemap and robots discovery. The profile showed repeated HTML scans for default exclusions. The updated extractor removes those elements with one traversal and retains the existing order for custom exclusions. All ten saved Samatoos HTML responses produced identical extraction results before and after the update. Their loopback audit replay processed nine pages for comparison because one had `noindex`. Live network conditions and larger owner-site workloads remain outside these measurements.
 
-The Python wheel and `SEO-Workbench.exe` are the distribution checkpoints. CI installs the wheel and runs QA against a local HTML file. The Windows desktop workflow checks the executable with a workspace path containing spaces and Persian characters before uploading it. A Windows x64 build was smoke-tested under Wine for startup, project creation and shutdown. Recovery from a read-only database preserved the original database, the project and a saved report. The [manual audit log](MANUAL_AUDIT_LOG.md#windows-desktop-checkpoint--stage-j-step-4) covers acceptance on the operator's Windows computer.
+The Python wheel and `Sherlock-Workbench.exe` are the distribution checkpoints. CI installs the wheel and runs QA against a local HTML file. The Windows desktop workflow checks the executable with a workspace path containing spaces and Persian characters before uploading it. A Windows x64 build was smoke-tested under Wine for startup, project creation and shutdown. Recovery from a read-only database preserved the original database, the project and a saved report. The [manual audit log](MANUAL_AUDIT_LOG.md#windows-desktop-checkpoint--stage-j-step-4) covers acceptance on the operator's Windows computer.
 
 ## Stage E handoff
 
@@ -80,4 +80,4 @@ Each audit records the HTTP requests attempted and the pages actually observed. 
 
 The verified reporting route uses selected local files. The connected Stage E reporting milestone requires a live provider test.
 
-[Architecture](../SEO_ANALYSIS_SOFTWARE_ARCHITECTURE.md) · [Foundation decision](adr/0001-foundation.md)
+[Architecture](../SHERLOCK_ARCHITECTURE.md) · [Foundation decision](adr/0001-foundation.md)

@@ -1,6 +1,7 @@
+{% set product_name = product_name|default('Sherlock') %}
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{ title }} | SEO Studio</title>
+<title>{{ title }} | {{ product_name }}</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#162941;--blue:#1659bc;--line:#d8e0eb;--display:"Bahnschrift","Segoe UI",sans-serif}

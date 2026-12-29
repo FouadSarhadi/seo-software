@@ -3,7 +3,7 @@
 <p class="crumbs">SEO / {{ project }}</p><div class="page-head"><h1>{{ title }}</h1>
 {% if state and (scopes or report=='sources-overview') %}<a class="button" href="{{ go(download=1) }}">Export evidence CSV</a>{% endif %}</div>
 {% if report=='seoquake' %}
-<section><h2>Browser extension</h2><p>SEOquake runs in your browser. The toolbar and search overlay require a separate installation. Studio does not install extensions or read your browsing activity.</p>
+<section><h2>Browser extension</h2><p>SEOquake runs in your browser. The toolbar and search overlay require a separate installation. Sherlock does not install extensions or read your browsing activity.</p>
 <a href="https://www.seoquake.com/guide/configuration/fast.html" target="_blank" rel="noopener noreferrer">Open the official SEOquake guide ↗</a></section>
 <h2>Local alternatives</h2><nav class="tabs">{% for k,v in [('site-audit','Page checks'),('keyword-overview','Saved search results'),('domain-overview','Domain coverage'),('backlinks','Link evidence')] %}<a href="{{ seo_url(k,project=project) }}">{{ v }}</a>{% endfor %}</nav>
 {% elif not project %}<a href="/seo/projects">Create a project to begin</a>

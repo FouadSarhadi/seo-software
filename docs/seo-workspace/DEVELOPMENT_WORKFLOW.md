@@ -21,14 +21,14 @@ The difference is how to handle missing input. In conversation ask for the small
 | Trigger | Run locally | GitHub or milestone |
 |---|---|---|
 | Analysis or parsing change | Focused fixture tests, a known answer, failure and coverage cases | Full suite at next approved push |
-| One report or route | Focused tests and affected browser journey if interaction changed. Include cross-report callers | Shared Studio check in CI |
-| Shared templates, navigation, chart or table behavior | Pilot plus affected journeys, desktop and mobile, keyboard and mixed-script review. Full sweep locally only for broad risk or a private milestone without CI | Synthetic Studio regression and guide checks |
+| One report or route | Focused tests and affected browser journey if interaction changed. Include cross-report callers | Shared Sherlock check in CI |
+| Shared templates, navigation, chart or table behavior | Pilot plus affected journeys, desktop and mobile, keyboard and mixed-script review. Full sweep locally only for broad risk or a private milestone without CI | Synthetic Sherlock regression and guide checks |
 | Storage or acquisition | Isolation, invalid inputs, replay, restart, cancellation and stale results as relevant | Matrix tests. Large synthetic benchmarks at scale milestones |
 | Text or planning only | Link and consistency review, whitespace check | No local application sweep |
 | Help changed | Update the shared guide source. Regenerate when instructions change. Validate extracted content and structure | Visual guide review only for template/layout changes, suspected overflow or final delivery |
 | Release | Local private reference review and target-host checks | Windows desktop build and smoke test by authorized dispatch or version tag |
 
-**Current automation.** [Foundation checks](../../.github/workflows/test.yml) runs on push and pull request. Four Windows/Ubuntu and Python 3.12/3.13 test jobs, Studio synthetic browser and guide validation, lint, types, security and dependency checks. [Windows desktop](../../.github/workflows/windows-desktop.yml) is separate. Use the existing [compact check](TEST_LOG.md#developer-verification) with relevant test files. It currently also checks both guides. Inspect only the failing section of logs. Verify the remote commit hash, each job result, cancellations and skips. A green earlier run says nothing about later local commits.
+**Current automation.** [Foundation checks](../../.github/workflows/test.yml) runs on push and pull request. Four Windows/Ubuntu and Python 3.12/3.13 test jobs, Sherlock synthetic browser and guide validation, lint, types, security and dependency checks. [Windows desktop](../../.github/workflows/windows-desktop.yml) is separate. Use the existing [compact check](TEST_LOG.md#developer-verification) with relevant test files. It currently also checks both guides. Inspect only the failing section of logs. Verify the remote commit hash, each job result, cancellations and skips. A green earlier run says nothing about later local commits.
 
 **Regression from this checkpoint.** Position Changes gained a coverage table. The provider journey counted every table row. Its test now checks one ranking change, the query and both positions. Include report consumers like provider handoffs in local selection. Check the result that matters and scope selectors to the relevant element. Never weaken assertions to remove a failure.
 
@@ -42,4 +42,4 @@ The difference is how to handle missing input. In conversation ask for the small
 
 ## Local checkout
 
-Use the standalone repository in `seo tools/seo-software-SR` with its own .git directory and canonical origin https://github.com/FouadSarhadi/seo-software.git. SR remains the working branch. Main is a release checkpoint. Sync only when authorized. The legacy v5 checkout is independent and no longer provides Git metadata. Studio stores its live workspace in the user data directory outside both checkouts. Never commit local account data or backups.
+Use the standalone repository in `seo tools/seo-software-SR` with its own .git directory and canonical origin https://github.com/FouadSarhadi/seo-software.git. SR remains the working branch. Main is a release checkpoint. Sync only when authorized. The legacy v5 checkout is independent and no longer provides Git metadata. Sherlock stores its live workspace in the user data directory outside both checkouts. Never commit local account data or backups.

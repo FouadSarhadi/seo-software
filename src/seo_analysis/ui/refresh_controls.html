@@ -23,7 +23,7 @@
 <option value="0">Off</option>
 {% if success and not activity.blocked %}{% for k,label in [(1,'Daily'),(7,'Weekly')] %}<option value="{{ k }}" {% if plan and plan.cadence==k %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}</select></label>
 <button class="secondary">Save refresh settings</button></form>
-<p>When enabled, Studio reads the last 56 days for <bdi>{{ connection.property_id }}</bdi> while the app is open. It leaves four days for reporting and reuses completed days. Missed intervals run once when reopened. These reads use your Google API quota.</p>
+<p>When enabled, Sherlock reads the last 56 days for <bdi>{{ connection.property_id }}</bdi> while the app is open. It leaves four days for reporting and reuses completed days. Missed intervals run once when reopened. These reads use your Google API quota.</p>
 {% if service=='ga4' and success %}<small>Next saved setting uses {{ success.settings.origin }} · {{ success.settings.channel }} · Stream {{ success.settings.stream or 'all' }}.</small>
 {% if plan %}<p>Active scope · {{ plan.settings.origin }} · {{ plan.settings.channel }} · Stream {{ plan.settings.stream or 'all' }}</p>{% endif %}{% endif %}
 {% endif %}

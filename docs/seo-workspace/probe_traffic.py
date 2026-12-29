@@ -67,9 +67,9 @@ def run_probe(root):
               "vs compatible detail reference", round(position, 3))
         print("Traffic reader: CTR displayed", value(legacy, ".metrics span", "CTR"), "vs reference", ctr)
         print("Empty project: GSC retrieved", retrieved, "(expected Not yet)")
-        print("Studio: missing clicks displayed", value(missing, "article", "Search Console clicks"),
+        print("Sherlock: missing clicks displayed", value(missing, "article", "Search Console clicks"),
               "(expected unavailable)")
-        print("Studio: disjoint GSC and all-channel GA4 cards:",
+        print("Sherlock: disjoint GSC and all-channel GA4 cards:",
               [el.get_text(" ", strip=True) for el in insights.select("article")])
         bad = {"project": "Site", "source": "unavailable"}
         for path in ["/seo/dashboard", "/seo/organic-traffic-insights"]:

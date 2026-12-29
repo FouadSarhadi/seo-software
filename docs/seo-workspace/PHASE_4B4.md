@@ -1,4 +1,4 @@
-# Studio keyword research and Search Discovery
+# Sherlock keyword research and Search Discovery
 
 Open SEO > Extras > Search Discovery. Try example-discovery.csv with the seed car. The fixture is invented. Supply a single engine, market, language, device and observation date per import. The first two UTF-8 CSV headers must describe parent and child. Optional surface values are related (default), paa, autocomplete and refinement. Use state observed with a phrase, or empty, missing, failed or unsupported with a blank child. An absent parent is uncollected. Imports accept up to 5,000 rows.
 

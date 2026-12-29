@@ -1,4 +1,4 @@
-"""Beginner help shared by the Studio sidebar and Word tool directory."""
+"""Beginner help shared by the Sherlock sidebar and Word tool directory."""
 
 TOOL_HELP = {
     "projects": "Create a site or open a project card. Search for a country and language. Projects include all devices. Use the top search box for a website or keyword.",
@@ -25,7 +25,7 @@ TOOL_HELP = {
     "referring-domains": "Choose an earlier sample and open Reconcile inbound links to check which domains remain active. Missing links alone cannot prove a loss.",
     "backlink-audit": "Save a target and source in Campaign settings. Open Overview to compare dates. Check source coverage in About.",
     "sensor": "Check matched turnover before acting on an alert. Missing results can raise raw turnover. Compare stable days under Coverage and deviations.",
-    "seoquake": "Find the external browser extension guide and local alternatives. Studio does not install an extension.",
+    "seoquake": "Find the external browser extension guide and local alternatives. Sherlock does not install an extension.",
     "semrush-rank": "Compare places in your saved sample. Select a domain to see which searches changed its points.",
     "search-discovery": "Enter a seed and explore related searches from saved pages or a CSV. Choose Focused to require every seed word. Check Review for useful synonyms and choose Keep before saving.",
     "on-page-seo-checker": "Start a page campaign. Paste phrases, choose a saved crawl and review suggested pages. Check High first.",

@@ -15,7 +15,7 @@ def test_project_launcher_reopens_history_with_profile_locations_unavailable(tmp
     project = tmp_path / "SEO محیط"
     project.mkdir()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr("sys.argv", ["SEO Workbench", "--project-dir", str(project), "--no-window"])
+    monkeypatch.setattr("sys.argv", ["Sherlock Workbench", "--project-dir", str(project), "--no-window"])
 
     def blocked(*args, **kwargs):
         raise PermissionError("Profile access denied")

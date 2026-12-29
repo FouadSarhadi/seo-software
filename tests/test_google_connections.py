@@ -90,6 +90,7 @@ def test_oauth_uses_fixed_google_endpoints_and_loopback_pkce(tmp_path, monkeypat
         assert scopes == [google.GSC_SCOPE] and autogenerate_code_verifier
 
         def get_credentials(**kwargs):
+            assert "returned to Sherlock" in kwargs["success_message"]
             assert kwargs["host"] == "127.0.0.1" and kwargs["port"] == 0
             return SimpleNamespace(refresh_token="mock-refresh", granted_scopes=[google.GSC_SCOPE])
 

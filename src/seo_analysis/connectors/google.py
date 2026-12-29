@@ -9,6 +9,7 @@ import re
 from filelock import FileLock
 import requests
 
+from seo_analysis import PRODUCT_NAME
 from seo_analysis.connectors.gsc import SCOPE as GSC_SCOPE
 from seo_analysis.storage.history import History
 
@@ -17,6 +18,7 @@ SCOPES = {
     "ga4": "https://www.googleapis.com/auth/analytics.readonly",
     "sheets": "https://www.googleapis.com/auth/drive.file",
 }
+# A persistent keyring service ID shared with existing installs, never the display name.
 APP_NAME = "SEO Analysis Software Google OAuth"
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -73,7 +75,7 @@ def authorize(client_file, scope):
         creds = flow.run_local_server(
             host="127.0.0.1", port=0, timeout_seconds=180, prompt="consent",
             authorization_prompt_message="Open this URL on this computer to authorize the connection: {url}",
-            success_message="Google consent returned to SEO Analysis Software. Check the terminal for the result.",
+            success_message=f"Google consent returned to {PRODUCT_NAME}. Return to the app or terminal to check the connection.",
         )
     except Exception:
         raise RuntimeError("Google authorization failed or timed out. Check the Desktop app and consent settings.") from None

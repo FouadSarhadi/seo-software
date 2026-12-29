@@ -1,4 +1,4 @@
-"""Studio's offline AI evidence, volatility and ranking readers."""
+"""Sherlock's offline AI evidence, volatility and ranking readers."""
 from datetime import date
 from hashlib import sha256
 import json

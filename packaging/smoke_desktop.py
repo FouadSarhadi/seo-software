@@ -22,21 +22,25 @@ def main(executable: Path) -> None:
         # Keep launcher state and logs inside the disposable workspace.
         env = os.environ | {"LOCALAPPDATA": directory, "XDG_DATA_HOME": directory}
         command = [str(executable.resolve(strict=True)), "--no-window", "--config-file", str(config),
-                   "--port", str(port)]
+                   "--state-dir", str(root / "launcher"), "--port", str(port)]
         process = subprocess.Popen(command, cwd=root, env=env)
         try:
             deadline = monotonic() + 90
             while process.poll() is None and monotonic() < deadline:
                 try:
                     with urlopen(f"http://127.0.0.1:{port}/", timeout=2) as response:
-                        assert b"Run audit" in response.read(), "Home page did not render the audit form."
+                        page = response.read()
+                        assert b"Sherlock" in page and b'href="/audit/new"' in page, "Missing audit link on Overview."
+                    with urlopen(f"http://127.0.0.1:{port}/audit/new", timeout=2) as response:
+                        form = response.read()
+                        assert b'action="/audit"' in form and b"Run audit" in form, "Missing audit form."
                     assert (root / "data" / "history.sqlite3").is_file(), "History was not initialized."
                     return
                 except (URLError, TimeoutError):
                     sleep(0.5)
             raise RuntimeError("The packaged workbench did not start.")
         except Exception:
-            log = root / "SEOAnalysisWorkbench" / "launcher.log"
+            log = root / "launcher" / "launcher.log"
             if log.is_file():
                 print(log.read_text(encoding="utf-8"), file=sys.stderr)
             raise
