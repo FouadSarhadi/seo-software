@@ -1,6 +1,6 @@
 # Try Sherlock with your site
 
-**Already connected?** Open [Start Sherlock.bat](../../Start%20Sherlock.bat) and choose your existing project. If its Dashboard shows the right property, use **Sync GSC**. Renaming the app does not require another setup.
+**Already connected?** Open [Start Sherlock.bat](../../Start%20Sherlock.bat) and choose your existing project. If its Dashboard already shows a report, choose **Last 28 days** and open a losing page. Use **Sync GSC** when you need a new report. Renaming the app does not require another setup.
 
 **Start with one site.** Open [Start Sherlock.bat](../../Start%20Sherlock.bat) and visit http://127.0.0.1:8766/. In Projects, enter your website and search for the market and language by name or code. Projects cover all devices. Choose **Connect GSC**. If you have a Desktop OAuth JSON file, right-click it in File Explorer, choose **Copy as path**, paste into Sherlock, then click **Continue with Google**. Select the matching property in Sherlock within five minutes and click **Use property**. Keep the 56-day first sync and choose **Last 28 days** in the report. Keep credentials on your machine. You can also use the Dashboard import option for saved reports.
 
@@ -9,6 +9,8 @@
 Compare Web search for those Pacific dates across all countries and devices. Project research defaults do not filter Google totals. Check one page and a query on it. Some queries are hidden, so their rows may not sum to the total.
 
 **After the first sync.** In Dashboard, open **Search Console settings** and **Updates**. Manual is the default. Choose Daily or Weekly only if you want Sherlock to update the last 56 days while it is open. If a sync stops, choose **Resume**. If it fails or has gaps, choose **Retry**. You can still open the last complete report. GA4 has its own settings under Organic Traffic Insights.
+
+**Continue a search.** In **Extras → Search Discovery**, open **Search history**. Select a session, pick an uncollected phrase and choose **Review follow-up**. Enter the later results or upload saved pages from the same market, language, location and device. Confirm the actual market and time. Open **Keyword Magic** to use the combined suggestions. A dash means the search did not provide that measurement.
 
 **Find a report.** Press **Ctrl+K** or use the top search box. Choose a project if asked. A website opens Domain Overview. A phrase opens Keyword Magic. Both use saved sources. If no source matches, follow the link to add one. On a phone, the menu button opens the report list.
 

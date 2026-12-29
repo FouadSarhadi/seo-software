@@ -19,6 +19,8 @@ from seo_analysis.app.runner import ToolResult, timestamp
 from seo_analysis.core.artifacts import write_json
 from seo_analysis.core.tools import AUDIT
 from seo_analysis.reporting.report import csv_safe
+from seo_analysis.research.regional import history_options
+from seo_analysis.ui.regional import for_seed
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle
 from seo_analysis.ui.editorial import CONTENT, register_content
 from seo_analysis.ui.panels import PANELS, register_panels
@@ -305,7 +307,18 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                     r["id"]:detail(r["id"])["manifest"]["parameters"] for r in runs
                     if r["tool"]=="studio.discovery" and r["status"]=="succeeded"}
                 catalog["project_scope"] = history.search_defaults(project)
+                criteria = catalog["criteria"]
+                prefs = catalog["project_scope"]
+                captures = catalog["captures_for_magic"]
+                catalog["captures_for_magic"] = history_options(
+                    captures,criteria["region"] or prefs.get("market",""),
+                    criteria["language"] or prefs.get("language",""),criteria["device"])
+                if criteria["seed"]:
+                    catalog["captures_for_magic"] = for_seed(
+                        catalog["captures_for_magic"], criteria["seed"], detail, artifact_path)
                 provenance = catalog.get("catalog_source",{})
+                if provenance.get("discovery_run") in captures:
+                    catalog["origin_meta"] = captures[provenance["discovery_run"]]
                 if provenance.get("discovery_run") in catalog["captures_for_magic"]:
                     catalog.update(origin_capture=provenance["discovery_run"],origin_phrase=provenance["discovery_seed"])
             context.update(catalog)

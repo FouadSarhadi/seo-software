@@ -143,7 +143,7 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
             requested = ctx["requested_target"] or (urlsplit(default_url).hostname if default_url else "")
             if requested:
                 value = target(requested,params.get("mode","domain"))
-                ctx.update(requested_target=value, audit_start=value if "://" in value else "https://"+value)
+                ctx.update(requested_target=value, research_host=urlsplit(value).hostname if "://" in value else value, audit_start=value if "://" in value else "https://"+value)
         except ValueError:
             ctx.update(start_error="Enter a domain or a complete website URL.")
     dataset = params.get("dataset") or (datasets[0]["id"] if datasets else "")
@@ -152,13 +152,21 @@ def competitive(params, context, render, history, load_bundle, detail, artifact,
         if prefs:
             dated = []
             for item in datasets:
-                available, _ = index(load_bundle(project,item["id"]))
+                candidate = load_bundle(project,item["id"])
+                available, _ = index(candidate)
                 for choice, observed in available.items():
                     if choice[1:3] == (prefs["market"],prefs["language"]):
-                        dated.append((max(observed),len(observed[max(observed)]),item["started"],item["id"],choice))
+                        # Prefer a sample collected for the website or containing an actual match.
+                        day = max(observed)
+                        host = ctx.get("research_host")
+                        linked = bool(host and (candidate.target.casefold()==host or any(
+                            r.kind=="organic" and matches(urlsplit(r.url).hostname or "",url_key(r.url),
+                                                         ctx["requested_target"],ctx["requested_mode"])
+                            for capture in observed[day].values() for r in capture.results)))
+                        dated.append((linked,day,len(observed[day]),item["started"],item["id"],choice))
             if not dated:
                 return show(datasets=[], missing_market=prefs)
-            _,_,_,dataset,auto_choice = max(dated)
+            _,_,_,_,dataset,auto_choice = max(dated)
             ctx["auto_key"] = sha256(json.dumps(auto_choice).encode()).hexdigest()[:16]
     if not dataset:
         if params.get("inspect") or params.get("download"):

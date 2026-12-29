@@ -9,7 +9,7 @@
 {% if start_error %}<p role="alert">{{ start_error }}</p>{% endif %}
 <h2>Start with your own data</h2>
 <p>{% if missing_market %}No verified searches for {{ missing_market.market }} / {{ missing_market.language }}. <a href="{{ seo_url(report,project=project,target=requested_target,mode=requested_mode) }}">Browse other markets</a>{% else %}Add saved search results to see where {{ requested_target or 'this site' }} ranks and who else appears.{% endif %}</p>
-<div class="links"><a class="button" href="{{ seo_url('search-discovery',project=project,intake=1) }}">Add Google observations</a>
+<div class="links"><a class="button" href="{{ seo_url('search-discovery',project=project,intake=1,target=research_host) }}">Add Google observations</a>
 {% if audit_start %}<a href="{{ seo_url('site-audit',project=project,setup=1,start_url=audit_start) }}">Set up a Site Audit</a>{% endif %}
 <a href="{{ seo_url('dashboard',project=project) }}">Project Dashboard</a></div>
 <p class="muted">A crawl checks the website itself. Rankings require a search sample.</p></section>{% endif %}

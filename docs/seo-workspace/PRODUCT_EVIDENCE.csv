@@ -8,8 +8,8 @@ A3,30,30,tests/test_editorial.py,List to plan and brief,Tree editing and competi
 A4,55,75,tests/test_studio_audit.py,Top issues to affected page and verification with missing pages unassessed,Calibrate ordering on real sites
 A5,30,30,tests/test_w4.py,Matched ranking panels,Discover peers and acquire coverage without prepared exports
 A6,30,30,tests/test_panels.py,Local citations and volatility records,Representative sources and Persian editorial review
-D1,30,55,tests/test_insights.py,Dashboard property selection and simulated sync with GA4 joins plus a live seven-day GSC read,Real period reconciliation and GA4 authorization
-D2,30,30,tests/test_local_capture.py,Verified local captures,Regional history and refresh
+D1,30,75,docs/seo-workspace/GOOGLE_REFRESH.md,Live project sync and independent period and page and query checks plus simulated GA4 joins,Real GA4 authorization and unattended refresh
+D2,30,75,tests/test_local_capture.py,Scoped capture history and dated reuse through Keyword Magic including retries,Verify regional capture quality with independently observed sessions
 D3,30,30,tests/test_studio_audit.py,HTML and rendered comparisons,Full acquisition under interruptions
 D4,30,30,tests/test_studio_links.py,Dated samples and exclusions,Independent recurring acquisition
 J1,55,55,tests/test_owned_workflow.py,Decline to stored action and later dated comparison,Verify complete flow with real account and later period

@@ -12,12 +12,12 @@
 <form class="controls" method="post" action="/seo/discovery/catalog">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}">
 <label>Search observations<select name="source">{% for id,s in captures_for_magic.items() %}
-<option value="{{ id }}" {% if id==origin_capture %}selected{% endif %}>{{ s.engine }} &middot; {{ s.market }} / {{ s.language }} / {{ s.device }} &middot; {{ s.observed }} &middot; {{ id[:7] }}</option>{% endfor %}</select></label>
+<option value="{{ id }}" {% if id==origin_capture %}selected{% endif %}>{{ s.engine }} &middot; {{ s.market }} / {{ s.language }} / {{ s.device }} &middot; {{ s.observed }} · {{ s.age_label }} · {{ s.root or s.location }}{% if s.gaps or s.incomplete %} · Partial{% endif %} &middot; {{ id[:7] }}</option>{% endfor %}</select></label>
 <label>Starting phrase<input name="seed" value="{{ origin_phrase or criteria.seed }}" dir="auto" required maxlength="256"></label>
 <button>Find related keywords</button></form>
 <details class="capture-info"><summary>About these suggestions</summary><p>Up to 100 distinct suggestions from three levels of saved searches. No estimated volume. Open Search Discovery to review excluded branches.</p></details>
 {% endif %}
-<a href="{{ seo_url('search-discovery',project=project,intake=1,seed=criteria.seed,market=criteria.region or project_scope.market) }}">Add Google observations</a>
+<a href="{{ seo_url('search-discovery',project=project,intake=1,seed=criteria.seed,market=criteria.region or project_scope.market,language=criteria.language or project_scope.language,device=criteria.device) }}">Add Google observations</a>
 <a href="{{ seo_url('saved-keywords',project=project) }}">Saved Keywords</a>
 {% if catalogs and project_scope.market %}
 <a href="{{ catalog_href(region=project_scope.market,language=project_scope.language,device='',page=1) }}">Use project scope &middot; {{ project_scope.market }} / {{ project_scope.language }} / All devices</a>
@@ -77,7 +77,7 @@
 {{ controls.columns(options,columns) }}
 {% endif %}
 <button class="secondary">Apply</button></form>{% endif %}
-<p class="magic-coverage">{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {{ catalog_source.observed }}{% endif %}</p>
+<p class="magic-coverage">{{ match_count }} matching rows from {{ available }} imported rows · {{ catalog_source.locale or 'Market unspecified' }} · {{ catalog_source.device or 'Device unspecified' }} &middot; {% if origin_capture %}<a href="{{ seo_url('search-discovery',project=project,source=origin_capture,seed=origin_phrase,mode='auto',surface='all',goal=100,budget=50) }}">Search Discovery &middot; <bdi>{{ origin_phrase }}</bdi></a>{% else %}{{ catalog_source.provider or 'Imported keyword catalog' }}{% endif %}{% if catalog_source.observed %} · {% if origin_meta and origin_meta.reused %}Mixed dates from {{ origin_meta.first_capture[:10] }} to {% endif %}{{ catalog_source.observed }}{% endif %}</p>
 {% if magic %}<div class="magic-counts">
 <span>Keywords <strong>{{ '{:,}'.format(distinct) }}</strong></span>
 <span>Reported volume <strong>{{ '{:,}'.format(volume_total|int if volume_total==volume_total|int else volume_total) if volume_total is not none else '—' }}</strong></span>
@@ -94,7 +94,7 @@
 {% if review_pages>1 %}<nav class="tabs">{% if review_page>1 %}<a href="{{ catalog_href(review_page=review_page-1) }}">Previous terms</a>{% endif %}Requested terms {{ review_page }} / {{ review_pages }}{% if review_page<review_pages %}<a href="{{ catalog_href(review_page=review_page+1) }}">Next terms</a>{% endif %}</nav>{% endif %}
 {% if volume_series is not defined %}<a href="{{ catalog_href(volume_history=1) }}#volume-history">View volume history</a>
 {% else %}<section id="volume-history"><h3>Reported volume history</h3>
-{% if volume_series %}<p>Successful catalogs for the same device scope from {{ catalog_source.provider }} in {{ catalog_source.locale }} through {{ catalog_source.observed }}, before row filters. Each change compares adjacent catalog dates with one measured row each. Missing values and conflicting samples break the comparison. A provider label cannot verify how volume was measured.</p>
+{% if volume_series %}<p>Successful catalogs for the same device scope from {{ catalog_source.provider }} in {{ catalog_source.locale }} through {% if origin_meta and origin_meta.reused %}Mixed dates from {{ origin_meta.first_capture[:10] }} to {% endif %}{{ catalog_source.observed }}, before row filters. Each change compares adjacent catalog dates with one measured row each. Missing values and conflicting samples break the comparison. A provider label cannot verify how volume was measured.</p>
 <a href="{{ catalog_href(volume_csv=1) }}">Export all volume history CSV</a>
 {% for term,status,found in review %}{% set points=volume_series[term] %}
 <details {% if loop.first %}open{% endif %}><summary><bdi>{{ term }}</bdi> / {{ points|length }} dates</summary>

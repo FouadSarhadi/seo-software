@@ -77,7 +77,7 @@ def guide(testing, check=False):
     step(doc,"5. Import two files.","In Dashboard, open Import Google Search Console data under Search Console settings if needed. Enter sc-domain:example.test and select January 1–28, 2026. Hold Ctrl to select example-chart.csv and example-pages.csv together. Choose Import snapshot.")
     step(doc,"6. Check your results.","Expect 207 clicks over 27 days. January 8 has no reading. Open a Pages row to check its source.")
     step(doc,"7. Try rankings.","Open Data providers in the top bar. Import example-serpapi.json for example.test with IR, fa and mobile. Confirm the sample settings. Open Position Changes to see a keyword move from 2 to 1.")
-    step(doc,"8. Find a decline.","In Search Console settings, import the three w2- files for January 1–4, 2026. Open /cars, select a query and save it to a new list.")
+    step(doc,"8. Find a decline.","For a synced site, choose Last 28 days. Open a losing page and select a query. Its clicks are already part of the page total.")
     step(doc,"9. Track a phrase.","Create a campaign in Position Tracking. In Saved Keywords, choose a phrase and click Track selected.")
     step(doc,"10. Check an estimate.","In Data providers, try w8d-check.csv under Check prediction accuracy. Use Match forecasts to outcomes for separate files.")
     doc.add_heading("Find your way around",2)

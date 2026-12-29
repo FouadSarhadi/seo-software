@@ -1,5 +1,13 @@
 # Sherlock developer regression log
 
+## M2 live Search Console and regional evidence
+
+From d37611e on SR. [Live checks](GOOGLE_REFRESH.md) covered both reporting periods, URL and query filters, saved project scope, the Dashboard and Organic Traffic Insights. No property identifiers, actual metrics, raw data or OAuth settings are required by CI. No recurring refresh was enabled.
+
+[Regional evidence](REGIONAL_SEARCH.md) adds a scoped second capture, history, retries and per-block dates. Run the compact check with tests/test_local_capture.py, tests/test_discovery.py, tests/test_studio_entry.py, tests/test_studio.py and tests/test_studio_providers.py plus --browser. The 25 tests passed with the existing TestClient warning. Ruff and mypy passed. The mobile sweep flagged wide observation labels in both Keyword Magic variants. After constraining the selectors, the full browser rerun passed 120 routes at four widths. The follow-up workflow retained three unique suggestions. The Dashboard and Keyword Magic exports matched the filtered rows.
+
+Product evidence gains 1.20 points for D1 and 2.25 for D2. The 43-screen reference estimate stays unchanged. Real regional accuracy, GA4 consent and the owner's day-to-day experience remain open.
+
 ## Sherlock upgrade on SR
 
 From fd6a74f. Use Start Sherlock.bat for the existing workspace and Try Sherlock.bat for disposable examples. The previous launchers forward to their matching replacements. The Python distribution, imports, crawler identity, local data directories, stored workflow IDs and credential keys are stable. Keep the original directories in place.

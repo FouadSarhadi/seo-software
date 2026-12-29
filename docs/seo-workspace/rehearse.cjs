@@ -220,6 +220,29 @@ await p.getByRole('button',{name:'Save reviewed observations'}).click();
 await p.getByText('Reviewed local Google session').waitFor();
 await p.getByRole('link',{name:'Open in Sensor'}).click();
 await p.getByText('Organic result turnover').waitFor();
+await p.goBack();
+await p.getByRole('button',{name:'Review follow-up'}).click();
+await p.locator('input[name=ticket]').waitFor({state:'attached'});
+if(await p.locator('input[name=query0]').inputValue()!=='red car price') throw Error('Wrong follow-up');
+for(const [name,value] of Object.entries({observed:'2026-01-03T10:00:00+03:30',effective:'IR'})){
+  await p.locator('input[name='+name+']').fill(value);
+}
+await p.locator('textarea[name=urls0]').fill('https://a.test/item\nhttps://b.test/item');
+await p.locator('textarea[name=related0]').fill('red car\nred car guide\nred car price comparison');
+await p.locator('select[name=state0]').selectOption('observed');
+for(const name of ['historical','confirm']) await p.locator('input[name='+name+']').check();
+await p.getByRole('button',{name:'Save reviewed observations'}).click();
+await p.getByText('1 earlier query reused',{exact:false}).waitFor();
+for(const width of [1440,390]){
+  await p.setViewportSize({width,height:820});
+  await p.locator('.regional-history summary').click();
+  if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) failures.push(['follow-up',width]);
+  await p.locator('.regional-history summary').click();
+}
+await p.getByRole('button',{name:'Research related terms in Keyword Magic'}).click();
+await p.getByText('Mixed dates from',{exact:false}).waitFor();
+if(await p.locator('input[name=row]').count()!==3) throw Error('Unexpected unique term count');
+console.log('Regional follow-up, dated reuse and Keyword Magic OK');
 await p.goto(root+'sources-overview?project=Demo');
 await p.locator('input[type=file]').setInputFiles('docs/seo-workspace/example-answers.json');
 await p.getByRole('button',{name:'Import',exact:true}).click();

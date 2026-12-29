@@ -4,12 +4,13 @@
 
 **How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **63.41/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.
 
-**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** then **39.85 at 36b97d2** then **44.35 in the three-journey preview** and **45.85 after the M1 visual review**. All assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
+**Can I use it to do my job?** Use the 24 product outcomes below. Fixed maximum 100 points. The [evidence map](PRODUCT_EVIDENCE.csv) records **36.85 known points at 866ad8a** then **39.85 at 36b97d2** then **44.35 in the three-journey preview** then **45.85 after the M1 visual review** and **49.30 after M2**. All assess 97 of 100 weight. H1 (3 points) awaits owner experience. Do not normalize to 97 or treat these as final percentages. Run `python docs/seo-workspace/product_progress.py` to check the inventory and reproduce the arithmetic. Evidence levels are human judgments.
 
 | Outcome | Before to preview | Example and limit |
 |---|---|---|
 | UI1 | 55 to 75 | [Project tests](../../tests/test_dashboard.py) and [browser journey](review.cjs) show saved market settings and navigation into a saved decision. Real project feedback pending. |
-| D1 | 30 to 55 | [Controlled Google workflow](../../tests/test_insights.py) covers the Dashboard connection, reuse, property change and existing GA4 flow. No live account tested. |
+| D1 | 55 to 75 | [Google verification](GOOGLE_REFRESH.md) reconciled both 28-day periods and a page and query drill-down on a live property. [Simulated GA4](../../tests/test_insights.py) still needs an authorized real property. |
+| D2 | 30 to 75 | [Regional tests](../../tests/test_local_capture.py) and [browser rehearsal](rehearse.cjs) cover a later observation, mixed dates, saved history, scope mismatches, partial retries and Keyword Magic. Real regional search relevance remains open. |
 | H2 | 30 to 55 | [Browser journey](review.cjs) starts empty and opens Search Console setup, then imports the sample and investigates a loss. Live consent recovery pending. |
 
 | Outcome | Project preview to three journeys | Example and limit |

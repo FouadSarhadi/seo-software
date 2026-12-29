@@ -4,18 +4,20 @@
 <form action="/seo/discovery/collect" method="post">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="ticket" value="{{ ticket }}">
 <div class="controls">
-<label>Earlier ranking session<select name="baseline"><option value="">Start a new panel</option>
+{% if baseline %}<input type="hidden" name="baseline" value="{{ baseline }}">
+<p>Follow-up for <bdi>{{ defaults.target }}</bdi>. Check the time and actual market again. Unchanged branches keep their dates.</p>
+{% else %}<label>Earlier ranking session<select name="baseline"><option value="">Start a new panel</option>
 {% for id,b in baselines.items() if b.captured %}<option value="{{ id }}">{{ b.captured }} · {{ b.market }} · {{ b.location }} · {{ b.device }} · {{ id[:7] }}</option>{% endfor %}
-</select></label>
-<label>Target domain<input name="target" required placeholder="example.com"></label>
+</select></label>{% endif %}
+<label>Target domain<input name="target" value="{{ defaults.target }}" required placeholder="example.com"></label>
 <label>Session start with offset<input name="observed" required placeholder="2026-01-02T10:00:00+03:30"></label>
 {% set prefs=research_defaults|default({}) %}
-<label>Requested market<input name="market" required value="{{ prefs.market or 'IR' }}"></label>
+<label>Requested market<input name="market" required value="{{ defaults.market or prefs.market or 'IR' }}"></label>
 <label>Actual market<input name="effective" placeholder="Country code" required></label>
-<label>Location evidence<input name="location" required placeholder="City shown in footer"></label>
-<label>Language<input name="language" required value="{{ prefs.language or '' }}" placeholder="fa"></label>
-<label>Device<select name="device" required><option value="">Choose</option>{% for device in ['desktop','mobile'] %}<option>{{ device }}</option>{% endfor %}</select></label>
-<label>Requested organic depth<input type="number" min="1" max="100" name="depth" value="10" required></label>
+<label>Location evidence<input name="location" value="{{ defaults.location }}" required placeholder="City shown in footer"></label>
+<label>Language<input name="language" required value="{{ defaults.language or prefs.language or '' }}" placeholder="fa"></label>
+<label>Device<select name="device" required><option value="">Choose</option>{% for device in ['desktop','mobile'] %}<option {% if device==defaults.device %}selected{% endif %}>{{ device }}</option>{% endfor %}</select></label>
+<label>Requested organic depth<input type="number" min="1" max="100" name="depth" value="{{ defaults.depth or 10 }}" required></label>
 </div>
 {% for page in preview %}{% set i=loop.index0 %}
 <article><h3>Page {{ loop.index }} · {{ page.digest[:12] or 'Manual entry' }}</h3>
@@ -29,19 +31,49 @@
 <p>One URL or phrase per line. Leave unknown results blank. A short list is partial. Use Missing for an unseen block and Empty only for a verified empty block.</p>
 <label><input name="historical" type="checkbox"> Historical replay (older than 24 hours)</label>
 <label><input type="checkbox" name="confirm" value="yes" required> I verified the source, locale, time, ranks and related searches for this session.</label>
-<button>Save reviewed observations</button></form>
+<button>Save reviewed observations</button>
+<a href="{{ seo_url('search-discovery',project=project,source=baseline) }}">Cancel review</a></form>
 {% else %}
-<details><summary>Collect from saved Google pages or enter manually</summary>
-<p>Choose up to 10 authorized UTF-8 results pages from one session, 20 MB total. Include one page per query and its follow-ups. Leave files blank for one manual query. Sherlock reads local files only. Keep the originals for comparison. An earlier session extends the ranking panel only. Discovery explores the current batch.</p>
+{% if history_rows %}
+<details class="regional-history" {% if not rid %}open{% endif %}><summary>Search history · {{ matching|length }} matching sessions of {{ history_rows|length }}</summary>
+<p>Sorted by observation time. Historical means at least one block is over 24 hours old. A dated import has no verified time.</p>
+<div class="table"><table><thead><tr><th>Open session</th><th>Market</th><th>Device</th><th>Observed</th><th>Coverage</th></tr></thead>
+<tbody>{% for id,s in history_rows.items() %}<tr>
+<td><a href="{{ seo_url('search-discovery',project=project,source=id,seed=seed if id in matching and seed else s.root) }}"><bdi>{{ s.root or s.engine }}</bdi> · {{ id[:7] }}</a>{% if s.target %}<br><bdi>{{ s.target }}</bdi>{% endif %}</td>
+<td>{{ s.market }} / {{ s.language }} {{ s.location }}{% if id not in matching %}<br>Different scope or phrase{% endif %}</td>
+<td>{{ s.device }}</td><td>{{ s.captured or s.observed }}<br>{{ s.age_label }}</td>
+<td>{% if s.blocks %}{{ s.blocks }} queries · {{ s.gaps }} related gaps · {{ s.incomplete }} incomplete rankings{% else %}See source{% endif %}</td></tr>{% endfor %}</tbody></table></div></details>
+{% endif %}
+{% if collection %}
+<section class="regional-update">
+<h2>Continue this search</h2>
+<p><bdi>{{ collection.source.target }}</bdi> · {{ collection.source.market }} / {{ collection.source.language }} / {{ collection.source.device }} · {{ collection.source.location }} · {{ history_rows[rid].age_label if rid in history_rows else 'Check date' }}</p>
+{% if rid not in matching %}<p role="status">Different scope or phrase. These observations use their saved market and device.</p>{% endif %}
+{% if earlier %}<p>{{ collection.source.reused or 0 }} earlier {{ "query" if collection.source.reused==1 else "queries" }} reused. <a href="{{ seo_url('search-discovery',project=project,source=earlier,seed=seed) }}">Open previous session</a></p>{% endif %}
+{% if collection.source.gaps or collection.source.incomplete %}<p role="status">Partial results · {{ collection.source.gaps }} related gaps and {{ collection.source.incomplete }} incomplete rankings. Retry the affected query below.</p>{% endif %}
+<form class="controls" action="/seo/discovery/preview" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="baseline" value="{{ rid }}">
+<label>Query for manual entry<select name="phrase" dir="auto">
+{% for i in ideas if i.counted and i.coverage=='uncollected' %}<option value="{{ i.term }}">Follow up · {{ i.term }}</option>{% endfor %}
+{% for n in collection.review %}<option value="{{ n.query }}">{{ 'Retry' if n.status!='complete' or n.state not in ('observed','empty') else 'Refresh' }} · {{ n.query }}</option>{% endfor %}
+</select></label>
+<label>Or use saved Google HTML<input type="file" name="pages" accept=".htm,.html" multiple></label>
+<button>Review follow-up</button></form>
+<small>Use a later search in the same location. Uploaded pages supply their own queries. Refreshing replaces only the reviewed branches in a new session.</small></section>
+{% endif %}
+<details {% if intake_target or (seed and not rid) %}open{% endif %}><summary>Collect from saved Google pages or enter manually</summary>
+<p>Choose up to 10 authorized UTF-8 results pages from one session, 20 MB total. Include one page per query and its follow-ups. Leave files blank for one manual query. Sherlock reads local files only. Keep the originals for comparison. Choose an earlier session to keep its other queries and compare rankings.</p>
 <form class="controls" action="/seo/discovery/preview" method="post" enctype="multipart/form-data">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}">
+<input type="hidden" name="target" value="{{ intake_target }}"><input type="hidden" name="phrase" value="{{ seed }}"><input type="hidden" name="market" value="{{ intake_market }}"><input type="hidden" name="language" value="{{ intake_language }}"><input type="hidden" name="device" value="{{ intake_device }}">
 <label>Saved Google HTML<input type="file" name="pages" accept=".htm,.html" multiple></label>
 <label><input type="checkbox" name="force"> Reparse cached files</label><button>Review captures</button></form></details>
 {% if collection %}
 <article><h2>Reviewed local Google session</h2>
 <p>{{ collection.source.captured }} · {{ collection.source.location }} · Requested depth {{ collection.requested_depth }} ·
+<a href="{{ seo_url('domain-overview',project=project,dataset=collection.dataset,target=collection.source.target) }}">Open Domain Overview</a> ·
 <a href="{{ seo_url('sensor',project=project,dataset=collection.dataset) }}">Open in Sensor</a></p>
-{% for note in collection.review %}<details><summary>{{ note.query }} · organic {{ note.status }} · related {{ note.state }} · edited {{ note.corrected|join(', ') or 'none' }}</summary>
+{% for note in collection.review %}<details><summary><bdi>{{ note.query }}</bdi> · {{ note.captured or collection.source.captured }} · organic {{ note.status }} · related {{ note.state }} · edited {{ note.corrected|join(', ') or 'none' }}</summary>
 <p style="overflow-wrap:anywhere">{{ note.original.digest or 'Manual entry' }}</p>
 <a href="{{ seo_url('keyword-overview',project=project,dataset=collection.dataset,capture=note.capture) }}">Open dated SERP</a>
 <p>Reviewed related phrases</p><ol>{% for r in collection.rows if r.parent==note.query and r.child %}<li dir="auto">{{ r.child }}</li>{% endfor %}</ol>

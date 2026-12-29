@@ -93,3 +93,84 @@ def test_manual_and_multiple_pages(tmp_path):
             if len(files)==2:
                 assert "organic failed" in result.text
                 assert c.post("/seo/discovery/collect",data=dict(fields,query1="red car")).status_code==400
+
+
+def test_follow_up_retains_dated_branches_and_reopens_after_restart(tmp_path):
+    ws = studio_workspace(tmp_path)
+    history = History(ws)
+    history.add_project("QA",website="https://a.test/",search_defaults=("IR","fa"))
+    history.add_project("Other")
+    origin = "http://127.0.0.1:8766"
+    home = "/seo/search-discovery?project=QA"
+    preview = "/seo/discovery/preview"
+    collect = "/seo/discovery/collect"
+
+    def dom(response):
+        assert response.status_code==200, response.text[:200]
+        return BeautifulSoup(response.text,"html.parser")
+
+    def manual(**fields):
+        response = c.post(preview,data=common | fields,files={"pages":("",b"")})
+        return dom(response)
+
+    with TestClient(create_studio(ws),base_url=origin,headers={"Origin":origin}) as c:
+        token = dom(c.get(home)).select_one("[name=token]")["value"]
+        common = dict(token=token,project="QA")
+        fields = FIELDS | common | dict(historical="1",query0="خودرو",related0="خودرو برقی\nقیمت خودرو")
+        def save(pre, **kwargs):
+            ticket = pre.select_one("[name=ticket]")["value"]
+            return c.post(collect,data=fields | dict(ticket=ticket) | kwargs)
+
+        first = save(manual(phrase="خودرو"))
+        rid = first.url.params["source"]
+        assert dom(first).select_one(".regional-update select option")["value"]=="خودرو برقی"
+        assert c.post(preview,data=common | dict(project="Other",baseline=rid),
+                      files={"pages":("",b"")}).status_code==404
+        pre = manual(baseline=rid,phrase="خودرو برقی")
+        for name,value in dict(target="a.test",query0="خودرو برقی",location="Test city",depth="2").items():
+            assert pre.select_one(f"input[name={name}]")["value"]==value
+        assert pre.select_one("select[name=device] [selected]").text=="mobile"
+        changes = dict(baseline=rid,observed="2026-01-03T10:00:00+03:30",
+                       query0="خودرو برقی",related0="خودرو\nقیمت خودرو\nخودرو برقی ارزان")
+        for bad in [dict(baseline=""),dict(language="en"),dict(location="Other"),dict(target="b.test"),
+                    dict(device="desktop"),dict(depth="3"),dict(observed=fields["observed"])]:
+            assert save(pre,**(changes | bad)).status_code==400
+        second = save(pre,**changes)
+        second_id = second.url.params["source"]
+        assert "1 earlier query reused" in dom(second).text
+        assert save(pre,**changes).url==second.url
+        assert dom(second).find("a",string="Open previous session")
+        assert "خودرو برقی ارزان" not in dom(c.get(str(first.url))).text
+        data = dom(c.get(str(second.url)+"&mode=auto"))
+        assert len(data.select("input[name=pick]"))>=3
+        magic = c.post("/seo/discovery/catalog",data=common | dict(source=second_id,seed="خودرو"))
+        assert "Mixed dates" in dom(magic).text
+        assert {r["aria-label"] for r in dom(magic).select("input[name=row]")}=={
+            "Select خودرو برقی", "Select قیمت خودرو", "Select خودرو برقی ارزان"}
+        failed = save(manual(baseline=second_id),baseline=second_id,observed="2026-01-04T10:00:00+03:30",
+                      state0="failed",urls0="",related0="")
+        assert "Partial results" in dom(failed).text
+        assert "Retry" in dom(failed).text
+        assert not dom(failed).select("input[name=pick]")
+        assert len(dom(c.get(str(second.url)+"&mode=auto")).select("input[name=pick]"))>=3
+        assert save(manual(),market="US",effective="US",observed="2026-01-05T10:00:00Z").status_code==200
+        assert save(manual(),query0="other seed",observed="2026-01-06T10:00:00Z").status_code==200
+
+    with TestClient(create_studio(ws),base_url=origin) as c:
+        reopened = dom(c.get(home,params={"project":"QA","seed":"خودرو"}))
+        assert "Partial results" in reopened.text and "Different scope" in reopened.text
+        assert reopened.select_one("select[name=source] option[selected]")["value"]==failed.url.params["source"]
+        magic = dom(c.get("/studio/analyze",params=dict(project="QA",query="خودرو")))
+        assert [o["value"] for o in magic.select("select[name=source] option")]==[
+            failed.url.params["source"],second_id,rid]
+        assert not dom(c.get(home+"&device=desktop")).select('.regional-update')
+        assert "Historical" in reopened.text
+
+
+def test_source_age_uses_oldest_block_and_explicit_device():
+    from seo_analysis.research.regional import history_options
+    actual = dict(market="IR", language="fa", device="mobile", captured=NOW.isoformat())
+    old = actual | dict(first_capture="2025-12-01T11:00:00+03:30")
+    sources = dict(old=old,recent=actual,other=actual | dict(device="desktop"))
+    options = history_options(sources,"IR","fa","mobile",now=NOW)
+    assert {k:v["age_label"] for k,v in options.items()}=={"old":"Historical","recent":"Recent"}

@@ -10,9 +10,11 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **M1 local release** — The [five-screen review](M1_VISUAL_REVIEW.md) covers the common frame, scope, handoffs, source gaps and the Domain Overview transfer. The three preview journeys are available through the Windows launcher. Live owner feedback remains open.
 
-**M2 Google refresh** — Dashboard and Organic Traffic Insights record sync history and retry interrupted updates. Daily or weekly collection is opt-in per project and property while Sherlock is open. Verified with simulated services and a separate live read of seven days of Search Console totals. Full property comparison remains open. [Source behavior and limits](GOOGLE_REFRESH.md).
+**M2 Google refresh** — Dashboard and Organic Traffic Insights record sync history and retry interrupted updates. Daily or weekly collection is opt-in per project and property while Sherlock is open. A live 56-day property sync passed direct period, page and query comparisons. GA4 and unattended refresh remain fixture-tested only. [Source behavior and limits](GOOGLE_REFRESH.md).
 
-**Next** — Extend M2 to regional research, follow-up captures, source history and evidence reuse. Compare one real property when available. Verify real-market relevance and audit prioritization when representative examples are available. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
+**M2 regional evidence** — [Search Discovery](REGIONAL_SEARCH.md) reopens scoped searches, carries dated branches into follow-ups and provides partial-result retries. The controlled journey reaches Keyword Magic. On the intended host, check a real local sample against the visible results and evaluate relevance. No paid source or automated Google search is required.
+
+**Next** — M3 keyword discovery to content and tracking. Use a labelled Persian topic and English control to check relevance, topic editing, overlap and later tracking. Retain real-market relevance, live GA4 and audit prioritization as external checks. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 

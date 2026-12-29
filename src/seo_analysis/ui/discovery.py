@@ -6,6 +6,8 @@ from secrets import token_hex
 from time import monotonic
 from seo_analysis.research.observation_bundle import BUNDLE_FILE, BUNDLE_TOOL, ObservationBundle, payload_digest
 from seo_analysis.research.local_capture import extract, reviewed
+from seo_analysis.research.regional import extend_search, history_options
+from seo_analysis.ui.regional import for_seed
 from hashlib import sha256
 import json
 
@@ -41,6 +43,21 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
             project = f.get("project","")
             if not project or project not in {p["name"] for p in history.projects()}:
                 raise HTTPException(404)
+            baseline = f.get("baseline","")
+            defaults = {}
+            if baseline:
+                if not any(r["id"]==baseline and r["tool"]==TOOL and r["status"]=="succeeded"
+                           for r in history.list_runs(project,archived=False)):
+                    raise HTTPException(404,"Choose a session in this project.")
+                previous = json.loads(artifact(detail(baseline),FILE).read_text("utf8"))
+                if "review" not in previous:
+                    raise HTTPException(400,"Start with a reviewed Google session.")
+                defaults = dict(previous["source"],depth=previous["requested_depth"],
+                                target=previous["source"].get("target",""))
+                if not defaults["target"]:
+                    defaults["target"] = detail(previous["dataset"])["manifest"]["parameters"]["target"]
+            else:
+                defaults = {k:f.get(k,"") for k in ("market","device","language","target")}
             pages, hits = [], 0
             started = monotonic()
             for file in f.getlist("pages"):
@@ -60,33 +77,36 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                     parsed[cache_key] = candidate
                 pages.append(parsed[cache_key])
             if not pages:
-                pages = [dict(query="",urls=[],related=[],digest="",truncated=False)]
+                pages = [dict(query=str(f.get("phrase",""))[:256],urls=[],related=[],digest="",truncated=False)]
             ticket = token_hex(16)
             if len(previews)>=10:
                 previews.pop(next(iter(previews)))
-            previews[ticket] = (project,pages)
+            previews[ticket] = (project,pages,baseline)
             baselines = {r["id"]:detail(r["id"])["manifest"]["parameters"]
                          for r in history.list_runs(project,archived=False) if r["tool"]==TOOL}
             return render("seo_report",baselines=baselines,report=REPORT,title="Search Discovery",project=project,
-                          selected={"name":project},preview=pages,ticket=ticket,hits=hits,
+                          selected={"name":project},defaults=defaults,baseline=baseline,preview=pages,ticket=ticket,hits=hits,
                           elapsed=round((monotonic()-started)*1000))
 
     @app.post("/seo/discovery/collect")
     async def collect(request: Request):
         fields = await form(request,max_bytes=5000000)
         project = fields.get("project","")
-        owner, pages = previews.get(fields.get("ticket"),(None,None))
+        owner, pages, pinned = previews.get(fields.get("ticket"),(None,None,None))
         if not project or owner!=project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404,"Unknown or expired preview.")
         try:
             bundle,data = reviewed(fields,pages,datetime.now(timezone.utc))
             baseline = fields.get("baseline")
+            if pinned and pinned != baseline:
+                raise ValueError("This follow-up belongs to another session. Review the capture again.")
+            prev = None
             if baseline:
                 active = {r["id"]:r["tool"] for r in history.list_runs(project,archived=False)}
                 if active.get(baseline)!=TOOL:
                     raise HTTPException(404)
                 prev = json.loads(artifact(detail(baseline),FILE).read_text("utf8"))
-                if active.get(prev.get("dataset"))!=BUNDLE_TOOL:
+                if "review" not in prev or active.get(prev.get("dataset"))!=BUNDLE_TOOL:
                     raise HTTPException(404)
                 old = ObservationBundle.model_validate_json(
                     artifact(detail(prev["dataset"]),BUNDLE_FILE).read_bytes())
@@ -101,16 +121,17 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                 bundle = ObservationBundle.model_validate(dict(bundle.model_dump(),captures=combined,
                     captures_sha256=payload_digest(combined),source_run_id=run))
                 data["baseline"] = baseline
-            dataset = await run_in_threadpool(save_bundle,history,project,bundle)
             for note,capture in zip(data["review"],bundle.captures[-len(pages):],strict=True):
                 note["capture"] = capture.id
-            data["dataset"] = dataset
+            data["source"]["target"] = bundle.target
+            extend_search(data,prev)
+            data["dataset"] = await run_in_threadpool(save_bundle,history,project,bundle)
             identity = sha256(json.dumps([TOOL,project,data]).encode()).hexdigest()
             rid = await run_in_threadpool(publish,history,project,identity,TOOL,FILE,data,
                                           data["source"],{"rows":len(data["rows"])})
         except (ValueError,OverflowError) as exc:
             raise HTTPException(400,str(exc)[:500]) from exc
-        return RedirectResponse(report_url(REPORT,project=project,source=rid),303)
+        return RedirectResponse(report_url(REPORT,project=project,source=rid,mode="auto" if baseline else ""),303)
 
     @app.post("/seo/discovery/catalog")
     async def from_capture(request: Request):
@@ -209,15 +230,27 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
         if rid and rid not in sources:
             raise HTTPException(404)
         prefs = history.search_defaults(project) if project else {}
+        region = args.get("market") or prefs.get("market","")
+        language = args.get("language") or prefs.get("language","")
+        device = args.get("device","")
+        matching = history_options(sources,region,language,device)
+        if project and args.get("seed"):
+            matching = await run_in_threadpool(for_seed,matching,args["seed"],detail,artifact)
+        if project and not post and not revision and not args.get("intake") and "source" not in args:
+            rid = next(iter(matching),"")
         ctx = dict(report=REPORT, title="Search Discovery", project=project, selected={"name":project},
                    saved=saved, sources=sources, rid=rid, empty_search=args.get("empty_search"),
-                   intake_market=args.get("market") or prefs.get("market") or "IR",
+                   intake_target=args.get("target","")[:256],
+                   intake_market=region or "IR",intake_language=language,intake_device=device,
+                   matching=matching,history_rows=history_options(sources),
                    seed=args.get("seed",""), surfaces=SURFACES)
         if rid:
             data = json.loads(artifact(detail(rid),FILE).read_text("utf8")) if project else scratch[rid]
             source = data["source"]
             ctx.update(collection=data if "review" in data else None)
-            seed = args.get("seed") or data["rows"][0]["parent"]
+            if data.get("baseline") in sources:
+                ctx["earlier"] = data["baseline"]
+            seed = args.get("seed") or source.get("root") or data["rows"][0]["parent"]
             lists = [l for l in store.lists(project) if l["market"]==source["market"]] if project else []
             choices = {k:set(args.get(k,[])) if post or revision else set() for k in ("keep","prune","expand")}
             if args.get("reset"):
@@ -265,9 +298,9 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                     if op=="pending":
                         output = [i for i in shown if i["coverage"]=="uncollected" and i["counted"]]
                     return table_export("discovery", ["Seed","Keyword","Decision","Reason","Depth","Next block",
-                                        "Parent","Observed phrase","Surface","Row","Run",*source.keys()],
+                                        "Parent","Observed phrase","Surface","Row","Run","Block observed",*source.keys()],
                                         ([seed,i["term"],i["status"],i["why"],i["level"],i["coverage"],
-                                          r["parent"],r["child"],r["surface"],r["row"],rid,*source.values()]
+                                          r["parent"],r["child"],r["surface"],r["row"],rid,r.get("captured",source.get("observed")),*source.values()]
                                          for i in output for r in i["parents"]))
                 if op=="brief" and project:
                     if not picked or len(picked)>250:
