@@ -1,0 +1,27 @@
+<div id="km-app" data-project="{{ project }}" data-market="{{ catalog_country or project_scope.market }}" data-site="{{ website }}" data-language="{{ catalog_language or project_scope.language }}" data-seed="{{ criteria.seed }}"></div>
+{% if magic_home or not catalogs %}
+<section class="km-start">
+<p>Keyword research</p>
+<h1>Find SEO Keyword Suggestions Instantly<br>with the Keyword Magic Tool</h1>
+<p>Discover related keywords and long-tail phrases in your saved data.</p>
+<p>Enter a word or phrase. Choose a market or your connected site.</p>
+<form id="km-search" class="km-search" action="{{ seo_url(report) }}">
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="mode" value="broad">
+<div class="km-examples"><button type="button" data-help>Keyword tips</button> Examples: {% for word in ['olive oil','loans','movies'] %}<button type="button" data-example>{{ word }}</button>{% endfor %}</div>
+<input type="search" aria-label="Seed keyword" placeholder="Enter a keyword" name="seed" value="{{ criteria.seed }}" required maxlength="512" dir="auto">
+<div class="km-line"><input type="text" placeholder="Enter connected domain" aria-label="Personalize with project domain" data-domain>
+<select name="catalog" aria-label="Database" required>
+{% for c in catalogs %}<option value="{{ c.id }}">{{ c.market or ('Site' if c.owned else 'Any') }} · {{ c.label }} {{ c.date or '' }}</option>{% endfor %}
+{% for id,o in owned_sources.items() %}<option value="site:{{ id }}">GSC · {{ o.label }}</option>{% endfor %}
+{% if not catalogs and not owned_sources %}<option value="setup">Add data</option>{% endif %}</select>
+<button type="submit">Search</button></div><output role="status"></output>
+</form>
+{% if catalogs %}<a href="{{ catalog_href(mode='all') }}">Browse all keywords</a>{% endif %}
+</section>
+<div class="km-intro"><div><h2>What is the Keyword Magic Tool?</h2>Start with a topic, then explore phrases and questions in each group.</div><div><h2>How do I find opportunities?</h2>Filter by volume and difficulty. Use + to build a shortlist or the preview icon to inspect a keyword.</div></div>
+{% else %}
+<div class="km-line km-heading"><span>Database: <strong>{{ catalog_country or ('All countries' if catalog_source.gsc else 'Unspecified') }}</strong></span><span>Currency: USD</span>
+<button type="button" class="quiet" data-help>User manual</button><button type="button" class="quiet" data-history>View search history</button></div>
+{% endif %}
+<dialog id="km-help"><form method="dialog"><button aria-label="Close">×</button></form><h2>Keyword Magic Tool</h2><p>Search a broad phrase in a dated keyword catalog or your saved Search Console data. Start with a KD maximum of 49 and choose a minimum volume appropriate to your market.</p><p>I · Learn &nbsp; N · Visit a specific site &nbsp; C · Compare &nbsp; T · Act or buy</p><p>Use + to collect keywords. Open the preview beside a keyword to inspect related terms and available search results. A dash means the source did not report a value.</p></dialog>
+<dialog id="km-history"><form method="dialog"><button aria-label="Close">×</button></form><h2>Recent searches</h2><div></div></dialog>

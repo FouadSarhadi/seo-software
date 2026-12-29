@@ -1,5 +1,10 @@
 # Sherlock developer regression log
 
+## SR2 tab 01 • Keyword Magic
+
+See [screen map and one manual walkthrough](SR2_KEYWORD_MAGIC.md). Run check.py with tests/test_w3.py, tests/test_report_controls.py, tests/test_owned_keywords.py, tests/test_discovery.py, tests/test_local_capture.py, tests/test_studio_entry.py, tests/test_editorial.py and tests/test_keyword_workspace.py plus --pilot. Run rehearse.py --practice for the English and Persian paths. The olive oil fixture checks 5 rows, 116400 total, preview, first and repeated saves and Excel at 1340 and 390. Browser helper parser fixture runs with node tools/sherlock-google-test.cjs followed by the absolute Playwright driver/package directory. Live extension installation and Google markup are unverified. No private captures in CI. Review this tab before moving on.
+
+
 ## M3 existing pages and Strategy Builder
 
 Based on 369393f. Repeat with the focused check below including tests/test_keyword_workspace.py and --pilot. 29 tests passed. Edge at 1440 and 390 exercised a synthetic Google refresh, keyword selection, saving, existing URL review, assigned filter, keyboard topic jump, Table return and prefilled brief. Tests cover exact Persian variants, English tie, override, partial and changed property rejection, isolation, parent and child links, move, merge, restore and filter persistence. Ruff, mypy and guide checks passed. The pilot is included in the next approved CI push.

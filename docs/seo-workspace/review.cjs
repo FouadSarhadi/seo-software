@@ -263,7 +263,7 @@ module.exports=async function review(browser,p,root){
   await p.setViewportSize({width:1280,height:840});
   for(const slug of ['dashboard','keyword-magic-tool']){
     const dashboard=slug==='dashboard';
-    await p.goto(root+slug+'?project=Demo');
+    await p.goto(root+slug+'?project=Demo'+(dashboard?'':'&mode=all'));
     if(dashboard){
       await p.locator('#day-index').press('Home');
       assert.match(await p.locator('.plot-head output').innerText(),/2026-01-01/);

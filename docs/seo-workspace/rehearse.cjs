@@ -14,19 +14,72 @@ external.push(url);return route.abort();
 });
 if(process.argv.includes('--practice')){
   const assert=require('node:assert/strict');
+  for(const width of [1340,390]){
+    await p.setViewportSize({width,height:810});
+    const snap=async name=>{if(process.env.SHERLOCK_VIEW)await p.screenshot({path:'.pytest_cache/'+name+width+'.png'});};
+    await p.goto(origin);
+    await p.getByRole('status').getByText('Olive oil demo',{exact:true}).click();
+    const search=p.locator('#km-search');
+    await search.locator('[name=seed]').fill('olive oil');
+    await snap('start');
+    await search.getByRole('button',{name:'Search',exact:true}).click();
+    await p.locator('[data-basket]').waitFor();
+    await snap('all');
+    const menu=(name)=>p.locator('.magic-menu').filter({has:p.locator('[name=min_'+name+']')});
+    await menu('difficulty').locator('summary').click();
+    assert.equal(await p.locator('.km-band').count(),6);
+    await menu('difficulty').locator('[name=max_difficulty]').fill('49');
+    await snap('kd');
+    await menu('difficulty').getByRole('button',{name:'Apply range'}).click();
+    await menu('volume').locator('summary').click();
+    await menu('volume').locator('[name=min_volume]').fill('5000');
+    await menu('volume').getByRole('button',{name:'Apply range'}).click();
+    await p.waitForURL(/min_volume=5000/);
+    assert.equal(await p.locator('[data-plus]').count(),5);
+    assert((await p.locator('.km-tools').innerText()).includes('116,400'));
+    await p.getByRole('button',{name:'Preview extra virgin olive oil',exact:true}).click();
+    await p.locator('#km-mini[open]').waitFor();
+    assert((await p.locator('#km-mini').innerText()).includes('Possible (48%)'));
+    assert((await p.locator('[data-questions]').innerText()).includes('6,600'));
+    await snap('mini');
+    await p.getByRole('button',{name:'Close overview'}).click();
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Page overflow');
+    await p.locator('[data-plus]').first().click();
+    const popup=p.locator('#km-quick');
+    if(width>400){
+      await popup.locator('[name=new_list]').fill('Month 1 Focus');
+      await snap('save');
+      await popup.getByRole('button',{name:'Confirm list'}).click();
+      await p.locator('#km-status').filter({hasText:'1 added'}).waitFor();
+      await p.locator('[data-plus]').nth(1).click();
+      await p.locator('[data-plus]').nth(1).filter({hasText:'✓'}).waitFor();
+    }else{
+      await p.locator('[data-plus]').first().filter({hasText:'✓'}).waitFor();
+    }
+    await p.locator('[data-jump="km-export"]').click();
+    const file=p.waitForEvent('download');
+    await p.locator('#km-export button[value=xlsx]').click();
+    assert((await file).suggestedFilename().endsWith('.xlsx'));
+    await p.locator('#km-status + button + a').click();
+    assert((await p.locator('main').innerText()).includes('Month 1 Focus'));
+    console.log('SR2 olive oil filters, overview, quick list and Excel OK',width);
+  }
+}
+if(process.argv.includes('--practice')){
+  const assert=require('node:assert/strict');
   const button=name=>p.getByRole('button',{name,exact:true});
   for(const width of [1440,390]){
     await p.setViewportSize({width,height:855});
     await p.goto(origin);
     await p.getByText('Research keywords',{exact:true}).click();
     const search=p.locator('form[action="/seo/discovery/catalog"]');
+    if(!await search.isVisible())await p.locator('#km-data>summary').click();
     await search.locator('[name=seed]').fill('\u062e\u0648\u062f\u0631\u0648');
     await button('Find related keywords').click();
     await p.waitForURL(/catalog=.*device=mobile|device=mobile.*catalog=/);
     const table=p.locator('[data-basket]');
     assert.equal(await table.locator('input[name=row]').count(),3);
-    await p.locator('form[data-filter] [name=questions]').check();
-    await p.locator('form[data-filter]:has([name=questions]) button.secondary').filter({hasText:'Apply'}).click();
+    await p.getByRole('link',{name:'Questions',exact:true}).click();
     await p.waitForURL(/questions=yes/);
     const term=await table.locator('tbody bdi').first().innerText();
     assert(term.includes('\u061f'));
@@ -74,7 +127,7 @@ if(process.argv.includes('--pilot')){
       ['domain-overview','[data-chart="Ranking history"]'],
       ['keyword-magic-tool','.group-layout']
     ]){
-      const suffix=slug==='domain-overview'?'&target=a.test&rivals=b.test':'';
+      const suffix=slug==='domain-overview'?'&target=a.test&rivals=b.test':slug==='keyword-magic-tool'?'&mode=all':'';
       const response=await p.goto(root+slug+'?project=Demo'+suffix);
       assert(response.ok(),slug);
       await p.locator(selector).waitFor();
@@ -160,7 +213,7 @@ if(process.argv.includes('--pilot')){
         assert.equal(await p.locator('[data-basket] tbody tr').count(),3);
         for (const mode of ['broad','exact']){
           await p.goto(root+slug+'?project=Demo&seed=car&mode='+mode);
-          assert.equal(await p.locator('.match-strip[aria-label="Match type"] [aria-current]').innerText(),mode==='exact'?'Exact':'Broad');
+          assert.equal(await p.locator('.match-strip[aria-label="Match type"] [aria-current]').innerText(),mode==='exact'?'Exact Match':'Broad Match');
           assert(await p.locator('.group-layout [data-basket] tbody tr').count()>0);
         }
       }

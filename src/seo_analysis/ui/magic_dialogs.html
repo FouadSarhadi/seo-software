@@ -1,0 +1,12 @@
+<dialog id="km-list"><form method="dialog"><button aria-label="Cancel">×</button></form>
+<strong>Create a first list</strong> <button type="button" data-help>Help</button>
+<form id="km-quick"><input name="new_list" placeholder="List name" maxlength="120" dir="auto" aria-label="List name">
+{% if not catalog_country %}<input name="list_market" aria-label="Market" placeholder="IR" value="{{ project_scope.market }}" maxlength="9">{% endif %}
+{% if keyword_lists %}<select name="list" aria-label="Existing list">{% for l in keyword_lists %}<option>{{ l.name }}</option>{% endfor %}</select>{% endif %}
+<button aria-label="Confirm list">✓</button><output role="status"></output></form></dialog>
+<dialog id="km-mini"><header><bdi></bdi><a>Need more info?</a><form method="dialog"><button aria-label="Close overview">×</button></form></header>
+<div class="km-grid"><section><b>Global Volume</b> <span title="No worldwide estimate">—</span><div data-countries></div></section>
+<section data-metrics></section><section><b>Questions</b><div data-questions></div></section><section><b>Related</b><div data-related></div></section></div>
+<section class="km-analysis"><b>SERP Analysis</b><div data-results></div></section>
+<footer><button type="button" data-google>Check Google ↗</button> <small data-google-status></small></footer>
+</dialog>

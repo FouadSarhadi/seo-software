@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Sherlock • Read visible Google results",
+  "version": "1.0.0",
+  "description": "On click, send the current search preview to your matching local Sherlock tab.",
+  "permissions": ["activeTab", "scripting"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_title": "Read visible Google results into Sherlock"}
+}

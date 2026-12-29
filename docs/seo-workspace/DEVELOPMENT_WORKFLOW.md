@@ -14,7 +14,7 @@ The difference is how to handle missing input. In conversation ask for the small
 2. Choose an inventory ID and define the starting screen, input, visible result, failure state and next action. Check the relevant saved Semrush DOM and current implementation. For gaps apply the online research and owner handoff sequence in the [reference method](REMAINING_ROADMAP.md#reference-method). Reuse analysis, collectors, history and controls. Record which steps already work before writing anything. Keep the original branch of evidence accessible.
 3. Implement the missing path end to end. Group related interface, analysis, storage, integration and tests together. A small local commit is fine for a reversible change. A notification, review or score update is warranted by a useful outcome, a blocker or a decision. Avoid spending a cycle on an extra tooltip, proof export or minor filter unless it unblocks the path.
 4. Verify the path against independently known values. Exercise offline, empty, partial and wrong-scope cases where applicable. Keep data and UI gaps separate. A test proving arithmetic cannot prove layout fidelity. An unknown vendor interaction stays unverified. Keep this evidence compact.
-5. Commit local work on SR. Use an approved checkpoint push when a complete path is ready, before a major integration or when local changes have accumulated. Ask once for a specific checkpoint if necessary. Follow an authorized push through CI and correct regressions on SR. No automatic push, merge, paid calls or change of deployment target. Continue other actionable work when an external check is unavailable.
+5. Commit local work on SR2. Use an approved checkpoint push when a complete path is ready, before a major integration or when local changes have accumulated. Ask once for a specific checkpoint if necessary. Follow an authorized push through CI and correct regressions on SR. No automatic push, merge, paid calls or change of deployment target. Continue other actionable work when an external check is unavailable.
 
 ## When to ask for a product review
 
@@ -22,7 +22,7 @@ Treat each workflow as three separate questions. Can the user complete it with r
 
 Before delivery compare representative populated states locally against the saved pages at the same desktop width. Check empty states, keyboard access, smaller screens and Persian text in Sherlock. Use synthetic data for repeatable browser checks in CI. Keep comparisons and screenshots private. Reuse unchanged comparisons and revisit them when the layout or task changes. Build only supported actions and distinguish our own data from commercial estimates.
 
-Defer user testing until the three core journeys meet this UI standard from entry to follow-up. Prioritize a screen that breaks familiarity over a secondary feature. Keep working without routine sign-off. The later user review should be a few ordinary SEO tasks without instructions for finding the controls.
+On SR2 offer manual testing after each mapped tab. Record cross-tab dependencies for the relevant later review. Prioritize a screen that breaks familiarity over a secondary feature. Keep working without routine sign-off. The later user review should be a few ordinary SEO tasks without instructions for finding the controls.
 
 ## Verification by risk
 
@@ -50,4 +50,4 @@ Defer user testing until the three core journeys meet this UI standard from entr
 
 ## Local checkout
 
-Use the standalone repository in `seo tools/seo-software-SR` with its own .git directory and canonical origin https://github.com/FouadSarhadi/seo-software.git. SR remains the working branch. Main is a release checkpoint. Sync only when authorized. The legacy v5 checkout is independent and no longer provides Git metadata. Sherlock stores its live workspace in the user data directory outside both checkouts. Never commit local account data or backups.
+Use the standalone repository in `seo tools/seo-software-SR` with its own .git directory and canonical origin https://github.com/FouadSarhadi/seo-software.git. SR2 is the active tab-by-tab branch. SR remains the previous checkpoint. Main is a release checkpoint. Sync only when authorized. The legacy v5 checkout is independent and no longer provides Git metadata. Sherlock stores its live workspace in the user data directory outside both checkouts. Never commit local account data or backups.

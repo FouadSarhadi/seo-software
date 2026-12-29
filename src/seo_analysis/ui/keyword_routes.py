@@ -57,7 +57,7 @@ def keyword_catalogs(runs, detail, artifact_path):
         manifest = data["manifest"]
         if manifest.get("parameters", {}).get("kind") != "keywords" or "dataset.json" not in manifest["artifacts"]:
             continue
-        catalogs.append({"id": run["id"], "owned":run["tool"]==OWNED_KEYWORDS, "label": manifest["parameters"].get("provider") or "Keyword import",
+        catalogs.append({"market":catalog_market(manifest["parameters"]), "id": run["id"], "owned":run["tool"]==OWNED_KEYWORDS, "label": manifest["parameters"].get("provider") or "Keyword import",
                          "date": manifest["parameters"].get("observed")})
     return catalogs
 

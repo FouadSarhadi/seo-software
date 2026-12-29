@@ -1,4 +1,6 @@
-# Sherlock product roadmap | SR
+# Sherlock product roadmap | SR2
+
+**Current delivery order** — Work one tab at a time from the supplied premium screens and narration. Map, implement, compare and offer that tab for manual review before advancing. Start with [Keyword Magic](SR2_KEYWORD_MAGIC.md). Earlier cross-journey handoff timing below is superseded. Keep the milestone inventory as a dependency backlog.
 
 Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active order. [Previous W and R plans](DELIVERY_HISTORY.md) retain the technical backlog and evidence. Their batch order, repeated sign-offs and next-step instructions are retired. No milestone below is marked delivered by writing this plan.
 

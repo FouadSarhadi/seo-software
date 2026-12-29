@@ -776,3 +776,255 @@ for (const menu of filterMenus) {
 }
 const groupPanel = document.querySelector('.group-layout>details');
 if (groupPanel && location.hash!=='#keyword-groups' && matchMedia('(max-width: 700px)').matches) groupPanel.open = false;
+
+// The first Keyword Magic report has its own source chooser and row actions.
+if (byId('km-app')) {
+  const config = byId('km-app').dataset;
+  const one = s => document.querySelector(s);
+  const all = s => [...document.querySelectorAll(s)];
+  const el = (tag,text) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  };
+  const storeKey = 'km-history:'+config.project;
+  const recent = JSON.parse(localStorage.getItem(storeKey)||'[]');
+  if(config.seed && basket) {
+    const path=location.pathname+location.search;
+    localStorage.setItem(storeKey,JSON.stringify([[config.seed,path],...recent.filter(r=>r[1]!==path)].slice(0,20)));
+  }
+  all('[data-help]').forEach(b=>b.onclick=()=>byId('km-help').showModal());
+  if(one('[data-history]')) one('[data-history]').onclick=()=>{
+    const box=one('#km-history div');
+    box.replaceChildren();
+    for(const [label,path] of JSON.parse(localStorage.getItem(storeKey)||'[]')) {
+      if(!path.startsWith('/seo/keyword-magic-tool?')) continue;
+      const link=el('a',label);
+      link.href=path;
+      box.append(link);
+    }
+    if(!box.childElementCount) box.textContent='No previous keyword searches in this browser.';
+    byId('km-history').showModal();
+  };
+  const siteForm=one('.owned-source form');
+  const start=byId('km-search');
+  all('[data-example]').forEach(b=>b.onclick=()=>{start.elements.seed.value=b.textContent;start.elements.seed.focus();});
+  function useSite(domain,seed,rid) {
+    const normalize=s=>s.toLowerCase().trim().replace(/^https?:\/\/(www\.)?|^www\./,'').split('/')[0];
+    if(!siteForm || (domain && normalize(domain)!==normalize(config.site))) {
+      one('[data-domain]').setCustomValidity('Use the connected project domain with saved Search Console data, or leave this field blank.');
+      one('[data-domain]').reportValidity();
+      return;
+    }
+    if(rid) siteForm.elements.source.value=rid;
+    siteForm.elements.seed.value=seed;
+    siteForm.requestSubmit();
+  }
+  if(one('[data-domain]')) one('[data-domain]').oninput=e=>e.target.setCustomValidity('');
+  if(start) start.onsubmit=e=>{
+    const source=start.elements.catalog.value;
+    const domain=one('[data-domain]').value.trim();
+    if(domain || source.startsWith('site:')){
+      e.preventDefault();
+      useSite(domain,start.elements.seed.value,source.startsWith('site:')?source.slice(5):'');
+    } else if(source==='setup'){
+      e.preventDefault();
+      start.querySelector('output').textContent='Import a keyword catalog below, sync Search Console or add a search observation first.';
+      one('.source-import').open=true;
+      one('.source-import').scrollIntoView({block:'center'});
+    }
+  };
+  if(one('[data-site-go]')) one('[data-site-go]').onclick=()=>useSite(one('[data-domain]').value,config.seed);
+  if(one('[data-dismiss]')) one('[data-dismiss]').onclick=e=>e.currentTarget.parentElement.remove();
+  for(const button of all('[data-range]')) button.onclick=()=>{
+    const f=button.form;
+    [f.elements.min_difficulty.value,f.elements.max_difficulty.value]=button.dataset.range.split(',');
+    f.requestSubmit();
+  };
+  all('.magic-menu').forEach(menu=>menu.addEventListener('toggle',()=>{
+    if(!menu.open)return;
+    const box=menu.querySelector('div');
+    box.style.left='0px';
+    const rect=box.getBoundingClientRect();
+    box.style.left=Math.min(0,innerWidth-rect.right-12)+'px';
+  }));
+  document.addEventListener('click',e=>{
+    for(const menu of all('.magic-menu[open]')) if(!menu.contains(e.target) && !e.target.closest('[data-language-menu]'))menu.open=false;
+  });
+  if(one('[data-language-menu]')) one('[data-language-menu]').onclick=()=>{
+    one('.magic-menu.source').open=true;
+    one('.magic-menu [name=language]').focus();
+  };
+  if(basket) {
+    const mini=byId('km-mini');
+    const status=byId('km-status');
+    const popup=byId('km-list');
+    const quick=byId('km-quick');
+    const change=one('[data-change-list]');
+    const listKey='km-list:'+JSON.stringify([config.project,config.market]);
+    let active=localStorage.getItem(listKey);
+    let rowButton;
+    if(![...(quick.elements.list?.options||[])].some(o=>o.value===active)) active='';
+    function showList(){
+      change.hidden=!active;
+      if(active) status.textContent='Adding to '+active;
+    }
+    showList();
+    for(const b of all('[data-jump]')) b.onclick=()=>{
+      const block=byId(b.dataset.jump);
+      block.scrollIntoView({block:'center'});
+      block.querySelector('input:not([type=hidden]),select,button').focus({preventScroll:true});
+    };
+    one('[data-settings]').onclick=()=>{
+      const menu=one('.magic-filters .column-menu');
+      menu.open=true;
+      menu.querySelector('summary').focus();
+    };
+    one('[data-update]').onclick=()=>{
+      byId('km-data').open=true;
+      byId('km-data').scrollIntoView({block:'center'});
+      status.textContent='Choose a newer saved report or import updated measurements.';
+    };
+    function choose(b){
+      rowButton=b;
+      quick.querySelector('output').textContent='';
+      popup.querySelector('strong').textContent=quick.elements.list?'Choose or create a list':'Create a first list';
+      popup.showModal();
+      quick.elements.new_list.focus();
+    }
+    change.onclick=()=>choose(null);
+    async function save(b,name,fresh){
+      if(!name){quick.querySelector('output').textContent='Enter a list name.';return;}
+      if(!b && !fresh){active=name;localStorage.setItem(listKey,name);showList();popup.close();return;}
+      if(!b){quick.querySelector('output').textContent='Choose a saved list here. Use Send keywords to create another.';return;}
+      b.disabled=true;
+      quick.querySelector('button').disabled=true;
+      const form=new URLSearchParams();
+      for(const field of ['token','project','catalog']) form.set(field,basket.elements[field].value);
+      form.set('row',b.dataset.plus);
+      form.set(fresh?'new_list':'list',name);
+      if(quick.elements.list_market)form.set('list_market',quick.elements.list_market.value);
+      try{
+        const reply=await fetch(basket.action,{method:'POST',body:form});
+        if(!reply.ok) throw Error((await reply.json().catch(()=>({}))).detail||'Check the list name and market.');
+        const url=new URL(reply.url);
+        if(url.pathname!=='/seo/saved-keywords')throw Error('Cannot verify save.');
+        active=url.searchParams.get('list')||name;
+        localStorage.setItem(listKey,active);
+        if(fresh){
+          let existing=quick.elements.list;
+          if(!existing){existing=el('select','');existing.name='list';existing.setAttribute('aria-label','Existing list');quick.prepend(existing);}
+          existing.add(new Option(active,active,true,true));
+          quick.elements.new_list.value='';
+        }
+        popup.close();showList();
+        b.textContent='✓';
+        status.textContent=active+' · '+url.searchParams.get('notice');
+      }catch(err){
+        active='';localStorage.removeItem(listKey);
+        if(!popup.open)choose(b);
+        quick.querySelector('output').textContent=err.message;
+      }finally{b.disabled=false;quick.querySelector('button').disabled=false;}
+    }
+    for(const b of all('[data-plus]')) b.onclick=()=>active?save(b,active,false):choose(b);
+    quick.onsubmit=e=>{
+      e.preventDefault();
+      const fresh=quick.elements.new_list.value.trim();
+      save(rowButton,fresh||quick.elements.list?.value,Boolean(fresh));
+    };
+    const number=n=>typeof n==='number'?n.toLocaleString('en-US'):'—';
+    function pair(parent,label,value,href){
+      const item=el('div','');item.className='km-pair';
+      const text=el(href?'a':'bdi',label);
+      if(href && /^https?:\/\//i.test(href)){text.href=href;text.rel='noopener noreferrer';text.target='_blank';}
+      item.append(text,el('span',value));parent.append(item);
+    }
+    let currentTerm,requestId=0;
+    const result=one('[data-results]');
+    const notice=one('[data-google-status]');
+    const key=()=> 'km-observation:'+JSON.stringify([config.project,basket.elements.catalog.value,currentTerm]);
+    function observation(record){
+      result.replaceChildren();
+      result.append(el('small','Google · browser observation · '+record.date));
+      if(record.answer){
+        result.append(el('p','AI Overview · '+record.links.length+' links'),el('p',record.answer));
+        for(const url of record.links)pair(result,new URL(url).hostname,'↗',url);
+      } else result.append(el('p','No readable AI Overview detected.'));
+      for(const [i,r] of record.organic.entries())pair(result,(i+1)+' · '+r.title,'↗',r.url);
+      for(const question of record.questions)pair(result,question,'People also ask');
+      for(const term of record.related)pair(result,term,'Related search');
+      one('[data-live-sf]').textContent=[record.answer?'AI Overview':'',record.questions.length?'People also ask':'',record.related.length?'Related searches':''].filter(Boolean).join(', ')||'—';
+    }
+    async function peek(button){
+      const id=++requestId;
+      const url=new URL(location.href);
+      url.searchParams.set('peek',button.dataset.peek);
+      status.textContent='Loading overview…';
+      try{
+        const response=await fetch(url);
+        if(!response.ok)throw Error();
+        const data=await response.json();
+        if(id!==requestId)return;
+        status.textContent='';showList();
+        const row=data.row;
+        currentTerm=row.term;
+        one('#km-mini header bdi').textContent=currentTerm;
+        one('#km-mini header a').href=button.closest('tr').querySelector('td:nth-child(2) a').href;
+        const countries=one('[data-countries]');
+        countries.replaceChildren();
+        for(const [country,volume] of Object.entries(data.countries))pair(countries,country,number(volume));
+        if(!countries.childElementCount)pair(countries,'Catalog volume',number(row.volume));
+        const metrics=one('[data-metrics]');
+        metrics.replaceChildren();
+        const kd=row.difficulty;
+        pair(metrics,'KD',kd==null?'—':(kd>=85?'Very hard':kd>=70?'Hard':kd>=50?'Difficult':kd>=30?'Possible':kd>=15?'Easy':'Very easy')+' ('+kd+'%)');
+        const capture=data.capture;
+        pair(metrics,'SF',capture?.results.filter(r=>r.kind==='feature').map(r=>r.title).join(', ')||'—');
+        metrics.lastChild.lastChild.dataset.liveSf='';
+        pair(metrics,'Intent',row.intent||'—');
+        pair(metrics,'CPC',row.cpc_usd==null?'—':'$'+row.cpc_usd);
+        pair(metrics,'Trend',data.trend.length>1?data.trend.map(p=>number(p.volume)).join(' → '):'—');
+        metrics.lastChild.title=data.trend.map(p=>p.date+' · '+number(p.volume)).join('\n');
+        for(const name of ['questions','related']){
+          const panel=one('[data-'+name+']');panel.replaceChildren();
+          for(const r of data[name]){
+            const next=new URL(location.pathname,location.origin);
+            next.search=new URLSearchParams({project:config.project,catalog:basket.elements.catalog.value,seed:r.term,mode:'broad'});
+            pair(panel,r.term,number(r.volume),next.href);
+          }
+          if(!data[name].length)panel.textContent='No matching catalog rows';
+        }
+        result.replaceChildren();
+        notice.textContent='';
+        if(capture){
+          result.append(el('small',[capture.observed_at,capture.requested_market,capture.device,capture.status].join(' · ')));
+          for(const r of capture.results)pair(result,(r.kind==='organic'?r.rank:r.kind)+' · '+(r.title||r.url),'↗',r.url);
+        }else result.textContent='No saved Google results in this scope.';
+        const last=localStorage.getItem(key());
+        if(last)observation(JSON.parse(last));
+        result.append(el('small','Page AS · Ref. Domains · Keywords — no comparable source'));
+        mini.showModal();
+      }catch{status.textContent='Could not load this overview. Reload the catalog and try again.';}
+    }
+    for(const b of all('[data-peek]'))b.onclick=()=>peek(b);
+    const google=one('[data-google]');
+    google.onclick=()=>{
+      const url=new URL('https://www.google.com/search');
+      url.searchParams.set('q',currentTerm);
+      if(config.market)url.searchParams.set('gl',config.market.toLowerCase());
+      if(config.language)url.searchParams.set('hl',config.language);
+      window.open(url.href,'_blank','noopener,noreferrer');
+      notice.textContent='With the Sherlock browser helper installed, click its icon in the Google tab to return visible results.';
+    };
+    document.addEventListener('sherlock-google',e=>{
+      if(!mini.open)return;
+      try{
+        const record=JSON.parse(e.detail);
+        if(record.query!==currentTerm)throw Error();
+        observation(record);
+        localStorage.setItem(key(),JSON.stringify(record));
+        notice.textContent='Saved in this browser. Region and device not verified.';
+      }catch{notice.textContent='Check that the Google search matches the open keyword.';}
+    });
+  }
+}

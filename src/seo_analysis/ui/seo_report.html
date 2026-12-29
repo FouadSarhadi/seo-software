@@ -11,10 +11,13 @@
 .seo-context{margin-bottom:18px}.seo-context p{margin:4px 0}
 .seo-import input{max-width:100%}
 </style>
+{% set km = studio_script and project and report=='keyword-magic-tool' and not bulk %}
+{% if km %}{% include 'magic_style.html' %}{% endif %}
+{% if not (km and (magic_home or not catalogs)) %}
 <div class="page-head">
-<div><p class="crumbs">SEO workspace{% if project %} / <bdi>{{ project }}</bdi>{% endif %}</p><h1>{{ title }}{% if studio_script and is_discovery and criteria.seed %} <span class="report-target"><bdi>{{ criteria.seed }}</bdi></span>{% endif %}</h1></div>
+<div><p class="crumbs">{{ 'SEO / Keyword Magic Tool' if km else 'SEO workspace' }}{% if project %} / <bdi>{{ project }}</bdi>{% endif %}</p><h1>{{ title }}{% if studio_script and is_discovery and criteria.seed %}{% if km %}:{% endif %} <span class="report-target"><bdi>{{ criteria.seed }}</bdi></span>{% endif %}</h1></div>
 {% if report in ('dashboard','site-audit') and project %}<a class="button primary" href="/audit/new?project={{ project|urlencode }}">Start audit</a>{% endif %}
-</div>
+</div>{% endif %}
 {% if report in ('dashboard','site-audit') %}{% include 'audit_workspace.html' %}{% endif %}
 {% if report == 'organic-traffic-insights' %}{% include 'traffic_insights.html' %}{% endif %}
 {% if report == 'keyword-overview' %}

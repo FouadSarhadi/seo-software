@@ -7,24 +7,25 @@
 <input type="hidden" name="direction" value="{{ direction }}">
 {% if criteria.topic %}<input type="hidden" name="topic" value="{{ criteria.topic }}"><input type="hidden" name="subtopic" value="{{ criteria.subtopic }}"><a href="{{ catalog_href(topic='',subtopic='',page=1) }}">Clear group · <bdi>{{ criteria.topic }} {{ criteria.subtopic }}</bdi></a>{% endif %}
 <label><span class="assist">Seed</span><input name="seed" placeholder="Seed keyword" value="{{ criteria.seed }}" maxlength="512" dir="auto"></label>
-{% if mode!='questions' %}<label class="questions-only"><input type="checkbox" name="questions" value="yes" {% if criteria.questions %}checked{% endif %}> Questions only</label>{% endif %}
+{% if km %}{% if criteria.questions %}<input type="hidden" name="questions" value="yes">{% endif %}{% elif mode!='questions' %}<label class="questions-only"><input type="checkbox" name="questions" value="yes" {% if criteria.questions %}checked{% endif %}> Questions only</label>{% endif %}
 {% for name,label in [('volume','Volume'),('difficulty','KD %'),('cpc_usd','CPC (USD)')] %}
 {% set low=criteria['min_' ~ name] %}{% set high=criteria['max_' ~ name] %}
 {% if name in options or low or high %}
 <details class="magic-menu"><summary>{{ label }}{% if low or high %} · {{ low or 0 }}–{{ high or '∞' }}{% endif %}</summary>
 <div>
+{% if km and name=='difficulty' %}{% for label,lo,hi in [('Very hard',85,100),('Hard',70,84),('Difficult',50,69),('Possible',30,49),('Easy',15,29),('Very easy',0,14)] %}<button type="button" class="km-band" data-range="{{ lo }},{{ hi }}">{{ label }} <span>{{ lo }}–{{ hi }}%</span></button>{% endfor %}<b>Custom range</b>{% endif %}
 <label>Minimum {{ label }}<input name="min_{{ name }}" type="number" min="0" {% if name=='difficulty' %}max="100"{% endif %} step="any" value="{{ low }}"></label>
 <label>Maximum {{ label }}<input name="max_{{ name }}" type="number" min="0" {% if name=='difficulty' %}max="100"{% endif %} step="any" value="{{ high }}"></label>
 <small>Uses reported values only. Blank data is excluded when a limit is set.</small>
 <button>Apply range</button></div></details>
 {% endif %}
 {% endfor %}
-{% if intents %}<label><span class="assist">Intent</span><select name="intent"><option value="">All intents</option>
+{% if intents %}<label><span class="assist">Intent</span><select name="intent"><option value="">Intent</option>
 {% for intent in intents %}<option {% if criteria.intent==intent %}selected{% endif %}>{{ intent }}</option>{% endfor %}</select></label>{% endif %}
 {% for key,label in [('include','Include'),('exclude','Exclude')] %}
 <label><span class="assist">{{ label }}</span><input name="{{ key }}" placeholder="{{ label }}" value="{{ criteria[key] }}" maxlength="512" dir="auto"></label>
 {% endfor %}
-<details class="magic-menu source"><summary>Source{% if criteria.region or criteria.language %} · {{ criteria.region }} {{ criteria.language }}{% endif %}{% if criteria.device %} · {{ criteria.device }}{% endif %}</summary>
+<details class="magic-menu source"><summary>{{ 'Advanced filters' if km else 'Source' }}{% if criteria.region or criteria.language %} · {{ criteria.region }} {{ criteria.language }}{% endif %}{% if criteria.device %} · {{ criteria.device }}{% endif %}</summary>
 <div>
 <label>Keyword source <select name="catalog" class="seo-picker">{% for option in catalogs %}<option value="{{ option.id }}"{% if catalog==option.id %} selected{% endif %}>{{ option.label }} · {{ option.date or 'Undated' }} · {{ option.id[:8] }}</option>{% endfor %}</select></label>
 <label>Market<input name="region" maxlength="9" value="{{ criteria.region }}" placeholder="IR"></label>

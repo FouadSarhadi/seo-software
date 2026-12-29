@@ -65,7 +65,7 @@ def test_reconcile_compare_and_refresh(tmp_path):
         assert "2 phrases with one measured row" in doc("/seo/keyword-magic-tool",**fields).text
         filtered = doc("/seo/keyword-magic-tool",**fields,intent="Transactional",min_difficulty="30",
                        max_difficulty="35",min_cpc_usd="0",max_cpc_usd="0.12")
-        assert [x.text for x in filtered.select("[data-basket] tbody td:nth-child(2)")] == ["خرید خودرو"]
+        assert [x.text for x in filtered.select("[data-basket] tbody td:nth-child(2) bdi")] == ["خرید خودرو"]
         assert filtered.select_one("[name=min_cpc_usd]")["value"] == "0"
         sorted_doc = doc(filtered.find("a",string="Provider KD")["href"])
         assert len(sorted_doc.select("[data-basket] tbody tr")) == 1

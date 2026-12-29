@@ -28,7 +28,7 @@ def test_catalog_export_scope_and_order(tmp_path):
         url = base+urlencode(args,doseq=True)
         page = BeautifulSoup(c.get(url).text,"html.parser")
         assert [x.text for x in page.select("[data-basket] th")]==[
-            "Select","Keyword","Topic","Reported volume","Evidence"]
+            "Select","Keyword","Topic","Reported volume","SF","Updated"]
         picks = [r["value"] for r in page.select("[name=row]")]
         assert len(picks)==2
         export = url+"&export=xlsx&subset=selected"

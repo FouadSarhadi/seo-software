@@ -145,6 +145,11 @@ def practice_app(root, samples, port):
     from hashlib import sha256
     identity = sha256(sample.read_bytes()).hexdigest()
     publish(history,project,identity,TOOL,FILE,dict(source=source,rows=rows),source,dict(rows=len(rows)))
+    history.add_project("Olive oil demo",website="https://olive.example.test",search_defaults=("US","en"))
+    demo = ToolRunner(workspace).run(tools.IMPORT,ExportInput(str(samples/"olive-oil-example.csv"),
+        "keywords","Illustrative demo","2026-01-01",locale="en-US"),project="Olive oil demo",log=lambda _:None)
+    if demo.status!="succeeded":
+        raise RuntimeError("Could not open keyword demo.")
     app = create_studio(workspace,port)
     from fastapi.responses import HTMLResponse
 

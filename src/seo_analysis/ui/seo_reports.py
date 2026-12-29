@@ -254,7 +254,13 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                     options[key] = label
             if owned:
                 options = {**SITE_COLUMNS,**options}
+            primary_magic = audits_view and report=="keyword-magic-tool" and not catalog["bulk"]
+            if primary_magic and not owned:
+                options = {"intent":"Intent","volume":"Reported volume","difficulty":"Provider KD",
+                           "cpc_usd":"CPC (USD)","topic":"Topic","row":"Source row"}
             columns = ordered_columns(args,options)
+            if primary_magic and not owned and not args.getlist("col"):
+                columns = columns[:4]
             if args.get("export") and audits_view:
                 if not catalog["catalog"] or args.get("catalog") != catalog["catalog"]:
                     raise HTTPException(400,"Pin a catalog before exporting.")
@@ -346,6 +352,18 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                     catalog["origin_meta"] = captures[provenance["discovery_run"]]
                 if provenance.get("discovery_run") in catalog["captures_for_magic"]:
                     catalog.update(origin_capture=provenance["discovery_run"],origin_phrase=provenance["discovery_seed"])
+            if primary_magic and project:
+                from seo_analysis.ui.magic_detail import average_kd, observations as magic_observations, overview
+                from fastapi.responses import JSONResponse
+                catalog.update(magic_home=not any(k in args for k in ("catalog","seed","mode","topic","include","page","min_volume","max_volume")),
+                               mean_kd=average_kd(rows),website=sites[0]["url"] if sites else "")
+                if catalog["catalog"]:
+                    serp = magic_observations(project,{r["term"] for r in catalog["keyword_rows"]},catalog,datasets,load_bundle)
+                    catalog["magic_serp"] = serp
+                    if args.get("peek"):
+                        def read_magic(rid):
+                            return json.loads(artifact_path(detail(rid),"dataset.json").read_text("utf8"))
+                        return JSONResponse(overview(catalog,args["peek"],runs,read_magic,serp))
             context.update(catalog)
             context["is_serp"] = False
             return render("seo_report", **context)
