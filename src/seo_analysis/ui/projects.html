@@ -41,6 +41,9 @@
 <div class="links"><a href="{{ seo_url('organic-traffic-insights',project=item.project) }}">Google sources</a>
 <a href="{{ seo_url('dashboard',project=item.project,google='connect') }}#gsc-setup">{{ 'Sync GSC' if item.gsc else 'Connect GSC' }}</a></div></div>
 <div class="project-stats">
+{% if item.recent_update and item.recent_update.state!='ready' %}
+<p class="refresh-warning"><a href="{{ seo_url('dashboard',project=item.project,google='sync') }}#gsc-setup">Search Console · {{ item.recent_update.state|capitalize }}</a>{% if item.source %} · Showing the last complete report{% endif %}</p>
+{% endif %}
 {% set params=item.source.params if item.source else {} %}
 {% set stats=params.get('summary', {}) %}
 {% set trend=params.get('trend') %}
@@ -56,7 +59,7 @@
 <a href="{{ seo_url('organic-traffic-insights',project=item.project,settings=1) }}#google-settings">Analytics<b>{{ 'GA4' if item.ga4 else 'Connect' }}</b><small>{{ item.ga4.property_id if item.ga4 else 'Google Analytics' }}</small></a>
 </div>
 {% if item.source or item.gsc or item.audit %}<details class="project-evidence"><summary>Sources and dates</summary>
-Search Console · {{ item.gsc.property_id if item.gsc else 'Not connected' }}
+Search Console · {{ item.gsc.property_id if item.gsc else 'Not connected' }}{% if item.refresh_plan %} · Next update due {{ item.refresh_plan.next_day }} UTC{% endif %}
 {% if item.source %} · {{ item.mapping }} · {{ params.get('property','') }} · {{ params.get('period_start') or 'Through' }} – {{ params.get('observed') or item.source.finished[:10] }}{% endif %}
 {% if item.audit %} · Site Audit · {{ item.audit.status }}{% endif %}</details>{% endif %}
 </section>

@@ -180,6 +180,21 @@ if(process.argv.includes('--pilot')){
     await p.getByText('No project matches', {exact:false}).waitFor();
     await p.getByRole('link',{name:'Clear search'}).click();
     await p.locator('[data-chart="Audit comparison"]').waitFor();
+    await p.goto(root+'dashboard?project=Refresh&google=connect');
+    const sync=p.locator('#gsc-setup form').filter({hasText:'Sync GSC'});
+    await sync.locator('[name=start]').fill('2026-03-01');
+    await sync.locator('[name=end]').fill('2026-03-02');
+    await sync.getByText('Sync GSC',{exact:true}).click();
+    await p.getByText('Sync complete.',{exact:false}).first().waitFor({timeout:30000});
+    assert.equal(await p.locator('[data-gsc-trend=clicks] strong').innerText(),'16');
+    const updates=p.locator('#refresh-gsc');
+    for (const [cadence,label] of [['1','Daily'],['0','Manual']]){
+      await updates.locator('summary').click();
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Refresh overflow');
+      await updates.locator('select').selectOption(cadence);
+      await updates.getByRole('button',{name:'Save refresh settings'}).click();
+      await updates.locator('summary').filter({hasText:label}).waitFor();
+    }
   }
   assert.deepEqual([failures,external],[[],[]]);
   console.log('Five pilot reports at 1440 and 390 OK');

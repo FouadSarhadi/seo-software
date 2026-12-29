@@ -19,8 +19,8 @@
 {% else %}<p role="alert">{{ auth.message }}</p>{% endif %}</section>{% endif %}
 {% if sync %}<section role="status">{{ sync.service|upper }} · {{ sync.completed }} / {{ sync.total or '…' }} daily extracts · {{ sync.reused }} reused
 {% if sync.state=='running' %}<meta http-equiv="refresh" content="4">
-<form method="post" action="/seo/insights/sync">{{ context() }}<input type="hidden" name="service" value="{{ sync.service }}"><button name="stop" value="1">Stop after this request</button></form>
-{% elif sync.state=='failed' %}<p role="alert">{{ sync.message }}</p>
+<form method="post" action="/seo/insights/sync">{{ context() }}<input type="hidden" name="service" value="{{ sync.service }}"><input type="hidden" name="attempt" value="{{ sync.id }}"><button name="stop" value="1">Stop after this request</button></form>
+{% elif sync.state in ('failed','stopped','partial') %}<p role="alert">{{ sync.message }} <a href="#google-settings">Review update</a></p>
 {% else %}<a href="{{ link(source=sync.result,start='',end='',landing_page='',q='',signal='',back_signal='') if sync.service=='gsc' else link(ga4_source=sync.result) }}">Open completed snapshot</a>{% endif %}</section>{% endif %}
 <details id="google-settings" {% if show_connections or (not sources and not ga_sources) %}open{% endif %}><summary>Connections &amp; daily sync</summary>
 <p>Use a Google Desktop OAuth client JSON on this computer. Each connection uses read-only access. Choose the same site for both services.</p>
@@ -35,6 +35,7 @@
 <label>Web stream ID<input name="stream" pattern="[0-9]+"></label><label>Sessions<select name="channel"><option value="google">Google organic</option><option value="organic">All organic</option><option value="all">All channels</option></select></label>{% endif %}
 <label><input type="checkbox" name="refresh" value="1"> Refresh saved days</label><button>Sync {{ key|upper }}</button></form>
 <small>Up to 90 days per run. Repeating a window reuses successful older days. Sync one service at a time.</small>
+{% if updates and not (sync and sync.state=='running') %}{% with service=key,connection=connections[key],activity=updates[key],dashboard_context=false %}{% include 'refresh_controls.html' %}{% endwith %}{% endif %}
 {% else %}<form class="controls" method="post" action="/tools/search-traffic/connect/{{ key }}">{{ context() }}<label>Desktop client JSON path<input name="client_file" required></label><button>Connect {{ key|upper }}</button></form>{% endif %}
 </section>{% endfor %}</details>
 {% if sources or ga_sources %}
@@ -76,7 +77,7 @@
 {% if investigation %}{% include 'investigation.html' %}{% endif %}
 <form method="post" action="/seo/insights/save">{{ context() }}
 {% for k in ['start','end','landing_page','q'] %}<input type="hidden" name="{{ k }}" value="{{ state[k] }}">{% endfor %}<input type="hidden" name="source" value="{{ state.source }}">
-<div class="table"><table><thead><tr><th>{{ 'Query' if mode else 'Page' }}</th><th>Clicks</th><th>Change</th><th>Impressions</th><th>CTR %</th><th>Position</th>{% if not mode %}<th>Sessions</th><th>Key events</th>{% endif %}</tr></thead>
+<div class="table"><table id="search-performance"><thead><tr><th>{{ 'Query' if mode else 'Page' }}</th><th>Clicks</th><th>Change</th><th>Impressions</th><th>CTR %</th><th>Position</th>{% if not mode %}<th>Sessions</th><th>Key events</th>{% endif %}</tr></thead>
 <tbody>{% for r in rows[(n-1)*25:n*25] %}<tr><td>{% if mode %}<label><input type="checkbox" name="terms" value="{{ r.name }}"> <bdi>{{ r.name }}</bdi></label> <a href="{{ seo_url('search-discovery',project=project,seed=r.name) }}">Explore</a>{% if state.landing_page %} &middot; <a href="{{ link(investigate=r.name,p=n) }}#investigation">{{ 'Review action' if r.tracked_action else 'Investigate' }}</a>{% endif %}
 {% else %}<a href="{{ link(landing_page=r.name,view='queries',q='',back_q=state.q,back_p=n,signal='',back_signal=state.signal) }}"><bdi>{{ r.name }}</bdi></a>{% endif %}
 {% if r.change is not none or r.overlaps %}{% include 'search_signals.html' %}{% endif %}

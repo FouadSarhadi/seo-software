@@ -2,7 +2,6 @@
 import sqlite3
 from collections import Counter, defaultdict
 from datetime import date, timedelta
-from threading import Thread, Lock
 
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -16,7 +15,8 @@ from seo_analysis.storage.keyword_store import KeywordStore
 from seo_analysis.ui.dashboard import FILE, catalog, parse_snapshot, snapshot_bytes
 from seo_analysis.ui.keyword_routes import table_export
 from seo_analysis.ui.investigation import inspect_samples, query_case, review_key, saved_reviews, subsequent_audit, later_search
-from seo_analysis.ui.owned_sync import collect, ANALYTICS
+from seo_analysis.ui.owned_sync import ANALYTICS, reporting_end
+from seo_analysis.ui.owned_refresh import OwnedRefresh, UpdateBusy
 from seo_analysis.ui.seo_reports import report_url
 
 REPORT = "organic-traffic-insights"
@@ -123,8 +123,8 @@ def report(data, analytics, start, end, page, term, query_mode):
 
 
 def register_insights(app, history, render, detail, artifact_path, form):
-    jobs = app.state.owned_jobs = {}
-    guard = Lock()
+    updater = app.state.owned_refresh = OwnedRefresh(history)
+    jobs = app.state.owned_jobs = updater.jobs
     store = KeywordStore(history)
 
     def read(key, choices):
@@ -174,29 +174,39 @@ def register_insights(app, history, render, detail, artifact_path, form):
     async def sync(request: Request):
         f = await form(request)
         project, service = f.get("project"), f.get("service")
-        if service not in ("gsc","ga4") or not project or not history.google_connection(project, service):
-            raise HTTPException(400, "Connect the project first.")
-        if f.get("dashboard") and not f.get("stop") and service=="gsc":
+        if (getattr(app.state,"practice",False) or service not in ("gsc","ga4") or not project
+                or not history.google_connection(project,service)):
+            raise HTTPException(400,"Connect the project first.")
+        if not f.get("stop") and not f.get("retry"):
             if history.google_connection(project,service)["property_id"]!=f.get("binding"):
                 raise HTTPException(409,"Connection changed. Reopen the Dashboard and check the property.")
-        with guard:
+        try:
             if f.get("stop"):
-                if project in jobs:
-                    jobs[project]["stop"] = True
-            elif jobs.get(project,{}).get("state") != "running":
-                job = jobs[project] = dict(service=service, binding=f.get("binding"), state="running", completed=0, reused=0)
-                def work():
-                    try:
-                        result = collect(history,project,service,f,job)
-                        job.update(state="ready", result=result)
-                    except (ValueError,RuntimeError,OSError) as exc:
-                        job.update(state="failed", message=str(exc))
-                    except Exception:
-                        job.update(state="failed", message="Collection interrupted. Retry to resume.")
-                Thread(target=work,daemon=True).start()
+                updater.cancel(project,service,f.get("attempt"))
+            else:
+                updater.submit(project,service,f)
+        except UpdateBusy as exc:
+            raise HTTPException(409,str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
         if service=="gsc" and f.get("dashboard"):
             return RedirectResponse(report_url("dashboard",project=project,google="sync"),303)
         return RedirectResponse(report_url(REPORT,project=project),303)
+
+    @app.post("/seo/insights/refresh")
+    async def refresh(request: Request):
+        fields = await form(request)
+        project,service = fields.get("project"),fields.get("service")
+        if (getattr(app.state,"practice",False) or not project or service not in ("gsc","ga4")
+                or fields.get("cadence") not in ("0","1","7")):
+            raise HTTPException(400,"Choose a project, service and refresh interval.")
+        try:
+            updater.configure(project,service,fields.get("binding"),int(fields["cadence"]),fields.get("attempt"))
+        except ValueError as exc:
+            raise HTTPException(400,str(exc)) from exc
+        url = (report_url("dashboard",project=project,google="connect")+"#gsc-setup"
+               if fields.get("dashboard") else report_url(REPORT,project=project,settings=1)+"#google-settings")
+        return RedirectResponse(url,303)
 
     @app.post("/seo/insights/save")
     async def save(request: Request):
@@ -241,6 +251,11 @@ def register_insights(app, history, render, detail, artifact_path, form):
                 return RedirectResponse("/seo/projects",303)
             project = projects[0]["name"]
         args = request.query_params
+        progress = dict(jobs.get(project) or {}) or None
+        if progress:
+            linked = history.google_connection(project,progress["service"])
+            if not linked or linked["property_id"]!=progress["binding"]:
+                progress = None
         sources, ga_sources = catalog(history,project), labels(history,project)
         def select(param, service, choices):
             if param in args:
@@ -343,10 +358,11 @@ def register_insights(app, history, render, detail, artifact_path, form):
                   later.get("start"),later.get("end"),later.get("current"),later.get("change"),
                   later.get("reason") if later else "No later snapshot selected"]])
         job = app.state.google_jobs.get(args.get("connect"))
-        last = date.today()-timedelta(days=4)
+        last = reporting_end()
         return render("seo_report", report=REPORT,title="Organic Traffic Insights",project=project,
                       selected={"name":project},connections={k:history.google_connection(project,k) for k in ("gsc","ga4")},
-                      auth=job if job and job["project"]==project else None, sync=jobs.get(project),
+                      auth=job if job and job["project"]==project else None, sync=progress,
+                      updates={k:updater.status(project,k) for k in ("gsc","ga4")},
                       error=args.get("error"),first_day=last-timedelta(days=55),last_day=last,
                       show_connections=args.get("settings"),ga_mismatch=ga_mismatch,reviews=reviews,investigation=investigation,dashboard_link=dashboard_link,sources=sources,ga_sources=ga_sources,state=state,mode=mode,link=link,n=n,
                       lists=store.lists(project),campaigns=store.campaigns(project),**view)

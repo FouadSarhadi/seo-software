@@ -1,0 +1,37 @@
+{% set last=activity.latest %}{% set success=activity.success %}{% set plan=activity.schedule %}
+{% macro request_scope() %}{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<input type="hidden" name="service" value="{{ service }}"><input type="hidden" name="binding" value="{{ connection.property_id }}">
+{% if dashboard_context %}<input type="hidden" name="dashboard" value="1">{% endif %}{% endmacro %}
+{% if last and last.state in ('failed','partial','stopped','interrupted') %}
+<section class="refresh-warning" aria-label="Update recovery">
+<strong>{{ service|upper }} update · {{ last.state|capitalize }}</strong>
+<p role="alert">{{ last.message }} Previous reports are still available.</p>
+<form class="controls" action="/seo/insights/sync" method="post">{{ request_scope() }}
+<button name="retry" value="{{ last.id }}">{{ 'Resume' if last.state in ['stopped','interrupted'] else 'Retry' }} {{ last.settings.start }} – {{ last.settings.end }}</button>
+{% if last.available %}<a href="{{ seo_url('dashboard',project=project,source=last.result) if service=='gsc' else seo_url('organic-traffic-insights',project=project,ga4_source=last.result) }}">Inspect partial report</a>{% endif %}</form>
+</section>
+{% endif %}
+{% if last or plan %}
+<details class="refresh-panel" id="refresh-{{ service }}">
+<summary>Updates · {{ 'Daily' if plan and plan.cadence==1 else 'Weekly' if plan else 'Manual' }}{% if plan %} · Due {{ plan.next_day }} UTC{% endif %}</summary>
+{% if success %}<p>Last complete sync · {{ success.finished[:16]|replace('T',' ') }} UTC · {{ success.settings.start }} – {{ success.settings.end }}</p>{% endif %}
+{% if activity.blocked %}<p>{{ activity.blocked }}</p>{% endif %}
+{% if (success and not activity.blocked) or plan %}
+<form class="controls" action="/seo/insights/refresh" method="post">{{ request_scope() }}
+{% if success %}<input type="hidden" name="attempt" value="{{ success.id }}">{% endif %}
+<label>Refresh {{ service|upper }}<select name="cadence">
+<option value="0">Off</option>
+{% if success and not activity.blocked %}{% for k,label in [(1,'Daily'),(7,'Weekly')] %}<option value="{{ k }}" {% if plan and plan.cadence==k %}selected{% endif %}>{{ label }}</option>{% endfor %}{% endif %}</select></label>
+<button class="secondary">Save refresh settings</button></form>
+<p>When enabled, Studio reads the last 56 days for <bdi>{{ connection.property_id }}</bdi> while the app is open. It leaves four days for reporting and reuses completed days. Missed intervals run once when reopened. These reads use your Google API quota.</p>
+{% if service=='ga4' and success %}<small>Next saved setting uses {{ success.settings.origin }} · {{ success.settings.channel }} · Stream {{ success.settings.stream or 'all' }}.</small>
+{% if plan %}<p>Active scope · {{ plan.settings.origin }} · {{ plan.settings.channel }} · Stream {{ plan.settings.stream or 'all' }}</p>{% endif %}{% endif %}
+{% endif %}
+{% if activity.attempts %}<div class="table"><table aria-label="{{ service|upper }} update history">
+<thead><tr><th>Started UTC</th><th>Trigger</th><th>Period</th><th>Status</th><th>Reused / completed</th></tr></thead>
+<tbody>{% for item in activity.attempts %}<tr>
+<td>{{ item.started[:16]|replace('T',' ') }}</td><td>{{ item.reason|capitalize }}</td><td>{{ item.settings.start }} – {{ item.settings.end }}</td>
+<td>{% if item.available %}<a href="{{ seo_url('dashboard',project=project,source=item.result) if service=='gsc' else seo_url('organic-traffic-insights',project=project,ga4_source=item.result) }}">{{ item.state|capitalize }}</a>{% else %}{{ item.state|capitalize }}{% endif %}</td>
+<td>{{ item.reused }} / {{ item.completed }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</details>
+{% endif %}

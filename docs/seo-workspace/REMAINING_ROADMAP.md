@@ -10,7 +10,9 @@ Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active 
 
 **M1 local release** — The [five-screen review](M1_VISUAL_REVIEW.md) covers the common frame, scope, handoffs, source gaps and the Domain Overview transfer. The three preview journeys are available through the Windows launcher. Live owner feedback remains open.
 
-**Next** — Extend M2 to recurring collection, source health, refresh and other inputs. Compare one real property when available. Verify real-market relevance and audit prioritization when representative examples are available. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
+**M2 Google refresh** — Dashboard and Organic Traffic Insights record sync history and retry interrupted updates. Daily or weekly collection is opt-in per project and property while Studio is open. Verified with simulated services and a separate live read of seven days of Search Console totals. Full property comparison remains open. [Source behavior and limits](GOOGLE_REFRESH.md).
+
+**Next** — Extend M2 to regional research, follow-up captures, source history and evidence reuse. Compare one real property when available. Verify real-market relevance and audit prioritization when representative examples are available. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md).
 
 ## Start with a real project
 

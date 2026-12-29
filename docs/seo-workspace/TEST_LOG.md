@@ -1,5 +1,13 @@
 # SEO Studio developer regression log
 
+## M2 Google source refresh
+
+From e29f665 on SR. Run `python docs/seo-workspace/check.py tests/test_source_refresh.py tests/test_insights.py tests/test_history.py tests/test_dashboard.py tests/test_owned_workflow.py --pilot`. The focused run passed 26 tests with one TestClient warning. The five-screen pilot used a simulated property on a temporary project at 1440 and 390 pixels. It tested sync and switching from manual to daily updates and back. Both guides were rebuilt and verified.
+
+The simulated three-day retry reused 11 of 12 extracts. Missing property totals stayed partial. A mismatched cached scope forced a new read. Tested interruption, second-process exclusion, one catch-up window, cancellation, property changes and stale settings. A timing regression now forces the job to finish while the Dashboard reads its snapshot list and checks that the progress screen continues polling.
+
+Separate live check on 29 December 2026. The saved URL-prefix property matched the project website. The app's read-only connector fetched seven final Web days with distinct dates and consistent daily CTR. No live credentials, site data, identifiers or totals are included in these fixtures. No live sync or recurring updates were started by the check. A full 56-day comparison remains part of the existing [owner review](OWNER_REVIEW.md). See [refresh behavior](GOOGLE_REFRESH.md).
+
 ## M1 five-screen release and search entry
 
 From 95b832e on SR. [Visual review](M1_VISUAL_REVIEW.md) records the local archives, independent source checks and the two layout credits. The [owner guide](OWNER_REVIEW.md) still has just three optional tasks.

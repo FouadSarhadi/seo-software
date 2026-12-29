@@ -44,6 +44,14 @@ def portfolio(history):
         for row in db.execute("SELECT project,service,property_id FROM google_connections"):
             if row["project"] in projects and row["service"] in ("gsc", "ga4"):
                 projects[row["project"]][row["service"]] = dict(row)
+        for row in db.execute("""SELECT f.project,f.state,f.started FROM studio_refresh_runs f
+                JOIN google_connections g ON f.project=g.project AND f.service=g.service AND f.property_id=g.property_id
+                WHERE f.service='gsc' ORDER BY f.started,f.rowid"""):
+            if row["project"] in projects:
+                projects[row["project"]]["recent_update"] = dict(row)
+        for row in db.execute("SELECT project,next_day,cadence FROM studio_refresh WHERE service='gsc'"):
+            if row["project"] in projects:
+                projects[row["project"]]["refresh_plan"] = dict(row)
         for row in db.execute("SELECT project,count(*) AS n FROM tracking_campaigns GROUP BY project"):
             projects[row["project"]]["campaigns"] = row["n"]
         for r in db.execute("SELECT targets.project,uid,url FROM targets JOIN studio_targets ON name=target "
@@ -343,6 +351,9 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
                 params = [(k, v) for k, v in args.multi_items() if k != "project"]
                 return RedirectResponse("/seo/dashboard?" + urlencode(
                     [("project", project), *params]), 303)
+        # Snapshot progress before reading the catalog. A completion during rendering must
+        # leave either a polling progress page or a redirect to a fully published result.
+        sync = dict(app.state.owned_jobs.get(project) or {}) or None
         choices = catalog(history, project)
         bound = history.google_connection(project, "gsc")
         source = args.get("source") or next(
@@ -353,20 +364,21 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
         job = app.state.google_jobs.get(args.get("connect"))
         if job and (job["project"]!=project or job["service"]!="gsc"):
             raise HTTPException(404,"Unknown connection for this project.")
-        sync = app.state.owned_jobs.get(project)
         if sync and sync["service"]!="gsc":
             sync = None
         if sync and sync.get("binding") and (not bound or bound["property_id"]!=sync["binding"]):
             sync = None
         if mode=="sync" and sync and sync["state"]=="ready" and sync["result"] in choices:
             return RedirectResponse(report_url("dashboard",project=project,source=sync["result"],google="ready"),303)
-        end_day = date.today()-timedelta(days=4)
+        from seo_analysis.ui.owned_sync import reporting_end
+        end_day = reporting_end()
+        activity = app.state.owned_refresh.status(project,"gsc") if bound else None
         targets = history.targets(project)
-        access = dict(mode=mode,auth=job,bound=bound,sync=sync,
+        access = dict(mode=mode,auth=job,bound=bound,sync=sync,activity=activity,
             connection_error=args.get("error") or ("Connection expired. Try again." if args.get("connect") and not job else ""),
             property_matches={prop:mapping(targets,prop) for prop in job["available"]} if job else {},
             binding_status=mapping(targets,bound["property_id"]) if bound else "",
-            from_day=end_day-timedelta(days=55 if not source else 27),through_day=end_day)
+            from_day=end_day-timedelta(days=55),through_day=end_day)
         view = {}
         if source:
             if source not in choices:
@@ -383,6 +395,7 @@ def register_dashboard(app, history, render, detail, artifact_path, verify_token
             if choices[source]["status"] == "partial":
                 data["source"]["partial"] = True
             view = build_view(project, source, data, args)
+            access["behind"] = max(0,(end_day-date.fromisoformat(view["end"])).days)
             if args.get("export"):
                 state = view["state"]
                 rows = view["rows"]

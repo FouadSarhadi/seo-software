@@ -238,13 +238,18 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
 
     @asynccontextmanager
     async def lifespan(app):
-        scheduler = getattr(app.state, "exports", None)
-        if scheduler:
-            scheduler.start()
+        schedulers = [getattr(app.state, "exports", None)]
+        if not getattr(app.state,"practice",False):
+            schedulers.append(getattr(app.state, "owned_refresh", None))
+        started = []
         try:
+            for scheduler in schedulers:
+                if scheduler:
+                    scheduler.start()
+                    started.append(scheduler)
             yield
         finally:
-            if scheduler:
+            for scheduler in reversed(started):
                 scheduler.stop()
         for job in jobs.values():
             job.cancel.set()

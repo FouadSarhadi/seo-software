@@ -75,8 +75,8 @@
 {% if project %}{% if source %}<a href="#search-console">Search results</a>{% endif %}<a href="{{ (href(google='connect') if source else seo_url('dashboard',project=project,google='connect')) }}#gsc-setup">Google Search Console</a><a href="{{ seo_url('organic-traffic-insights',project=project,settings=1) }}#google-settings">Google Analytics</a><a href="{{ seo_url('organic-traffic-insights',project=project,source=source if source else '') }}">Google sources &amp; insights</a>{% endif %}</nav>
 {% for warning in overview.unavailable %}<p role="alert">{{ warning }}</p>{% endfor %}
 {% if project and access %}
-{% set settings_only = source and access.mode not in ['connect','sync','ready'] and not access.auth and not access.connection_error and not (access.sync and access.sync.state=='running') %}
-{% if settings_only %}<details class="dashboard-connections" id="google-access"><summary>Search Console settings · {{ meta.property or 'Saved source' }} · Through {{ end }}{% if meta.partial or meta.capped %} · Partial coverage{% endif %}</summary>{% endif %}
+{% set settings_only = source and access.mode not in ['connect','sync','ready'] and not access.auth and not access.connection_error and not (access.sync and access.sync.state=='running') and not (access.activity and access.activity.latest and access.activity.latest.state!='ready') %}
+{% if settings_only %}<details class="dashboard-connections" id="google-access"><summary>Search Console settings · {{ meta.property or 'Saved source' }} · Through {{ end }}{% if access.activity and access.activity.schedule %} · Next update due {{ access.activity.schedule.next_day }} UTC{% endif %}{% if meta.partial or meta.capped %} · Partial coverage{% endif %}</summary>{% endif %}
 {% include "dashboard_google.html" %}{% if settings_only %}</details>{% endif %}
 {% endif %}
 <div class="dash-metrics">
@@ -93,6 +93,9 @@
 {% if source %}{% if trend %}
 <div class="dash-head google-period"><h2>Google Search Console</h2>{{ controls.periods('Snapshot period',ranges,steps) }}</div>
 <div class="dash-head"><small><bdi>{{ meta.property or 'Property unspecified' }}</bdi> · {{ state.start }} – {{ state.end }} · Pacific dates{% if missing %} · {{ missing }} missing {{ 'day' if missing==1 else 'days' }}{% endif %}{% if meta.partial or meta.capped %} · Partial coverage{% endif %}</small><a href="#search-console">Custom dates and pages</a></div>
+{% if access and access.bound and access.behind and access.bound.property_id==meta.property and not (access.sync and access.sync.state=='running') %}
+<div class="data-lag"><span>Viewing data through {{ end }}. The update window ends {{ access.through_day }}.</span>
+<a href="{{ href(google='connect') }}#gsc-setup">Update Search Console</a></div>{% endif %}
 {% endif %}{% include 'google_trends.html' %}{% include 'decline.html' %}{% endif %}
 <h2 id="performance" style="margin-top:24px">Site performance</h2>
 <div class="dash-grid">

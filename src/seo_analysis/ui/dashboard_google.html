@@ -27,10 +27,10 @@
 {% if job and job.state=='running' %}
 <p role="status">Syncing Search Console &middot; {{ job.completed }} / {{ job.total or '...' }} daily extracts &middot; {{ job.reused }} reused</p>
 <progress value="{{ job.completed }}" max="{{ job.total or 1 }}"></progress>
-<form action="/seo/insights/sync" method="post">{{ google_fields() }}<input type="hidden" name="service" value="gsc"><button name="stop" value="1">Stop after this request</button></form>
+<form action="/seo/insights/sync" method="post">{{ google_fields() }}<input type="hidden" name="service" value="gsc"><input type="hidden" name="attempt" value="{{ job.id }}"><button name="stop" value="1">Stop after this request</button></form>
 <meta http-equiv="refresh" content="4">
 {% else %}
-{% if job and job.state=='failed' and g.mode=='sync' %}<p role="alert">{{ job.message }} Any earlier saved data remains available.</p>{% endif %}
+{% if g.bound and g.activity %}{% with service='gsc', connection=g.bound, activity=g.activity, dashboard_context=true %}{% include 'refresh_controls.html' %}{% endwith %}{% endif %}
 {% if g.mode=='ready' and job and job.result==source %}<p role="status">Sync complete. <a href="#search-console">View clicks and impressions</a></p>{% endif %}
 {% if g.bound %}
 <p><bdi>{{ g.bound.property_id }}</bdi> &middot; {{ g.binding_status }} &middot; <a href="{{ seo_url('organic-traffic-insights',project=project,settings=1) }}#google-settings">Manage connection</a></p>

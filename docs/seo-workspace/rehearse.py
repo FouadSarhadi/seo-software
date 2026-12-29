@@ -36,6 +36,29 @@ def verify_downloads():
         print(report,"55 filtered rows, selected CSV and Excel values reconciled")
 
 
+def simulate_owned_updates(history):
+    """The pilot process is disposable. Replace both session creation and the network call."""
+    from contextlib import contextmanager
+    from seo_analysis.connectors.google import GoogleConnection
+    from seo_analysis.connectors import search_console
+
+    @contextmanager
+    def session(connection):
+        assert connection.project=="Refresh" and connection.service=="gsc"
+        yield "sc-domain:example.test", object()
+
+    def reply(_,method,url,*,json):
+        day = json["startDate"]
+        assert day==json["endDate"] and day in ("2026-03-01","2026-03-02")
+        values = dict(date=day,page="https://example.test/guide",query="car")
+        return {"rows":[dict(keys=[values[k] for k in json["dimensions"]],clicks=8,impressions=40,position=3)]}
+
+    GoogleConnection.session=session
+    search_console.google_json=reply
+    history.add_project("Refresh",website="https://example.test")
+    history.set_google_connection("Refresh","gsc","sc-domain:example.test","Fixture")
+
+
 def main():
     if os.environ.get("CI") and "--archive" in sys.argv:
         raise SystemExit("Private reference captures are local only.")
@@ -81,6 +104,8 @@ def main():
             assert result.status=="succeeded"
         source=Path("docs/seo-workspace/example-competition.json")
         save_bundle(history,"Demo",ObservationBundle.model_validate_json(source.read_bytes()))
+        if "--pilot" in sys.argv:
+            simulate_owned_updates(history)
         if "--practice" in sys.argv:
             from seo_analysis.ui.studio import practice_app
             app = practice_app(Path(d)/"practice",Path(__file__).parent,port)

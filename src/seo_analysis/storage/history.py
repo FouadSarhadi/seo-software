@@ -129,6 +129,23 @@ MIGRATIONS = [
             PRIMARY KEY(project,source,item))""",
     ),
     ("ALTER TABLE tasks ADD COLUMN review_context TEXT NOT NULL DEFAULT ''",),
+    (
+        """CREATE TABLE studio_refresh (
+            project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+            service TEXT NOT NULL, property_id TEXT NOT NULL, settings TEXT NOT NULL,
+            cadence INTEGER NOT NULL CHECK(cadence IN (1,7)), next_day TEXT NOT NULL,
+            PRIMARY KEY(project,service),
+            FOREIGN KEY(project,service) REFERENCES google_connections(project,service) ON DELETE CASCADE)""",
+        """CREATE TRIGGER studio_refresh_rebind AFTER UPDATE ON google_connections
+            BEGIN DELETE FROM studio_refresh WHERE project=OLD.project AND service=OLD.service; END""",
+        """CREATE TABLE studio_refresh_runs (
+            id TEXT PRIMARY KEY, project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+            service TEXT NOT NULL, property_id TEXT NOT NULL, settings TEXT NOT NULL,
+            started TEXT NOT NULL, finished TEXT, state TEXT NOT NULL, reason TEXT NOT NULL,
+            completed INTEGER NOT NULL DEFAULT 0, reused INTEGER NOT NULL DEFAULT 0,
+            total INTEGER NOT NULL, result TEXT, message TEXT)""",
+        "CREATE INDEX studio_refresh_project ON studio_refresh_runs(project,service,started DESC)",
+    ),
 ]
 
 

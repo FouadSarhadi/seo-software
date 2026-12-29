@@ -2,7 +2,7 @@
 
 TOOL_HELP = {
     "projects": "Create a site or open a project card. Search for a country and language. Projects include all devices. Use the top search box for a website or keyword.",
-    "dashboard": "Connect GSC or import a report. Pick a period and open a chart. Open a losing page to see its queries. Use Search Console settings to update saved data.",
+    "dashboard": "Connect GSC or import data. Choose a period. Open a losing page to see its queries. After syncing, open Updates to retry a gap or set a refresh interval.",
     "site-audit": "Search by site or project. Set up a crawl. Open an issue and a page. Fix your site, then choose Recrawl and verify. Unassessed means the result is unknown.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",
     "domain-overview": "Enter a site in the top bar. Check the market and date. Growth Report compares the same searches on two dates. Choose a keyword count to see rankings.",

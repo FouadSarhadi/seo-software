@@ -122,11 +122,11 @@ def test_sync_and_drilldown(tmp_path, monkeypatch,from_dashboard):
         scoped=PAGE+"&start=2026-01-02&end=2026-01-02"
         doc=dom(scoped)
         assert "sort=decline" in doc.select_one("section[aria-label='Daily Search Console clicks'] a")["href"]
-        row=doc.select_one("tbody tr")
+        row=doc.select_one("#search-performance tbody tr")
         assert [x.text for x in row.select("td")[1:]]==["5","-5","100","5.0","2.5","12.0","1.0"]
         query=dom(row.a["href"])
         assert query.select_one("[name=terms]")["value"]=="بیمه"
-        assert "Sessions" not in query.select_one("thead").text
+        assert "Sessions" not in query.select_one("#search-performance thead").text
         source=query.select_one("form[action='/seo/insights/save'] [name=source]")["value"]
         assert c.get("/seo/organic-traffic-insights?project=Other&source="+source).status_code==404
         post("/seo/insights/save",terms="بیمه",source=source,list="Ideas")
@@ -141,20 +141,20 @@ def test_sync_and_drilldown(tmp_path, monkeypatch,from_dashboard):
             post("/seo/insights/save", terms=query.select_one("[name=terms]")["value"],
                  source=source, list="Ideas", campaign="Monitor")
         assert len(store.tracked("Site","Monitor")) == 1
-        assert "Sessions" not in dom(scoped+"&ga4_source=off").select_one("tbody").text
+        assert "Sessions" not in dom(scoped+"&ga4_source=off").select_one("#search-performance tbody").text
         with pytest.raises(ValueError, match="Stopped"):
             collect(history,"Site","ga4",fields,{"stop":True})
         pinned=doc.select_one("select[name=ga4_source] option[selected]")["value"]
         history.set_google_connection("Site","ga4","properties/789","Other")
         historical=scoped+"&ga4_source="+pinned
         assert "different property from the current connection" in dom(historical).text
-        assert "12.0" not in dom(historical).select_one("tbody").text
+        assert "12.0" not in dom(historical).select_one("#search-performance tbody").text
         handoff=c.get(historical+"&export=1")
         assert handoff.status_code==200
         assert all(not row["sessions"] for row in csv.DictReader(StringIO(handoff.content.decode("utf-8-sig"))))
         with pytest.raises(ValueError, match="Connection changed"):
             collect(history,"Site","ga4",fields,{})
-        assert "12.0" not in dom(scoped).select_one("tbody").text
+        assert "12.0" not in dom(scoped).select_one("#search-performance tbody").text
 
 
 def test_disjoint_dates():
