@@ -1,5 +1,7 @@
 # Sherlock documentation
 
+[Data providers](PROVIDER_PLAN.md) · [Prioritized source inventory](PROVIDER_INVENTORY.csv)
+
 **SR2** · [Keyword Magic Tool](SR2_KEYWORD_MAGIC.md) · [Site Audit](SR2_SITE_AUDIT.md) · [Connect Search Console](OWNER_REVIEW.md)
 
 For implementation evidence, see the [development log](../IMPLEMENTATION_LOG.md), [regression log](TEST_LOG.md) and [capabilities](../CAPABILITY_STATUS.md). Earlier phase documents describe individual checkpoints.

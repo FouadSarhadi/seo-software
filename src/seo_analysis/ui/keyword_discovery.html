@@ -38,13 +38,7 @@
 {% endif %}</div>
 {% endif %}
 <details class="source-import" {% if not catalogs %}open{% endif %}><summary>Import keyword catalog</summary>
-<p>Import a dated export from Google Ads Keyword Planner, Trends related queries, Keywordchi or a keyword platform. Use Keyword or کلمه کلیدی. For monthly searches, organic difficulty and dollar CPC, use Volume, KD % and CPC (USD). Leave missing values blank. Use fa-IR for Persian in Iran.</p>
-<small>JSON support includes Google Ads historical metrics, SerpApi questions and related searches, Brave suggestions and DataForSEO Labs keyword items. Use only exports you can store locally.</small>
-<form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}
-<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="report" value="{{ report }}">
-<label>CSV, TSV, Excel or JSON<input type="file" name="file" required></label><label>Provider<input name="provider" list="km-providers" required><datalist id="km-providers">{% for label in ['Google Ads Keyword Planner','Google Trends','Keywordchi','JetSEO','Semrush','Ahrefs','Mangools','Ubersuggest','SerpApi','Brave','DataForSEO Labs'] %}<option value="{{ label }}">{% endfor %}</datalist></label>
-<label>Locale<input name="locale" placeholder="fa-IR"></label>
-<label>Reported device<select name="device"><option value="">Unspecified</option><option>mobile</option><option>desktop</option></select></label><label>Observed<input type="date" name="observed"></label><button>Import</button></form></details>
+{% include 'provider_keywords.html' %}</details>
 {% else %}<p><a href="/tools/research?project={{ project|urlencode }}">Import a keyword export</a></p>{% endif %}
 {% if km and catalogs and not magic_home %}</details>{% endif %}
 {% if km and magic_home and catalogs %}{% elif catalogs %}

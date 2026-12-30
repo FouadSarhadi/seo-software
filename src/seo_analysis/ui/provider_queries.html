@@ -1,0 +1,20 @@
+<div class="dp-panel" id="query-import">
+<h2>Bing & Yandex query performance</h2>
+<p>Use a UTF-8 CSV with columns <b>Query, Clicks, Impressions</b>. Rename headers if needed. Use one row per query, whole counts and one reporting period. Up to 50,000 rows or 5 MB.</p>
+<form class="controls" method="post" enctype="multipart/form-data" action="/seo/data-providers/queries">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<label>Source<select name="engine"><option>Bing Webmaster Tools</option><option>Yandex Webmaster</option></select></label>
+<label>Domain<input name="domain" required placeholder="example.org"></label>
+<label>From<input type="date" name="start" required></label><label>Through<input type="date" name="end" required></label>
+<label>Country, language and device<input name="scope" required maxlength="100" placeholder="Worldwide · all languages · all devices"></label>
+<label>Query CSV<input name="queries" type="file" accept=".csv" required></label><button>Analyze queries</button></form>
+{% if observation and observation.engine %}
+{% set o=observation %}
+<h3>{{ o.engine }} · {{ o.domain }}</h3><p>{{ o.period|join(' – ') }} · {{ o.scope }}</p>
+<p>{{ o.queries }} queries · {{ o.clicks }} clicks · {{ o.impressions }} impressions · {{ o.ctr }}% CTR · {{ o.flagged }} to review</p>
+<p>Review means even the upper end of the query’s 95% Wilson interval falls below the file’s overall click-through rate. Check position and intent before changing a page.</p>
+<div class="table"><table><thead><tr><th>Query</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Priority</th></tr></thead>
+<tbody>{% for row in o.results[0].rows[:100] %}<tr>{% for v in row %}<td dir="auto">{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+<small>Showing up to 100 rows, flagged queries first, then highest impressions.</small>{% endif %}
+{% for s in snapshots if s.parameters.engine %}<p><a href="{{ seo_url('data-providers',project=project,snapshot=s.id) }}#query-import">{{ s.parameters.engine }} · {{ s.parameters.domain }} · {{ s.parameters.observed[:19] }} UTC</a></p>{% endfor %}
+</div>

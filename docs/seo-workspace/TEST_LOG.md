@@ -1,5 +1,11 @@
 # Sherlock developer regression log
 
+## SR2 • Data providers
+
+45 focused tests passed across provider imports, keyword research and forecast checks. Fixtures cover domain rejection before requests, partial service failure, DNS deduplication, cross-project isolation, saved snapshot replay, Persian query text, duplicates, impossible counts, sparse impressions and reference-only terms. Edge rendered all four sections at 390 and 1440 pixels without document overflow.
+
+Live public probes used example.com and generic English and Persian seeds. Status returned 12 entries, Wayback one capture and DNS two record-type results. Google autocomplete returned nine suggestions per seed. Wikidata returned nine English and ten Persian candidates. Stack Exchange returned 13 English and zero Persian titles. Counts vary. Tranco returned 404 and remains unconnected. No customer site, paid credential or private export was used.
+
 ## SR2 • Store-sized page budgets and AI crawler visibility
 
 Two local tests initially failed when the page count was omitted. Restoring the 100-page default resolved both. All nine audit intelligence tests passed on rerun. Commit `3d2f2ba` passed [all six GitHub checks](https://github.com/FouadSarhadi/seo-software/actions/runs/52781169505), covering code quality, Studio browser workflows and Python 3.12 and 3.13 on Windows and Ubuntu.

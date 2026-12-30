@@ -2,7 +2,51 @@
 <h1>Data providers</h1>
 {% if not project %}<a href="/seo/projects">Create a project to import results</a>
 {% else %}
-<p>External searches are off. File imports use no API credits. Google connections are managed separately.</p>
+<style>
+.dp{max-width:1150px;margin:12px 0 36px;color:#191b23}
+.dp .dp-nav{display:flex;gap:20px;flex-wrap:wrap;border-bottom:1px solid #ccd5df;margin-bottom:20px}
+.dp-nav a{padding:10px 0;color:#424e60;font-weight:500;text-decoration:none}
+.dp-nav a[aria-current]{border-bottom:3px solid #0076da;color:#0068bf}
+.dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:14px}
+.dp .dp-card,.dp .dp-panel{background:white;border:1px solid #d6dee6;border-radius:8px;padding:18px;min-width:0}
+.dp .dp-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.dp-card strong{font-size:17px}
+.dp-card p{margin:0;line-height:1.5;color:#526072;flex:1}
+.dp .dp-card a{font-weight:600;color:#006fc9;text-decoration:none}
+.dp .dp-card a:hover{text-decoration:underline}
+.dp-tag{background:#eef3f8;color:#46556a;border-radius:5px;padding:4px 8px;font-size:12px}
+.dp-tag.on{background:#dff7ee;color:#00654b}
+.dp .dp-panel{margin:12px 0;overflow-wrap:anywhere}
+.dp summary{cursor:pointer;font-weight:600}
+.dp input,.dp select,.dp label{max-width:100%;min-width:0;box-sizing:border-box}
+.dp .grid{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.dp [hidden]{display:none!important}
+</style>
+<div class="dp">
+<nav class="dp-nav" aria-label="Data providers">
+{% for key,title in [('sources','Connections'),('imports','Import data'),('research','Public data'),('advanced','Forecast checks')] %}
+<a href="{{ seo_url('data-providers',project=project,panel=key) }}" {% if panel==key %}aria-current="page"{% endif %}>{{ title }}</a>
+{% endfor %}</nav>
+<div {% if panel!='sources' %}hidden{% endif %}>
+<h2>Project connections</h2>
+<p>Choose a source for <bdi>{{ project }}</bdi>. Opening this page never sends a search or spends credits.</p>
+<div class="dp-grid">
+{% for title,status,description,dest,action in [
+('Google Search Console','Configured' if connections.gsc else 'Not connected','See the queries and pages that earned clicks and impressions.','organic-traffic-insights','Manage Google sources' if connections.gsc else 'Connect Search Console'),
+('Google Analytics 4','Configured' if connections.ga4 else 'Not connected','Compare organic landing pages with visits and engagement.','organic-traffic-insights','Manage Google sources' if connections.ga4 else 'Connect Analytics'),
+('Website crawler','Built in','Find technical issues and check crawler access. Set your own page budget.','site-audit','Open Site Audit'),
+('Keyword metrics','File import','Bring in Google Ads, Google Trends, Semrush, Ahrefs or Persian keyword exports.','imports','Import keywords'),
+('Bing & Yandex','File import','Review clicks, impressions and queries with unusually low click-through rates.','imports','Analyze query data'),
+('Search results','File import','Compare dated Google results and inspect related questions from SerpApi.','imports','Import search results'),
+('Keyword suggestions','On demand','Choose autocomplete engines and public reference sources for a seed.','keyword-magic-tool','Open Keyword Magic'),
+('Related queries','Built in','Explore related searches from saved pages and CSV files.','search-discovery','Open Search Discovery'),
+('Search status & site history','On demand','Check historical captures, DNS and Google Search incidents.','research','Look up public data')] %}
+<div class="dp-card"><span class="dp-tag {{ 'on' if status in ['Configured','Built in'] else '' }}">{{ status }}</span>
+<strong>{{ title }}</strong><p>{{ description }}</p>
+<a href="{{ seo_url('dashboard',project=project,google='connect')+'#gsc-setup' if title=='Google Search Console' else seo_url('organic-traffic-insights',project=project,settings=1)+'#google-settings' if title=='Google Analytics 4' else seo_url('data-providers',project=project,panel=dest) if dest in ['imports','research'] else seo_url(dest,project=project) }}{{ '#serp-upload' if title=='Search results' else '#query-import' if title=='Bing & Yandex' else '' }}">{{ action }} →</a></div>
+{% endfor %}</div></div>
+<div {% if panel!='imports' %}hidden{% endif %}>
+{% if panel=='imports' %}<nav class="dp-nav" aria-label="Import type"><a href="#keyword-upload">Keywords</a><a href="#query-import">Bing & Yandex</a><a href="#serp-upload">Google results</a></nav>{% endif %}
 {% if dataset %}
 <section aria-label="Saved results">
 <h2>Saved search results · <bdi>{{ imported.parameters.target }}</bdi></h2>
@@ -13,6 +57,11 @@
 {% for r in related %} · <a href="{{ seo_url('search-discovery', project=project, source=r.id) }}">{{ r.parameters.observed }}</a>{% else %}No active discovery files{% endfor %}</p>
 </section>
 {% endif %}
+
+<details id="keyword-upload" class="dp-panel" {% if not dataset and not observation %}open{% endif %}><summary>Keyword metrics → Keyword Magic Tool</summary>
+{% with keyword_destination='keyword-magic-tool' %}{% include 'provider_keywords.html' %}{% endwith %}</details>
+{% if panel=='imports' %}{% include 'provider_queries.html' %}{% endif %}
+<div class="dp-panel" id="serp-upload">
 <section>
 <h2>Import saved Google searches</h2>
 <p>Use a SerpApi JSON file with one response or a list. Combine dates in one file to track positions. Use the same country, language and device throughout.</p>
@@ -35,6 +84,9 @@
 {% if imports %}<h2>Saved imports</h2>
 <div class="table"><table><tr><th>Target</th><th>Searches</th><th>Imported</th></tr>
 {% for r in imports %}<tr><td><a href="{{ seo_url('data-providers',project=project,dataset=r.id) }}">{{ r.parameters.target }}</a></td><td>{{ r.counts.captures }}</td><td>{{ r.finished }}</td></tr>{% endfor %}</table></div>{% endif %}
+
+</div></div>
+<div {% if panel!='advanced' %}hidden{% endif %}>
 <section id="windows">
 <h2>Match forecasts to outcomes</h2>
 <p>Compare a frozen forecast with a separate observation file. Use approved, anonymous data. Sherlock saves a local copy of both sets of rows.</p>
@@ -89,11 +141,7 @@
 {% endfor %}
 {% if g.reasons %}<strong>Insufficient evidence</strong><ul>{% for reason in g.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% else %}<strong>Manual review required</strong><p>Check source quality, representativeness and uncertainty before reuse.</p>{% endif %}
 {% endfor %}{% endif %}</section>
-<h2>Other sources</h2>
-<div class="table"><table><tr><th>Source</th><th>Project access</th><th>Open</th></tr>
-{% for key,label in [('gsc','Google Search Console'),('ga4','Google Analytics 4')] %}
-<tr><td>{{ label }}</td><td>{{ 'Configured' if connections[key] else 'No connection' }}</td><td><a href="{{ seo_url('organic-traffic-insights', project=project) }}">Google sources</a></td></tr>{% endfor %}
-<tr><td>Website crawler</td><td>Local</td><td><a href="{{ seo_url('site-audit', project=project) }}">Site Audit</a></td></tr>
-<tr><td>Related queries</td><td>CSV and saved pages</td><td><a href="{{ seo_url('search-discovery', project=project) }}">Search Discovery</a></td></tr>
-</table></div>
-{% endif %}
+
+</div>
+{% if panel=='research' %}{% include 'provider_public.html' %}{% endif %}
+</div>{% endif %}

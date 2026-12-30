@@ -1,5 +1,7 @@
 # Sherlock product roadmap | SR2
 
+**Data providers** now has a [source inventory and ordered wiring plan](PROVIDER_PLAN.md). The new keyword feeds already appear in Keyword Magic. Keep engine-specific CSV reports and public snapshots separate until their destination tabs have scope filters, provenance and missing-data handling.
+
 ## Current checkpoint
 
 Site Audit now groups repeated findings, prioritizes repairs with available GSC signals, explores beyond sitemaps and compares sampled browser output. AI policy checks run automatically. Custom page budgets work for new and saved audits. [Verification evidence](TEST_LOG.md) distinguishes the live 224-URL inventory from the later store fixtures.

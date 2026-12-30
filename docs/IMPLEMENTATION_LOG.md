@@ -1,5 +1,9 @@
 # Implementation log
 
+## SR2 · Data providers
+
+Reorganized connections, imports, public observations and forecast checks. Shared the keyword upload form with Keyword Magic. Added three opt-in keyword feeds, three public snapshot sources and aggregate Bing/Yandex CSV analysis. [Source plan](seo-workspace/PROVIDER_PLAN.md) · [Verification](seo-workspace/TEST_LOG.md)
+
 ## 2026-12-30 · SR2 Site Audit
 
 - [e3de317](https://github.com/FouadSarhadi/seo-software/commit/e3de317) recorded the live audit verification. Independent sitemap and GSC checks are documented in the [test log](seo-workspace/TEST_LOG.md).

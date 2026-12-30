@@ -12,7 +12,7 @@ from seo_analysis.research.keyword_signals import topic_words, suggestion_key, q
 from seo_analysis.research.topic_sources import HEADERS, topics
 
 DEFAULT = ("Bing", "DuckDuckGo", "Yahoo", "Qwant")
-OPTIONAL = ("Yandex", "Datamuse", "Google via SerpApi", "Wikimedia")
+OPTIONAL = ("Google autocomplete", "Wikidata", "Stack Exchange", "Yandex", "Datamuse", "Google via SerpApi", "Wikimedia")
 SUGGEST = "studio.keyword-ideas"
 OBSERVATION = "studio.google-preview"
 
@@ -37,6 +37,19 @@ def _get(url, params):
 
 
 def public_request(name, seed, language, market):
+    if name == "Google autocomplete":
+        return "https://suggestqueries.google.com/complete/search", dict(
+            client="firefox", q=seed, hl=language, gl=market, ie="utf-8", oe="utf-8"
+        )
+    if name == "Wikidata":
+        return "https://www.wikidata.org/w/api.php", dict(
+            action="wbsearchentities", search=seed, language=language, uselang=language,
+            format="json", limit=10,
+        )
+    if name == "Stack Exchange":
+        return "https://api.stackexchange.com/2.3/search/advanced", dict(
+            site="webmasters", title=seed, sort="relevance", pagesize=20
+        )
     if name == "Bing":
         return "https://api.bing.com/osjson.aspx", dict(
             query=seed, market=f"{language}-{market}"
@@ -105,6 +118,11 @@ def _fetch(name, seed, language, market, window):
             raise ValueError("No reference data")
         return [(r["term"], "Reference") for r in items["items"]]
     raw = _get(*public_request(name, seed, language, market))
+    if name == "Stack Exchange":
+        from html import unescape
+        return [(unescape(item["title"]), "Reference") for item in raw["items"]]
+    if name == "Wikidata":
+        return [(item["label"], "Reference") for item in raw["search"] if item.get("label")]
     if name == "Qwant":
         values = [item["value"] for item in raw["data"]["items"]]
     elif name == "Datamuse":

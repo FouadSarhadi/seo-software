@@ -1,5 +1,7 @@
 # Tools, routes and prerequisites
 
+**Top bar → Data providers** opens [Connections, Import data, Public data and Forecast checks](seo-workspace/PROVIDER_PLAN.md). Select a project first.
+
 ## Sherlock SR2
 
 Open **SEO → Keyword Research → [Keyword Magic Tool](seo-workspace/SR2_KEYWORD_MAGIC.md)** for keyword discovery or **SEO → Site Performance → [Site Audit](seo-workspace/SR2_SITE_AUDIT.md)** for website and sitemap crawls. GSC adds traffic evidence. AI crawler policy checks run automatically. Optional browser comparisons require a supported browser.

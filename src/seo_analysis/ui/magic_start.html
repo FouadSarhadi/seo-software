@@ -37,7 +37,7 @@
 <button type="button" id="km-seed">Open seed only</button>
 </div>
 <fieldset><legend>Send this seed to the selected sources</legend>
-{% for provider,active in magic_providers.items() %}<label><input type="checkbox" name="provider" value="{{ provider }}" {% if active %}checked{% endif %}> {{ provider }}{{ ' (English)' if provider=='Datamuse' else ' (reference only)' if provider=='Wikimedia' else '' }}</label>{% endfor %}
+{% for provider,active in magic_providers.items() %}<label><input type="checkbox" name="provider" value="{{ provider }}" {% if active %}checked{% endif %}> {{ provider }}{{ ' (English)' if provider=='Datamuse' else ' (reference only)' if provider in ['Wikimedia','Wikidata','Stack Exchange'] else '' }}</label>{% endfor %}
 </fieldset>
 <small>Suggestions reflect wording, not monthly volume. Market and language are hints. Sources can overlap and some ignore location. Open seed only makes no external request.</small>
 </form>

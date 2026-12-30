@@ -6,6 +6,7 @@ On Windows, open [Start Sherlock.bat](Start%20Sherlock.bat) for your projects or
 
 - [Keyword Magic Tool](docs/seo-workspace/SR2_KEYWORD_MAGIC.md) covers discovery, filtering, keyword lists and export.
 - [Site Audit](docs/seo-workspace/SR2_SITE_AUDIT.md) covers crawl setup, issue priority, AI access, browser checks and health scores. Set the page count for your catalog. AI crawler checks run automatically.
+- [Data providers](docs/seo-workspace/PROVIDER_PLAN.md) covers Google connections, keyword imports, Bing and Yandex CSV analysis, public lookups and the [source inventory](docs/seo-workspace/PROVIDER_INVENTORY.csv).
 - [Current guides](docs/seo-workspace/README.md) · [Optional walkthroughs](docs/seo-workspace/SR2_OWNER_REVIEW.md) · [Roadmap](docs/seo-workspace/REMAINING_ROADMAP.md)
 
 ### Earlier examples and setup details
@@ -14,7 +15,7 @@ On Windows, open [Start Sherlock.bat](Start%20Sherlock.bat) for your projects or
 
 Try [the W2 traffic decline example](docs/seo-workspace/W2.md) to follow a drop in clicks from Dashboard to a page, a Persian query, a CSV export and a saved list without a Google account.
 
-Open **Data providers** in the top bar to import [a fictional Persian Google results sample](docs/seo-workspace/example-serpapi.json). Use **example.test**, **IR**, **fa** and **mobile**, then open **Position Changes**. See the [provider plan and updated score](docs/seo-workspace/PROVIDER_PLAN.md) for limits and upcoming work.
+Open **Data providers → Import data → Google results** to import [a fictional Persian Google results sample](docs/seo-workspace/example-serpapi.json). Use **example.test**, **IR**, **fa** and **mobile**, then open **Position Changes**. See the [provider plan and updated score](docs/seo-workspace/PROVIDER_PLAN.md) for limits and upcoming work.
 
 The [four-page guide](docs/seo-workspace/Sherlock-Guide.docx) is optional. Open [Try Sherlock.bat](Try%20Sherlock.bat) and visit http://127.0.0.1:8767/ for disposable examples. See the [first preview](docs/seo-workspace/OWNER_REVIEW.md) to connect your own site in the regular workspace. The numbered workbook is a developer reference.
 

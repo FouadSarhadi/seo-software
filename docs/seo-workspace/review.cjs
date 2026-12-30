@@ -196,7 +196,7 @@ module.exports=async function review(browser,p,root){
   editorial[21]=root+'keyword-magic-tool-2-0?project=Other';
   editorial[23]=root+'keyword-overview'+bulkQuery;
   editorial[26]=root+'saved-keywords?project=Links';
-  await p.goto(root+'data-providers?project=Writing');
+  await p.goto(root+'data-providers?project=Writing&panel=advanced');
   await p.locator('#validation [name=validation_file]').setInputFiles(path.join(__dirname,'w8d-check.csv'));
   await p.getByRole('button',{name:'Check predictions'}).click();
   await p.getByText('Insufficient evidence',{exact:true}).waitFor();
@@ -316,11 +316,12 @@ module.exports=async function review(browser,p,root){
     await p.setViewportSize({width,height:820});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   }
+  await p.locator('.dp-nav').getByText('Import data').click();
   for(const [name,value] of Object.entries({target:'example.test',language:'fa',market:'IR'})){
-    await p.locator('main [name='+name+']').fill(value);
+    await p.locator('#serp-upload [name='+name+']').fill(value);
   }
-  await p.locator('main [name=device]').selectOption('mobile');
-  await p.locator('main [name=file]').setInputFiles(path.join(__dirname,'example-serpapi.json'));
+  await p.locator('#serp-upload [name=device]').selectOption('mobile');
+  await p.locator('#serp-upload [name=file]').setInputFiles(path.join(__dirname,'example-serpapi.json'));
   await p.locator('[name=verified]').check();
   await p.getByRole('button',{name:'Import results'}).click();
   await p.getByRole('link',{name:'Position Changes'}).click();

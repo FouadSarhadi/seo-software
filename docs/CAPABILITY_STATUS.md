@@ -1,5 +1,7 @@
 # Capability status
 
+**Data providers** — Google autocomplete, Wikidata, Stack Exchange, Google Search Status, Wayback availability and Google Public DNS returned public test responses. Bing and Yandex aggregate CSV analysis is fixture-tested. Authenticated API sync for these two remains pending. [Inventory](seo-workspace/PROVIDER_INVENTORY.csv)
+
 ## Current SR2 audit evidence
 
 | Capability | Verified scope |

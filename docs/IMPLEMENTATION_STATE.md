@@ -1,5 +1,7 @@
 # Implementation state
 
+**Data providers on SR2** supports project-specific public snapshots and CSV query reports. See the [integration plan](seo-workspace/PROVIDER_PLAN.md) for downstream work and credential dependencies.
+
 ## Active workspace · SR2
 
 Use [Sherlock](../README.md) and the [active roadmap](seo-workspace/REMAINING_ROADMAP.md). [Keyword Magic](seo-workspace/SR2_KEYWORD_MAGIC.md) and [Site Audit](seo-workspace/SR2_SITE_AUDIT.md) are available for review. The current audit supports custom page counts, automatic crawler policy checks and optional JS sampling. [Verification](seo-workspace/TEST_LOG.md) covers existing workflow migration and store inventory discovery. Large-run throughput and cross-project score calibration remain unverified.

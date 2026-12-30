@@ -13,7 +13,7 @@ from seo_analysis.research.providers import read_serpapi
 from seo_analysis.ui.discovery import FILE, TOOL
 from seo_analysis.ui.seo_reports import publish, report_url, save_bundle
 from seo_analysis.ui.uploads import export_form
-from seo_analysis.research import reliability, window_check
+from seo_analysis.research import public_sources, reliability, window_check
 from seo_analysis.ui.keyword_routes import table_export
 
 
@@ -86,9 +86,52 @@ def register_providers(app, history, render, verify, detail, artifact):
                 reliability.FILE,report,{"model":report["model"]},{"rows":len(report["rows"])})
             return RedirectResponse(report_url("data-providers",project=project,validation=rid)+"#validation",303)
 
+    @app.post("/seo/data-providers/queries")
+    async def import_queries(request: Request):
+        async with export_form(request) as f:
+            verify(f.get("token"))
+            project = f.get("project")
+            if project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            upload = f.get("queries")
+            if not isinstance(upload, UploadFile):
+                raise HTTPException(400, "Select a CSV file.")
+            raw = await upload.read(5_000_001)
+            if len(raw) > 5_000_000:
+                raise HTTPException(413, "Limit the CSV to 5 MB.")
+            try:
+                data = await run_in_threadpool(
+                    public_sources.query_report, raw,
+                    *(f.get(k, "") for k in ("engine", "domain", "start", "end", "scope")),
+                )
+            except (ValueError, TypeError, AttributeError, csv.Error):
+                raise HTTPException(400, "Check dates, domain and scope. Use one row per query with whole counts and positive total impressions.") from None
+        return await store_snapshot(project, data)
+
+    @app.post("/seo/data-providers/public")
+    async def lookup(request: Request):
+        async with export_form(request) as f:
+            verify(f.get("token"))
+            project = f.get("project")
+            if project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            try:
+                data = await run_in_threadpool(public_sources.collect, f.get("domain", ""), f.getlist("source"))
+            except (ValueError, AttributeError, TypeError):
+                raise HTTPException(400, "Select sources and use a domain like example.org for site checks.") from None
+        return await store_snapshot(project, data)
+
+    async def store_snapshot(project, data):
+        identity = sha256(json.dumps([project, public_sources.TOOL, data]).encode()).hexdigest()
+        rid = await run_in_threadpool(
+            publish, history, project, identity, public_sources.TOOL, public_sources.FILE, data,
+            {"domain": data["domain"], "observed": data["observed"], "engine": data.get("engine", "")}, {"providers": len(data["results"])},
+        )
+        return RedirectResponse(report_url("data-providers", project=project, snapshot=rid), 303)
+
     @app.get("/seo/data-providers")
     def sources(project: str = "", dataset: str = "", validation: str = "", export: str = "",
-                windows: str = "", window_page: int = 1, outcome: str = ""):
+                windows: str = "", window_page: int = 1, outcome: str = "", panel: str = "sources", snapshot: str = ""):
         projects = history.projects()
         if not project and projects:
             project = projects[0]["name"]
@@ -142,7 +185,22 @@ def register_providers(app, history, render, verify, detail, artifact):
             raise HTTPException(404, "Unknown project import.")
         imported = next((r for r in imports if r["id"] == dataset), None)
         related = [r for r in runs if r["tool"] == TOOL and dataset and r["parameters"].get("dataset") == dataset]
-        return render("seo_report", report="data-providers", title="Data providers", selected=selected,
+        snapshots = history.provider_runs(project, public_sources.TOOL, public_sources.TOOL) if project else []
+        observation = None
+        if snapshot:
+            if not any(item["id"] == snapshot for item in snapshots):
+                raise HTTPException(404, "Unknown project snapshot.")
+            observation = json.loads(artifact(detail(snapshot), public_sources.FILE).read_text("utf8"))
+        if windows or validation:
+            panel = "advanced"
+        elif dataset:
+            panel = "imports"
+        elif snapshot:
+            panel = "imports" if observation and observation.get("engine") else "research"
+        elif panel not in ("imports", "research", "advanced"):
+            panel = "sources"
+        return render("seo_report", report="data-providers", panel=panel, snapshots=snapshots,
+                      observation=observation, title="Data providers", selected=selected,
                       validation=validation,review=report,reviews=reviews,
                       windows=windows,matched=matched,checks=checks,outcome=outcome,
                       window_page=window_page,window_pages=window_pages,

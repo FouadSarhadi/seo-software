@@ -19,3 +19,7 @@ For a guaranteed example, open Try Sherlock.bat → Audit a sample site → Audi
 ### Optional Site Audit walkthrough
 
 - [ ] On any authorized test project, enable **Explore beyond sitemap** and **Automatic JS checks → First 1 eligible**. After crawling, check one discovery route in **Crawled Pages**, open its browser comparison if sampled and review one repeated issue in **Issues** if available. No site edits are needed.
+
+## Data providers
+
+- [ ] Optional. Open Data providers and check the Google connection labels. In Public data, leave only Google Search Status checked. Save a lookup and reopen it from Saved checks. No private export is needed.

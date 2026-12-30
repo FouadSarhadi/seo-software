@@ -1,0 +1,21 @@
+<h2>Check public data</h2>
+<p>Choose what to look up. Only the selected services receive requests. Results are saved in this project. For keyword ideas, open <a href="{{ seo_url('keyword-magic-tool',project=project) }}">Keyword Magic</a> and choose sources to preview Google autocomplete, Wikidata or Stack Exchange.</p>
+<form class="dp-panel" method="post" action="/seo/data-providers/public" enctype="multipart/form-data">
+{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<p><label><input type="checkbox" name="source" value="status" checked> <strong>Google Search Status</strong> · Recent incidents and updates worldwide. No domain sent.</label></p>
+<label>Public domain for the two checks below <input name="domain" placeholder="example.org" maxlength="253" value="{{ observation.domain if observation else '' }}"></label>
+<p><label><input type="checkbox" name="source" value="archive"> <strong>Wayback Machine</strong> · Look for a saved homepage capture.</label></p>
+<p><label><input type="checkbox" name="source" value="dns"> <strong>Google Public DNS</strong> · Count IPv4 and IPv6 answers.</label></p>
+<button>Check selected sources</button>
+</form>
+{% if observation %}
+<h2>{{ observation.domain or 'Global' }} · {{ observation.observed[:16]|replace('T',' ') }} UTC</h2>
+{% for item in observation.results %}
+<div class="dp-panel"><strong>{{ item.source }}</strong> · {{ item.state }}
+{% if item.rows %}<div class="table"><table><thead><tr>
+{% for title in {'status':['Start','End','Google announcement'],'archive':['Capture time','Match','Response'],'dns':['Type','Unique answers','Result']}[item.key] %}<th>{{ title }}</th>{% endfor %}
+</tr></thead><tbody>{% for row in item.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% elif item.state=='Unavailable' %}<p>The service did not return usable data. Try again later.</p>{% endif %}
+<small>{{ {'status':'Compare dates with Search Console. Overlap alone cannot explain a traffic change.', 'archive':'A capture date does not establish when the site launched.', 'dns':'One resolver view. Missing IPv6 alone is not an SEO error.'}[item.key] }}</small></div>
+{% endfor %}{% endif %}
+{% set checks=snapshots|rejectattr('parameters.engine')|list %}{% if checks %}<h2>Saved checks</h2>{% for s in checks %}<p><a href="{{ seo_url('data-providers',project=project,snapshot=s.id) }}">{{ s.parameters.domain or 'Global' }} · {{ s.parameters.observed[:19]|replace('T',' ') }} UTC</a></p>{% endfor %}{% endif %}

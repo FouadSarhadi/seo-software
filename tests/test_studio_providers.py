@@ -130,3 +130,71 @@ def test_all_movement_groups_and_dates(tmp_path):
         assert all(r["Query"] == r["Change"] for r in records)
         assert "Choose a comparison date" in client.get(link + "&baseline=2026-01-02").text
         assert "Lost" in client.get(link.replace("organic-rankings", "domain-overview")).text
+
+
+def test_public_provider_snapshots(tmp_path, monkeypatch):
+    from seo_analysis.research import public_sources
+
+    calls = []
+
+    def fetch(url, params):
+        calls.append(url)
+        if "archive.org" in url:
+            raise ValueError
+        if "dns.google" in url:
+            n = 1 if params["type"] == "A" else 28
+            return dict(Status=0, Question=[dict(name="example.org.", type=n)],
+                        Answer=[dict(type=n, data="sample")] * 2)
+        return [dict(begin="2026-03-01T00:00:00Z", external_desc="Example update")]
+
+    monkeypatch.setattr(public_sources, "_get", fetch)
+    ws = studio_workspace(tmp_path)
+    for name in ("QA", "Other"):
+        History(ws).add_project(name)
+    origin = "http://127.0.0.1:8766"
+    with TestClient(create_studio(ws), base_url=origin, headers={"Origin": origin}) as client:
+        path = "/seo/data-providers"
+        doc = BeautifulSoup(client.get(path + "?project=QA&panel=research").text, "html.parser")
+        assert not calls and doc.select_one(".dp-nav [aria-current]").text == "Public data"
+        token = doc.select_one("main [name=token]")["value"]
+
+        def send(domain):
+            return client.post(path + "/public", files=[("token", (None, token)), ("project", (None, "QA")),
+                               ("domain", (None, domain))] + [("source", (None, s)) for s in public_sources.NAMES])
+
+        assert send("https://example.org/private").status_code == 400 and not calls
+        response = send("example.org")
+        assert response.status_code == 200 and "Example update" in response.text
+        assert "Unavailable" in response.text and len(calls) == 4
+        assert "<td>A</td><td>1</td>" in response.text
+        assert client.get(str(response.url).replace("project=QA", "project=Other")).status_code == 404
+        assert client.get(response.url).status_code == 200 and len(calls) == 4
+
+        data = dict(token=token, project="QA", engine="Bing Webmaster Tools", domain="example.org",
+                    start="2026-01-01", end="2026-01-31", scope="Global, all devices")
+        raw = "Query,Clicks,Impressions\nقیمت,0,1000\nshop,500,1000\nrare,0,1\n"
+        report = client.post(path + "/queries", data=data, files={"queries": ("q.csv", raw)})
+        assert report.status_code == 200 and "1 to review" in report.text and "قیمت" in report.text
+        assert "24.99% CTR" in report.text
+        for row in ("shop,1,3", "invalid,5,1"):
+            assert client.post(path + "/queries", data=data, files={"queries": ("q.csv", raw+row)}).status_code == 400
+
+
+def test_public_ideas_keep_reference_terms_separate(monkeypatch):
+    from seo_analysis.research import keyword_suggestions as sug
+
+    def fetch(url, params):
+        if "wikidata" in url:
+            return {"search": [{"label": "olive farming"}]}
+        if "stackexchange" in url:
+            return {"items": [{"title": "olive &amp; farming"}]}
+        return ["olive", ["olive oil", "olive oil"]]
+
+    monkeypatch.setattr(sug, "_get", fetch)
+    sug._fetch.cache_clear()
+    try:
+        result = sug.search("olive", "en", "US", ["Google autocomplete", "Wikidata", "Stack Exchange"])
+        assert result["counts"] == {"Google autocomplete": 1, "Wikidata": 1, "Stack Exchange": 1}
+        assert [r["term"] for r in result["items"] if r["checked"]] == ["olive oil"]
+    finally:
+        sug._fetch.cache_clear()

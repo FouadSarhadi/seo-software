@@ -1,5 +1,33 @@
 # Provider strategy and position comparison
 
+## Data providers on SR2
+
+Start with **Connections**. Choose Search Console for queries and clicks or Analytics for visits and engagement. Configured means a property is saved. Check the report date before relying on it. Opening the provider page makes no provider calls.
+
+- **Import data** accepts keyword exports, Bing or Yandex aggregate query files and saved SerpApi results. Choose the original provider and reporting scope. Use Keyword Magic → Fill missing metrics for an existing catalog. A provider label alone does not enable API access.
+- **Public data** retrieves selected Google Search incidents, the closest Wayback capture or DNS record counts. Enter a public domain only for site checks. No URL path, account or Google token is needed. Reopen a saved result without requesting it again.
+- **Forecast checks** contains the existing offline comparison tools.
+- **Keyword Magic → Choose sources and preview suggestions** now offers Google autocomplete, Wikidata and Stack Exchange Webmasters. The autocomplete endpoint is unofficial and may change. The other two are optional reference titles, never preselected on their own. They are not monthly demand or verified Google questions.
+
+### Source priorities and report wiring
+
+The [127-entry inventory](PROVIDER_INVENTORY.csv) records one row per catalogue entry, including grouped sources. Its URLs are research leads, not certification. Priorities reflect expected incremental value and achievable access. Within a tier the list is alphabetical. 1 covers current workflows and gaps in their access, 2 prioritizes regional, first-party and open-data pilots, 3 holds alternatives for evaluation, 4 separates write actions.
+
+| Order | Evidence and destination | Implementation and acceptance |
+|---|---|---|
+| 1 | GSC, GA4 → Dashboard, Organic Traffic Insights | Existing project connections. Keep clicks and sessions separate. Require matching property, dates and dimensions before joining landing pages. |
+| 2 | Google Ads, Trends, Iranian and commercial suite exports → Keyword Magic | Existing keyword importer now available centrally. Verify Persian encodings, original country, month, device and currency. Separate relative interest, ad competition and organic difficulty. Request real sample headers before claiming native support. |
+| 3 | Bing and Yandex → Organic Traffic Insights | CSV analysis available in Import data. Next add engine-specific filters, then read-only API sync with owner credentials. Require matching scope and disjoint periods for trends. Never add engine counts to GSC. |
+| 4 | Google incidents → Dashboard traffic graph | Public snapshots ready. Next match time intervals to the report timezone and annotate overlapping dates. Missing end dates remain uncertain. Never infer causality. |
+| 5 | Wayback and Google DNS → Site Audit | Snapshot evidence ready. Next show dated observations alongside the matching hostname. No health penalty. Wayback availability is not the full CDX index. |
+| 6 | Regional SERPs → Position Tracking | Compare fixed Persian and English seeds with dated user observations by engine, market and device. Reject mismatched runs. Only add a commercial feed after confirming terms, costs and incremental coverage. |
+| 7 | Public link graphs → Backlinks | Pilot a bounded local extract. Count distinct referring hosts, retain release date and coverage, distinguish host edges from page links. Tranco returned HTTP 404 during the trial. |
+| 8 | Additional suites and specialist tools | Test against the same fixtures before adding another credential flow. Defer paid collection, submissions and unrelated tools. |
+
+**Query CSV contract.** Use a single domain, source, date range and scope with Query, Clicks and Impressions as headers. Aggregate before export and keep query text intact. UTF-8 CSV, semicolon and tab separators are accepted. Duplicate queries, invalid counts, future dates and empty impression totals are rejected. The summary uses total clicks divided by total impressions. Review flags require the upper 95% Wilson bound to fall below the overall file CTR. This is a descriptive screen affected by position, brand and intent. It is not a significance test against an independent control. All rows are saved locally and up to 100 are displayed.
+
+References include [Google Search Status](https://developers.google.com/search/help/status-dashboard), [Google DNS](https://developers.google.com/speed/public-dns/docs/doh/json), [Stack Exchange search](https://api.stackexchange.com/docs/search/advanced), [Wikidata access](https://www.wikidata.org/wiki/Wikidata:Data_access) and [Bing query statistics](https://learn.microsoft.com/en-us/dotnet/api/microsoft.bing.webmaster.api.interfaces.querystats?view=bing-webmaster-dotnet).
+
 ## Keyword Magic connections on SR2
 
 The regular project offers a direct New research search. On explicit submission, Sherlock sends the seed and applicable locale hints to the checked sources. No site history, credentials from GSC or project name go to these services. A public feed can be unavailable, silently use another locale or overlap another feed. Provider coverage is evidence of wording only.

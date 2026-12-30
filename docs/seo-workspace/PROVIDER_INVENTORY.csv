@@ -1,0 +1,128 @@
+Priority,Source,Integration or next check,Proposed destination,Reference from catalogue
+1,Ahrefs,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://docs.ahrefs.com/en/api/docs/introduction
+1,Bing Webmaster Tools,"Project CSV analysis, API pending",Dashboard / Organic Traffic Insights,https://learn.microsoft.com/en-us/bingwebmaster
+1,Brave Search API,"Existing search adapter, access varies",Topic Research / Search Discovery,https://brave.com/search/api/
+1,Chrome UX Report (CrUX),"Existing performance tools, check coverage",Site Audit,https://developer.chrome.com/docs/crux/api
+1,DataForSEO,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://dataforseo.com/apis
+1,Datamuse,Keyword Magic optional reference,Keyword Magic / Keyword Overview,https://www.datamuse.com/api/
+1,Google Ads Keyword Planning API,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://developers.google.com/google-ads/api/docs/keyword-planning/overview
+1,Google Analytics 4 Data API,Existing Google connection,Dashboard / Organic Traffic Insights,https://developers.google.com/analytics/devguides/reporting/data/v1
+1,Google PageSpeed Insights,"Existing performance tools, check coverage",Site Audit,https://developers.google.com/speed/docs/insights/v5/get-started
+1,Google Public DNS,Selected public lookup,Site Audit,https://developers.google.com/speed/public-dns/docs/doh/json
+1,Google Search Console,Existing Google connection,Dashboard / Organic Traffic Insights,https://developers.google.com/webmaster-tools/v1/api_reference_index
+1,Google Search Status Dashboard,Selected public lookup,Dashboard / Organic Traffic Insights,https://developers.google.com/search/help/status-dashboard
+1,Google Trends,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://developers.google.com/search/apis/trends
+1,"Google, Bing, DuckDuckGo, Yahoo, Qwant and Yandex autocomplete","Selected feeds only, verify locale",Keyword Magic / Keyword Overview,https://keywordtool.io/mcp/guest
+1,Internet Archive Wayback CDX,Selected public lookup,"Site Audit (availability lookup only, CDX pending)",https://github.com/internetarchive/wayback/blob/master/wayback-cdx-server/README.md
+1,JetSEO,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://www.jetseo.ir/tools/seo-api
+1,Keywordchi,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://keywordchi.com/mcp-guide
+1,Lighthouse,"Existing performance tools, check coverage",Site Audit,https://developer.chrome.com/docs/lighthouse/overview/
+1,Mangools,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://mangools.com/api
+1,Semrush,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://developer.semrush.com/api/v4/semrush-mcp/overview/
+1,SerpApi,"Existing search adapter, access varies",Position Tracking / Organic Rankings,https://serpapi.com/search-api
+1,Stack Exchange API,Keyword Magic optional reference,Keyword Magic / Keyword Overview,https://api.stackexchange.com/docs/search/advanced
+1,Ubersuggest,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://ubersuggest-mcp.neilpatelapi.com/docs
+1,Wikidata,Keyword Magic optional reference,Keyword Magic / Keyword Overview,https://www.wikidata.org/wiki/Wikidata:Data_access/en
+1,Yandex Webmaster,"Project CSV analysis, API pending",Dashboard / Organic Traffic Insights,https://www.yandex.ru/dev/webmaster/doc/en/reference/host-search-queries-popular
+2,Cloudflare Radar,Pilot public datasets with sampling and freshness checks,Backlinks / Referring Domains,https://developers.cloudflare.com/radar/
+2,Common Crawl CDXJ/URL index,Pilot public datasets with sampling and freshness checks,Site Audit,https://commoncrawl.org/cdxj-index
+2,Common Crawl Web Graphs,Pilot public datasets with sampling and freshness checks,Backlinks / Referring Domains,https://www.commoncrawl.org/web-graphs
+2,Google Business Profile Performance,Review account permissions and quotas before connecting,Dashboard / Organic Traffic Insights,https://developers.google.com/my-business/reference/performance/rest
+2,Google Merchant API Reports,Review account permissions and quotas before connecting,Dashboard / Organic Traffic Insights,https://developers.google.com/merchant/api/guides/reports/explore-competitive-landscape
+2,HTTP Archive,Pilot public datasets with sampling and freshness checks,Site Audit,https://httparchive.org/
+2,Hazm,Pilot public datasets with sampling and freshness checks,Topic Research,https://github.com/roshan-research/hazm/
+2,Keyworder.ir,Evaluate Persian export against GSC and dated SERPs,Keyword Magic / Keyword Overview,https://keyworder.ir/
+2,Majestic Million,Pilot public datasets with sampling and freshness checks,Backlinks / Referring Domains,https://majestic.com/reports/majestic-million/
+2,Microsoft Advertising Ad Insight,Review account permissions and quotas before connecting,Keyword Magic / Keyword Overview,https://learn.microsoft.com/en-us/advertising/guides/keyword-ideas-traffic-estimates?view=bingads-13
+2,Microsoft Clarity,Review account permissions and quotas before connecting,Dashboard / Organic Traffic Insights,https://learn.microsoft.com/en-us/clarity/third-party-integrations/clarity-mcp-server
+2,MrKeyword,Evaluate Persian export against GSC and dated SERPs,Domain Overview / Keyword Gap,https://mrkeyword.io/data-api
+2,Naab,Pilot public datasets with sampling and freshness checks,Topic Research,https://huggingface.co/datasets/SLPL/naab
+2,RGB SEO tools,Evaluate Persian export against GSC and dated SERPs,Keyword Magic / Keyword Overview,https://rgb.ir/seo-tools/
+2,SEO Signal,Evaluate Persian export against GSC and dated SERPs,Dashboard / Organic Traffic Insights,https://seosignal.app/mcp
+2,Seemerce,Evaluate Persian export against GSC and dated SERPs,Keyword Magic / Keyword Overview,https://seemerce.com/seo-tools/keyword-overview/
+2,SerpAPI.ir,Evaluate Persian export against GSC and dated SERPs,Position Tracking / Organic Rankings,https://serpapi.ir/pricing
+2,Wikimedia Analytics,Pilot public datasets with sampling and freshness checks,Topic Research,https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/
+2,Yandex Wordstat,Review account permissions and quotas before connecting,Keyword Magic / Keyword Overview,https://aistudio.yandex.ru/en/docs/search-api/concepts/wordstat
+2,YouTube Data API,Review account permissions and quotas before connecting,Dashboard / Organic Traffic Insights,https://developers.google.com/youtube/data/getting-started
+3,AnswerThePublic,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://api.answerthepublic.com/api-docs/public.md
+3,Apify Google Search Scraper,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://apify.com/apify/google-search-scraper
+3,Apify keyword-data actors,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://apify.com/precisionlabs/keyword-search-volume
+3,Bright Data,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://brightdata.com/products/serp-api
+3,BuiltWith Free API,"Candidate only, check additional coverage, access and cost",Site Audit,https://api.builtwith.com/free-api
+3,Cloro,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://cloro.dev/serp-api/
+3,CrawlGraph,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://crawlgraph.com/docs/api
+3,Crawly,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://www.getcrawly.com/api
+3,DailySearchVolume,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://www.dailysearchvolume.com/mcp
+3,Decodo,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://decodo.com/scraping/serp
+3,Exa,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://docs.exa.ai/
+3,Firecrawl,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://www.firecrawl.dev/search
+3,GDELT,"Candidate only, check additional coverage, access and cost",Topic Research,https://gdeltproject.org/data.html
+3,Geekflare API,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://geekflare.com/pricing/
+3,GeoNames,"Candidate only, check additional coverage, access and cost",Topic Research,https://www.geonames.org/export/
+3,Google Books API,"Candidate only, check additional coverage, access and cost",Topic Research,https://developers.google.com/books/docs/v1/reference/volumes/list
+3,Google Knowledge Graph,"Candidate only, check additional coverage, access and cost",Topic Research,https://docs.cloud.google.com/enterprise-knowledge-graph/docs/search-api
+3,Google Programmable Search / Custom Search,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://developers.google.com/custom-search/v1/overview
+3,Google Web Risk,"Candidate only, check additional coverage, access and cost",Site Audit,https://cloud.google.com/web-risk/pricing
+3,Google crawler IP verification,"Candidate only, check additional coverage, access and cost",Site Audit,https://developers.google.com/crawling/docs/crawlers-fetchers/verify-google-requests
+3,HasData,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://hasdata.com/apis/google-serp-api
+3,HybridAPI,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://www.hybridapi.com/seo-api
+3,Internet.nl,"Candidate only, check additional coverage, access and cost",Site Audit,https://internet.nl/faqs/batch-and-dashboard/
+3,Jina AI Reader,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://jina.ai/reader/
+3,Keyword Insights,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://www.keywordinsights.ai/features/keyword-clustering/
+3,Keyword Tool,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://keywordtool.io/api
+3,Keywords Everywhere,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://keywordseverywhere.com/api-documentation.html
+3,Kwinside,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://kwinside.com/docs/keywords
+3,Linkup,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://docs.linkup.so/pages/documentation/platform/pricing
+3,MDN HTTP Observatory,"Candidate only, check additional coverage, access and cost",Site Audit,https://developer.mozilla.org/en-US/observatory/docs/faq
+3,MapTheNet,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://www.mapthenet.org/data
+3,MentionsAPI,"Candidate only, check additional coverage, access and cost",Dashboard / Organic Traffic Insights,https://mentionsapi.com/pricing
+3,Mojeek,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://www.mojeek.com/services/search/web-search-api/
+3,Moz Links API,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://dc8hdnsmzapvm.cloudfront.net/help/links-api
+3,Mwmbl,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://developer.mwmbl.org/
+3,NetAPI,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://netapi.com/help/api/
+3,OONI,"Candidate only, check additional coverage, access and cost",Topic Research,https://docs.ooni.org/data/
+3,Open Page Rank,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://keywordseverywhere.com/openpagerank/
+3,Open Web Index,"Candidate only, check additional coverage, access and cost",Site Audit,https://openwebindex.eu/docs
+3,OpenSEO,"Candidate only, check additional coverage, access and cost",Topic Research,https://openseo.gg/
+3,OpenStreetMap Overpass,"Candidate only, check additional coverage, access and cost",Topic Research,https://wiki.openstreetmap.org/wiki/Overpass_API
+3,Parallel,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://parallel.ai/mcp
+3,Pipeworx SEO Keywords,"Candidate only, check additional coverage, access and cost",Topic Research,https://www.pipeworx.io/packs/seo-keywords/
+3,Qualys SSL Labs,"Candidate only, check additional coverage, access and cost",Site Audit,https://www.ssllabs.com/ssltest/
+3,QuanticData,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://quanticdata.io/serp-api/free-tier/
+3,Rank Prompt,"Candidate only, check additional coverage, access and cost",Dashboard / Organic Traffic Insights,https://rankprompt.com/integrations/rest-api/
+3,RankParse,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://rankparse.com/docs
+3,SE Ranking,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://help.seranking.com/hc/en-us/articles/28449005578012-SE-Ranking-API-Comparison-Project-API-vs-Data-API
+3,SEO Metrics API,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://seometricsapi.com/free-seo-api
+3,SEO PowerSuite,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://www.link-assistant.com/backlink-api.html
+3,SEO Review Tools,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://www.seoreviewtools.com/seo-api/
+3,SEOAPI.com crawler lists,"Candidate only, check additional coverage, access and cost",Site Audit,https://seoapi.com/
+3,SEOData.io,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://seodata.io/apis/keyword-data-api/
+3,SEOkicks,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://en.seokicks.de/backlink-api.html
+3,SISTRIX,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://www.sistrix.com/api/domain/domain-overview/
+3,Schema.org,"Candidate only, check additional coverage, access and cost",Site Audit,https://schema.org/
+3,Scrape.do,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://scrape.do/pricing/
+3,Scrapingdog,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://www.scrapingdog.com/google-apis/
+3,SearchApi,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://www.searchapi.io/
+3,Seobility,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://www.seobility.net/en/seo-api/
+3,Serper,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://serper.dev/
+3,Serply,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://serply.io/docs
+3,Serpstat,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://api-docs.serpstat.com/
+3,SignalForge,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://joinsignalforge.com/pricing
+3,Similarweb,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://developers.similarweb.com/docs/search-dataset
+3,SpyFu,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://www.spyfu.com/seo/overview
+3,Statcounter GlobalStats,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://gs.statcounter.com/
+3,Superclerk,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://superclerk.com/seo-api/
+3,Tavily,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://docs.tavily.com/documentation/keyless
+3,Tranco,Check endpoint availability again before integration,Backlinks / Referring Domains,https://tranco-list.eu/methodology
+3,Wappalyzer,"Candidate only, check additional coverage, access and cost",Site Audit,https://www.wappalyzer.com/api
+3,Webis query log archive,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://webis.de/data/aql-22.html
+3,Yep Search API,"Candidate only, check additional coverage, access and cost",Topic Research / Search Discovery,https://platform.yep.com/en/docs/
+3,Zenserp,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://zenserp.com/pricing-plans/
+3,Zutrix,"Candidate only, check additional coverage, access and cost",Domain Overview / Keyword Gap,https://zutrix.com/seo-api
+3,backlinks.sh,"Candidate only, check additional coverage, access and cost",Backlinks / Referring Domains,https://backlinks.sh/
+3,kwrds.ai,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://www.kwrds.ai/api
+3,seodata.dev,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://www.seodata.dev/
+3,serp.cloud,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://serp.cloud/
+3,serpstack,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://serpstack.com/
+3,urlscan.io,"Candidate only, check additional coverage, access and cost",Site Audit,https://docs.urlscan.io/apis/urlscan-openapi/search
+4,IndexNow,Separate opt-in required for write actions,Dashboard / Organic Traffic Insights,https://www.indexnow.org/faq
