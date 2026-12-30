@@ -57,7 +57,7 @@ def cmd_crawl(args, input_fn=input):
     if inter and ask(f"Crawl {sitemap_url} now (one request at a time, {args.delay}s apart)?", "Y", input_fn).lower().startswith("n"):
         print("Cancelled.")
         return 1
-    cfg = crawl.CrawlConfig(sitemap=sitemap_url, out_dir="", delay=args.delay, retries=args.retries,
+    cfg = crawl.CrawlConfig.for_audit(sitemap=sitemap_url, out_dir="", delay=args.delay, retries=args.retries,
                             limit=args.limit, allow_local=args.allow_local, max_redirects=args.max_redirects,
                             robots=robots, content_selector=selector or "", exclude_selectors=args.exclude_selector or [],
                             skip_sitemap=args.skip_sitemap, config_file=args.config or "",
@@ -153,7 +153,7 @@ def cmd_audit(args, input_fn=input):
             raise ValueError("Provide the complete HTTP(S) website URL.")
         first = "https://" + first
     HttpOrigin.from_url(first)
-    cfg = crawl.CrawlConfig(
+    cfg = crawl.CrawlConfig.for_audit(
         first, "", kind="urls_file" if seeds else "website" if args.url else "sitemap",
         source=raw_input, seeds=tuple(seeds), allow_local=args.allow_local,
         link_crawl=args.link_crawl, limit=args.max_pages, max_depth=args.max_depth,
@@ -369,8 +369,8 @@ def build_parser():
     audit.add_argument("--allow-local", action="store_true", help="approve the selected origin for local/staging access")
     audit.add_argument("--max-pages", type=int, default=100)
     audit.add_argument("--max-depth", type=int, default=2)
-    audit.add_argument("--max-requests", type=int, default=500)
-    audit.add_argument("--max-seconds", type=float, default=300)
+    audit.add_argument("--max-requests", type=int)
+    audit.add_argument("--max-seconds", type=float)
     audit.add_argument("--max-bytes", type=int, default=5_000_000)
     audit.add_argument("--max-variants", type=int, default=5)
     audit.add_argument("--retries", type=int, default=2)

@@ -187,7 +187,7 @@ def site_clicks(history, project, detail, artifact, wanted):
     return {}
 
 
-def priority_pages(traffic, source):
+def priority_pages(traffic, source, count=500):
     """Only rank URLs. Discovery still requires a public sitemap match."""
     root = urlsplit(source)
     ranked = sorted(
@@ -207,7 +207,7 @@ def priority_pages(traffic, source):
         and urlsplit(url)[:2] == root[:2]
         and not urlsplit(url).query
         and not urlsplit(url).fragment
-    )[:500]
+    )[:count]
 
 
 def _scope_key(manifest, *, trend=False):

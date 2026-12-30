@@ -13,7 +13,7 @@
 {% for target in targets %}<option value="{{target.name}}"{% if values.get('target') == target.name %} selected{% endif %}>{{target.name}} · {{target.url}}</option>{% endfor %}
 </select>
 <label for="workflow-pages">Maximum pages</label>
-<input id="workflow-pages" name="page_limit" type="number" min="1" max="500" required value="{{values.get('page_limit', 100)}}">
+<input id="workflow-pages" name="page_limit" type="number" min="1" required value="{{values.get('page_limit', 100)}}">
 <label><input type="checkbox" name="links"{% if values.get('link_crawl') %} checked{% endif %}> Follow internal links if no sitemap is available</label>
 <button>Save workflow</button>
 </form>

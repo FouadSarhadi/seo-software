@@ -108,3 +108,20 @@ def test_review_context_upgrade_keeps_old_actions(tmp_path):
     history.save_task("site","new","page",action="Review",review_context={"audit":"original"})
     updated=history.save_task("site","new","page",action="Edited",review_context={"audit":"later"})
     assert json.loads(updated["review_context"])=={"audit":"original"}
+
+
+def test_expand_saved_audit_limit_preserves_workflows(tmp_path):
+    history = History(workspace(tmp_path))
+    history.path.parent.mkdir(parents=True, exist_ok=True)
+    upgrade = next(i for i, group in enumerate(MIGRATIONS) if "expanded_audit_workflows" in group[0])
+    with sqlite3.connect(history.path) as db:
+        for group in MIGRATIONS[:upgrade]:
+            for query in group:
+                db.execute(query)
+        db.execute(f"PRAGMA user_version={upgrade}")
+        db.execute("INSERT INTO projects VALUES ('shop')")
+        db.execute("INSERT INTO targets VALUES ('shop','store','website','https://example.org/')")
+        db.execute("INSERT INTO audit_workflows VALUES ('old','shop','store','weekly',500,1)")
+    assert history.audit_workflow("old")["page_limit"] == 500
+    history.save_audit_workflow("old", "shop", "store", "weekly", 50000, True, editing=True)
+    assert history.audit_workflow("old")["page_limit"] == 50000

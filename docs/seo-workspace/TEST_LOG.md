@@ -1,5 +1,10 @@
 # Sherlock developer regression log
 
+## SR2 • Store-sized page budgets and AI crawler visibility
+
+Local fixtures fetched the homepage and all 520 product pages exactly once per product. The final product showed all seven crawler decisions with GPTBot blocked and OAI-SearchBot allowed even with the optional llms.txt probe disabled. A separate discovery test queued 12,000 products plus the homepage without fetching product pages. The settings form accepted 50,000, rejected zero and displayed automatic checks. A migration test preserved a saved 500-page workflow and updated it to 50,000. Explicit request and time budgets still override automatic sizing. Both guides validated. No live site requests.
+
+
 ## SR2 • Site Audit prioritization, coverage and scoring
 
 Run the workspace check.py with tests/test_audit_intelligence.py, tests/test_sr2_site_audit.py, tests/test_studio_audit.py, tests/test_discovery.py, tests/test_history.py and tests/test_studio_entry.py. All 32 passed locally with one Starlette deprecation warning. Both generated guides passed validation. Practice journeys passed at desktop and phone widths.

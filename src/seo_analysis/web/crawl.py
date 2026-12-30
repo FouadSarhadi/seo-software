@@ -73,6 +73,18 @@ class CrawlConfig:
     expand: bool = False
     render_limit: int = 0
 
+    @classmethod
+    def for_audit(cls, *args, limit=100, max_requests=None, max_seconds=None, **kwargs):
+        """Scale run budgets with the requested inventory, respecting explicit overrides."""
+        if not 1 <= limit <= 2**63 - 1:
+            raise ValueError("Enter a positive page count within the storage range.")
+        return cls(
+            *args, limit=limit,
+            max_requests=max(500, limit * 3 + 100) if max_requests is None else max_requests,
+            max_seconds=min(86400, max(300, limit * 4 + 120)) if max_seconds is None else max_seconds,
+            **kwargs,
+        )
+
 
 class RobotsUnavailable(RuntimeError):
     pass
@@ -169,8 +181,8 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
     variants = load_variants(cfg.variants_file) if cfg.variants_file else {}
 
     fetcher = fetcher or Fetcher(cfg.user_agent, cfg.delay, cfg.timeout, cfg.retries, cfg.max_redirects, cfg.max_bytes, origin=origin, allow_local=cfg.allow_local, max_requests=cfg.max_requests, max_seconds=cfg.max_seconds, cancel=cancel)
-    if not 1 <= cfg.limit <= 10000 or cfg.max_depth < 0 or cfg.max_variants < 1:
-        raise ValueError("Choose 1–10000 pages, a nonnegative depth and a positive variant limit.")
+    if cfg.limit < 1 or cfg.max_depth < 0 or cfg.max_variants < 1:
+        raise ValueError("Choose a positive page count, a nonnegative depth and a positive variant limit.")
     log(f"Target {cfg.sitemap} | origin {origin.host}:{origin.port} | robots {cfg.robots} | "
         f"limits {cfg.limit} pages, depth {cfg.max_depth}, {cfg.max_requests} requests, "
         f"{cfg.max_seconds}s, {cfg.max_bytes} bytes/response | output {out}")

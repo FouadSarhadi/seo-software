@@ -64,7 +64,7 @@
 <button type="button" data-share="sa-share">Share</button>{% endif %}
 <button type="button" data-open="sa-config" aria-label="Audit settings">⚙</button></div></div>
 <div class="sa-meta"><bdi>{{ a.site }}</bdi><span>Updated {{ a.started[:10] }}</span>
-<span title="{{ setup.user_agent }}">HTTP crawler</span><span>{% if setup.render_limit %}Browser sample · up to {{ setup.render_limit }}{% else %}JS rendering disabled{% endif %}</span>
+<span title="{{ setup.user_agent }}">HTTP crawler</span><span>AI crawler checks · Always on</span><span>{% if setup.render_limit %}Browser sample · up to {{ setup.render_limit }}{% else %}JS rendering disabled{% endif %}</span>
 <span>Pages crawled {% if a.limited %}<b title="Limited crawl">⚠</b>{% endif %} {{ a.observed if a.observed is not none else '—' }}/{{ a.limit or '—' }}</span>
 <span>{{ a.status }}</span><a href="{{ seo_url('dashboard',project=project) }}">SEO Dashboard</a></div>
 {% if sa %}<dialog id="sa-share" class="sa-dialog"><form method="dialog"><button aria-label="Close">×</button></form>
@@ -96,13 +96,16 @@
 <form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
 <label>Source<select name="kind"><option value="website">Website</option><option value="sitemap" {% if setup.kind=='sitemap' %}selected{% endif %}>Sitemap</option></select></label>
 <label>Start URL<input required type="url" name="url" value="{{ setup.source or setup.sitemap or target }}"></label>
-<label>Page limit<input required type="number" name="limit" min="1" max="500" value="{{ setup.limit|default(100) }}"></label>
+<label>Page limit<input required type="number" name="limit" min="1" value="{{ setup.limit|default(100) }}"></label>
+<small>Enter your own page count, such as 25000 for a store. Request and time budgets scale with it. Runs stop after 24 hours at most. Large catalogs may need separate sitemaps.</small>
 <label>Max depth<input required type="number" name="depth" min="0" max="10" value="{{ setup.max_depth|default(2) }}"></label>
 <label><input type="checkbox" name="links" {% if setup.link_crawl|default(true) %}checked{% endif %}>Follow internal links</label>
 <label title="Website with internal links enabled. Reserve up to a quarter of the sample for clicked URLs found in the sitemap."><input type="checkbox" name="prioritize" {% if setup.priority_source|default(true) %}checked{% endif %}>Prioritize GSC pages</label>
 <label><input type="checkbox" name="expand" {% if setup.expand %}checked{% endif %}>Explore beyond sitemap</label>
 <label>Automatic JS checks<select name="render_limit">{% for n in [0,1,3,5] %}<option value="{{ n }}" {% if setup.render_limit|default(0)==n %}selected{% endif %}>{{ 'Off' if not n else 'First ' ~ n ~ ' eligible' }}</option>{% endfor %}</select></label>
 <small>Explore reserves up to one fifth of a full queue for same-site canonical targets, clicked GSC paths when prioritized, and links. JS checks run page scripts in a fresh offline browser with up to five same-site scripts per page.</small>
+<div style="flex-basis:100%"><strong>AI crawler checks · Always on</strong>
+<small>Sherlock checks robots.txt for seven search and AI agents on each page. See Overview → AI Search Health. The optional llms.txt check below is separate.</small></div>
 <label><input type="checkbox" name="guide" {% if setup.check_guide|default(true) %}checked{% endif %}>Check /llms.txt after the crawl</label><label><input type="checkbox" name="local">Allow local addresses</label><button name="op" value="start">Start audit</button></form>
 {% endif %}
 {% endif %}

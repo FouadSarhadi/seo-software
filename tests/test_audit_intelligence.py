@@ -15,7 +15,7 @@ def crawl(site, tmp_path, **options):
     History(ws).add_project("Example", website=site.base + "/")
     result = ToolRunner(ws).run(
         tools.AUDIT,
-        CrawlConfig(
+        CrawlConfig.for_audit(
             site.base + "/",
             "",
             kind="website",
@@ -230,3 +230,53 @@ def test_trend_survives_new_gsc_import():
     assert _scope_key(old, trend=True) == _scope_key(new, trend=True)
     assert _scope_key(old, trend=True) != _scope_key({"parameters": {}}, trend=True)
     assert not compatible(old, new)
+
+
+def test_store_crawl_and_automatic_ai_policy(site, tmp_path):
+    site.add("/robots.txt", "User-agent: GPTBot\nDisallow: /product/")
+    site.add("/", "<html><title>Shop</title></html>")
+    products = [f"/product/{i}" for i in range(520)]
+    site.add(
+        "/sitemap.xml",
+        "<urlset>" + "".join(f"<url><loc>{site.base}{p}</loc></url>" for p in products) + "</urlset>",
+        ctype="application/xml",
+    )
+    for p in products:
+        site.add(p, f"<html><title>{p}</title></html>")
+    _, result, audit = crawl(site, tmp_path, limit=521, check_guide=False)
+    assert len(audit.pages) == 521, result.warnings
+    assert all(site.hits[p] == 1 for p in products)
+    assert not site.hits["/llms.txt"]
+    last = audit.pages[-1].agent_access
+    assert len(last) == 7 and not last["GPTBot"]["allowed"] and last["OAI-SearchBot"]["allowed"]
+
+
+def test_large_store_budgets():
+    cfg = CrawlConfig.for_audit("https://example.org", "", limit=50000)
+    assert cfg.max_requests > cfg.limit and 25000 < cfg.max_seconds <= 86400
+    explicit = CrawlConfig.for_audit("https://example.org", "", limit=50000, max_requests=10, max_seconds=60)
+    assert (explicit.max_requests, explicit.max_seconds) == (10, 60)
+
+
+def test_large_store_inventory(site):
+    from seo_analysis.core.network import HttpOrigin
+    from seo_analysis.web.discovery import Discovery
+    from seo_analysis.web.fetch import Fetcher
+    from seo_analysis.web.robots import RobotsPolicy
+
+    count = 12000
+    site.add(
+        "/sitemap.xml",
+        "<urlset>" + "".join(f"<url><loc>{site.base}/item/{i}</loc></url>" for i in range(count)) + "</urlset>",
+        ctype="application/xml",
+    )
+    cfg = CrawlConfig.for_audit(site.base + "/", "", limit=50000, kind="website", link_crawl=True, expand=True)
+    fetcher = Fetcher(cfg.user_agent, delay=0, origin=HttpOrigin.from_url(site.base), allow_local=True)
+    try:
+        inventory = Discovery(cfg, fetcher)
+        inventory.discover(RobotsPolicy.allow_all())
+        assert len(inventory.queue) == count + 1
+        assert len(inventory.extra.listed) == count
+        assert not inventory.extra.truncated
+    finally:
+        fetcher.session.close()

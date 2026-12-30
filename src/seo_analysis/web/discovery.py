@@ -103,16 +103,21 @@ class Discovery:
                 urljoin(cfg.sitemap, path) for path in cfg.sitemap_paths]))
         declared = set(policy.sitemaps) if cfg.kind == "website" else set()
         balanced = cfg.kind == "website" and cfg.link_crawl
+        # Read at least one extra entry so the report can flag a partial inventory.
+        capacity = max(10001, cfg.limit + 1)
+        max_entries = capacity if cfg.expand else (
+            min(capacity, cfg.limit * 12 + 1) if balanced else cfg.limit + 1
+        )
         for url in maps:
             if self.queue and url not in declared:
                 break
             entries, warnings, files = collect(self.fetcher, url, cfg.skip_sitemap,
-                                               max_entries=10001 if cfg.expand else min(10001, cfg.limit * 12 + 1) if balanced else cfg.limit + 1, cap=cfg.max_bytes)
+                                               max_entries=max_entries, cap=cfg.max_bytes)
             self.warnings.extend(warnings)
             self.files.extend(files)
             if files or url in declared:
                 self.incomplete_maps |= any(w.startswith(("cannot read", "malformed", "sitemap nesting", "sitemap queue")) for w in warnings)
-            if cfg.expand and len(entries)>=10001:
+            if cfg.expand and len(entries) >= capacity:
                 self.extra.truncated=True
             self.extra.listed.update(url_key(entry.url) for entry in entries)
             if balanced and entries:

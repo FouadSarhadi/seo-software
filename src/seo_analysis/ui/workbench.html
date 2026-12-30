@@ -272,7 +272,7 @@ p{overflow-wrap:anywhere}
 {{csrf()}}<label for="url">Website URL</label>
 <div class="line"><input id="url" name="url" type="url" required placeholder="https://example.org"><button>Run audit</button></div>
 <details><summary>Audit settings</summary>
-<p><label>Maximum pages <input type="number" name="pages" min="1" max="500" value="100"></label></p>
+<p><label>Maximum pages <input type="number" name="pages" min="1" value="100"></label></p>
 <small class="help" style="margin-left:0">The page cap bounds one crawl. Pages beyond the cap stay unassessed rather than counting as clean.</small>
 <label><input type="checkbox" name="links"> Follow internal links if no sitemap is available</label>
 <label><input type="checkbox" name="local" aria-describedby="local-help"> Allow local or private-network access for this audit</label>

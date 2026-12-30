@@ -146,6 +146,17 @@ MIGRATIONS = [
             total INTEGER NOT NULL, result TEXT, message TEXT)""",
         "CREATE INDEX studio_refresh_project ON studio_refresh_runs(project,service,started DESC)",
     ),
+    (
+        """CREATE TABLE expanded_audit_workflows (
+               id TEXT PRIMARY KEY, project TEXT NOT NULL, target TEXT NOT NULL, name TEXT NOT NULL,
+               page_limit INTEGER NOT NULL CHECK(page_limit >= 1),
+               link_crawl INTEGER NOT NULL CHECK(link_crawl IN (0, 1)), UNIQUE(project, name),
+               FOREIGN KEY(project, target) REFERENCES targets(project, name))""",
+        """INSERT INTO expanded_audit_workflows
+           SELECT id, project, target, name, page_limit, link_crawl FROM audit_workflows""",
+        "DROP TABLE audit_workflows",
+        "ALTER TABLE expanded_audit_workflows RENAME TO audit_workflows",
+    ),
 ]
 
 
@@ -281,8 +292,8 @@ class History:
         name = name.strip()
         if not name:
             raise ValueError("Enter a workflow name.")
-        if not 1 <= page_limit <= 500:
-            raise ValueError("Choose between 1 and 500 pages.")
+        if not 1 <= page_limit <= 2**63 - 1:
+            raise ValueError("Enter a positive whole number of pages.")
         with self.transaction() as db:
             if not db.execute("SELECT 1 FROM targets WHERE project=? AND name=?", (project, target)).fetchone():
                 raise ValueError("Choose a saved target from this project.")

@@ -123,7 +123,7 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             source, kind, follow = audit_scope({"parameters": settings})
             limit, depth = settings.get("limit"), settings.get("max_depth")
             if (kind not in ("website","sitemap") or not source or not isinstance(limit,int)
-                    or not 1 <= limit <= 500 or not isinstance(depth,int) or not 0 <= depth <= 10):
+                    or not 1 <= limit <= 2**63 - 1 or not isinstance(depth,int) or not 0 <= depth <= 10):
                 raise HTTPException(400, "Choose a bounded website or sitemap crawl.")
             if settings.get("allow_local") and f.get("local") != "on":
                 raise HTTPException(400, "Confirm local access again to verify this crawl.")
@@ -131,7 +131,7 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             seeds = ()
             if priority and settings.get("seed_file") == "seeds.json":
                 seeds = tuple(json.loads(artifact(detail(rid), "seeds.json").read_text("utf8")))
-            cfg = CrawlConfig(source, "", source=source, kind=kind, limit=limit, max_depth=depth,
+            cfg = CrawlConfig.for_audit(source, "", source=source, kind=kind, limit=limit, max_depth=depth,
                               seeds=seeds, priority_source=priority,
                               expand=settings.get("expand",False),render_limit=settings.get("render_limit",0),
                               link_crawl=bool(follow), allow_local=bool(settings.get("allow_local")),
@@ -147,7 +147,7 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     raise HTTPException(400,"Run the sample audit before applying a fix.")
             app.state.title_fixed = op == "practice-fix"
             url = app.state.practice_site
-            cfg = CrawlConfig(url, "", source=url, kind="website", limit=10, max_depth=1,
+            cfg = CrawlConfig.for_audit(url, "", source=url, kind="website", limit=10, max_depth=1,
                               link_crawl=True, allow_local=True,check_guide=True)
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
             if op == "practice-fix":
@@ -158,8 +158,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             try:
                 HttpOrigin.from_url(url or "")
                 limit, depth = int(f.get("limit", "")), int(f.get("depth", ""))
-                if not 1 <= limit <= 500 or not 0 <= depth <= 10:
-                    raise ValueError("Choose 1-500 pages and depth 0-10.")
+                if not 1 <= limit <= 2**63 - 1 or not 0 <= depth <= 10:
+                    raise ValueError("Enter a positive whole number of pages and depth 0-10.")
             except ValueError as exc:
                 raise HTTPException(400, str(exc)) from exc
             kind = f.get("kind","website")
@@ -172,8 +172,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             traffic = {}
             if (expand or (kind == "website" and f.get("links"))) and f.get("prioritize") == "on":
                 traffic = await run_in_threadpool(sa.site_clicks,history,project,detail,artifact,None)
-            seeds = sa.priority_pages(traffic,url)
-            cfg = CrawlConfig(url, "", source=url, kind=kind, limit=limit, max_depth=depth,
+            seeds = sa.priority_pages(traffic, url, max(500, limit))
+            cfg = CrawlConfig.for_audit(url, "", source=url, kind=kind, limit=limit, max_depth=depth,
                               expand=expand,render_limit=int(render_limit),
                               seeds=seeds,priority_source=traffic["source"] if seeds else "",
                               link_crawl=bool(f.get("links")), allow_local=f.get("local") == "on",

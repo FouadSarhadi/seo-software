@@ -1185,11 +1185,11 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
     def page_limit(value):
         try:
             limit = int(value)
-            if 1 <= limit <= 500:
+            if 1 <= limit <= 2**63 - 1:
                 return limit
         except ValueError:
             pass
-        raise ValueError("Choose between 1 and 500 pages.")
+        raise ValueError("Enter a positive whole number of pages.")
 
     def workflow_detail(workflow_id):
         try:
@@ -1252,7 +1252,7 @@ def build_host(workspace, port, workbench_path, install_reports, *, studio_scrip
             pages = page_limit(f.get("pages", 100))
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
-        cfg = CrawlConfig(url, "", source=url, kind=selection["kind"] if selection else "website",
+        cfg = CrawlConfig.for_audit(url, "", source=url, kind=selection["kind"] if selection else "website",
                           limit=pages, link_crawl=f.get("links") == "on", allow_local=f.get("local") == "on")
         return start_audit(partial(ToolRunner(workspace).run, tools.AUDIT, cfg, project=project, saved_target=saved))
 

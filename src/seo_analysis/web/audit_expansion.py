@@ -79,7 +79,7 @@ class Expansion:
         key = url_key(clean)
         if key in discovery.seen or key in self.listed:
             return
-        if len(self.pending) >= 10000 and key not in self.pending:
+        if len(self.pending) >= max(10000, discovery.cfg.limit) and key not in self.pending:
             self.truncated = True
             return
         order = {"Canonical": 0, "GSC candidate": 1, "Internal link": 2}

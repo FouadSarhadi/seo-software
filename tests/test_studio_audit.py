@@ -276,7 +276,11 @@ def test_cancel_queue(tmp_path):
                           headers={"Origin": ORIGIN}, follow_redirects=False)
 
         try:
-            setup = dict(op="start", project="Second", url="https://example.org", depth=1, limit=1)
+            form = BeautifulSoup(c.get(ROOT+"?project=Second&setup=1").text, "html.parser")
+            assert "AI crawler checks" in form.get_text() and "Always on" in form.get_text()
+            assert "max" not in form.select_one('[name="limit"]').attrs
+            setup = dict(op="start", project="Second", url="https://example.org", depth=1, limit=50000)
+            assert submit(**dict(setup, limit=0)).status_code == 400
             response = submit(**setup)
             assert response.status_code == 303
             assert submit(**setup).status_code == 409

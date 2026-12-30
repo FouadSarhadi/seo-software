@@ -13,7 +13,7 @@ def run_saved_audit(workspace, saved, *, allow_local=False, log=print, cancel=No
     workflow_id = saved["id"]
     if UUID(workflow_id).hex != workflow_id:
         raise ValueError("Invalid audit workflow ID.")
-    config = CrawlConfig(saved["url"], "", source=saved["url"], kind=saved["kind"], limit=saved["page_limit"],
+    config = CrawlConfig.for_audit(saved["url"], "", source=saved["url"], kind=saved["kind"], limit=saved["page_limit"],
                          link_crawl=bool(saved["link_crawl"]), allow_local=allow_local)
     lock = FileLock(str(workspace.data_dir / f".audit-workflow-{workflow_id}.lock"), timeout=0)
     try:

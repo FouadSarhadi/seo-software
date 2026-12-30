@@ -1,6 +1,6 @@
 # Sherlock Site Audit
 
-Open SEO > Site Audit for the project table. Set up a website or sitemap crawl, choose a page cap (1–500) and depth (0–10), and enable link discovery if needed. Local addresses require explicit opt-in on every run. Jobs share one worker with the existing audit tools. The queue is process-local and limited to ten active or waiting jobs, one per Sherlock project. Cancellation is cooperative. Retry starts a fresh crawl.
+Open SEO > Site Audit for the project table. Set up a website or sitemap crawl, choose a positive page count and depth (0–10), and enable link discovery if needed. Local addresses require explicit opt-in on every run. Jobs share one worker with the existing audit tools. The queue is process-local and limited to ten active or waiting jobs, one per Sherlock project. Cancellation is cooperative. Retry starts a fresh crawl.
 
 Open the dated report and choose Issues or Themes, then an affected URL. Review decisions use the existing project, rule and requested URL identity. The evidence fingerprint flags changes to the page's existing review fields. A decision does not remove a finding. Local health measures observed pages without findings and is not a Semrush score.
 
