@@ -1,6 +1,10 @@
 <div class="dp-panel" id="query-import">
 <h2>Bing & Yandex query performance</h2>
-<p>Use a UTF-8 CSV with columns <b>Query, Clicks, Impressions</b>. Rename headers if needed. Use one row per query, whole counts and one reporting period. Up to 50,000 rows or 5 MB.</p>
+<details open><summary>Where do I get this file?</summary>
+<ol><li>Open <a href="https://www.bing.com/webmasters/" target="_blank" rel="noopener noreferrer">Bing Webmaster Tools</a> → Search Performance → Keywords, or <a href="https://webmaster.yandex.com/site/efficiency/statistics/" target="_blank" rel="noopener noreferrer">Yandex Webmaster → Query statistics</a>. Select your site.</li>
+<li>Choose one date range. Leave country and device unrestricted for the full audience. Export the query table. If you get a workbook, save the query sheet as CSV UTF-8.</li>
+<li>Choose the same source and dates below. Describe any filters in the scope field. Pick the CSV and click Analyze queries.</li></ol></details>
+<p>Use a UTF-8 or UTF-16 CSV with columns <b>Query, Clicks, Impressions</b>. Keyword, Keywords, Search query and common Russian and Persian column names are recognized automatically. Rename other headers if needed. Use one row per query, whole counts and one reporting period. Up to 50,000 rows or 5 MB.</p>
 <form class="controls" method="post" enctype="multipart/form-data" action="/seo/data-providers/queries">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}">
 <label>Source<select name="engine"><option>Bing Webmaster Tools</option><option>Yandex Webmaster</option></select></label>

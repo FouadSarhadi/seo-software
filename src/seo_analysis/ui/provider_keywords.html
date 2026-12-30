@@ -1,4 +1,9 @@
-<p>Import a dated export from Google Ads Keyword Planner, Trends related queries, Keywordchi or a keyword platform. Use Keyword or کلمه کلیدی. For monthly searches, organic difficulty and dollar CPC, use Volume, KD % and CPC (USD). Leave missing values blank. Use fa-IR for Persian in Iran.</p>
+<details open><summary>Get a keyword file</summary><ul>
+<li><a href="https://ads.google.com/aw/keywordplanner/home" target="_blank" rel="noopener noreferrer">Google Ads → Keyword Planner</a> → Discover new keywords. Enter your seed, choose your audience, get results and download keyword ideas as CSV. Use an existing account with access.</li>
+<li><a href="https://trends.google.com/trends/explore" target="_blank" rel="noopener noreferrer">Google Trends → Explore</a>. Enter the topic, choose Worldwide or an explicit location and download the <strong>Related queries</strong> table. The chart over time is a different file. Interest is relative.</li>
+<li>For Semrush, Ahrefs or a regional tool, open its keyword results and export the table as CSV or Excel. Keep the header row. Only use data you have permission to export.</li></ul>
+<p>Choose the file, enter its source, date and any known scope below. Click Import to open Keyword Magic. No export available? <a href="{{ seo_url('data-providers',project=project,panel='collect') }}">Collect keywords directly</a>.</p></details>
+<p>Import a dated export from Google Ads Keyword Planner, Trends related queries, Keywordchi or a keyword platform. Use Keyword or کلمه کلیدی. For monthly searches, organic difficulty and dollar CPC, use Volume, KD % and CPC (USD). Leave missing values blank. Use fa-IR only for an explicitly Iranian dataset. Leave unknown scope blank.</p>
 <small>JSON support includes Google Ads historical metrics, SerpApi questions and related searches, Brave suggestions and DataForSEO Labs keyword items. Use only exports you can store locally.</small>
 <form class="controls" action="/seo/discovery/import" method="post" enctype="multipart/form-data">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="report" value="{{ keyword_destination|default(report) }}">

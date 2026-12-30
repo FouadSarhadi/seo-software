@@ -1,5 +1,11 @@
 # Sherlock developer regression log
 
+## SR2 • Desktop automated keyword collection
+
+48 focused tests passed. Verified cycle suppression, provider family grouping, exact site matches, isolation of local phrases, UTF-16 query exports, Excel and CSV downloads, saved replay and Keyword Magic handoff. Type checks and Ruff passed during development. Checked the provider sections at 1440 px in Edge. No mobile run.
+
+A live English flow in a disposable project returned 119 rows. The workbook contained 120 rows including its header. Keyword Magic opened successfully. The Persian trial ran six distinct lookups without a country hint. Independently summed daily clicks for exact matches and impressions for the displayed local-only sample against the saved report. No account refresh or site changes. Counts fluctuate. Keep private keywords and traffic outside Git.
+
 ## SR2 • Data providers
 
 45 focused tests passed across provider imports, keyword research and forecast checks. Fixtures cover domain rejection before requests, partial service failure, DNS deduplication, cross-project isolation, saved snapshot replay, Persian query text, duplicates, impossible counts, sparse impressions and reference-only terms. Edge rendered all four sections at 390 and 1440 pixels without document overflow.

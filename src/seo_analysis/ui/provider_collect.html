@@ -1,0 +1,34 @@
+<h2>Collect keyword evidence</h2>
+<p>Start with one topic. Sherlock removes repeats, checks related phrases and saves a Keyword Magic list when suggestions are available.</p>
+<form class="dp-panel" action="/seo/data-providers/collect" method="post" enctype="multipart/form-data">
+{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<div class="controls"><label>Topic<input dir="auto" name="seed" required maxlength="150" placeholder="e.g. اتوماسیون اداری"></label>
+<label>Language code<input name="language" value="fa" required pattern="[a-zA-Z]{2,3}" size="4"></label>
+<label>Country hint (optional)<input name="country" placeholder="No country filter" pattern="[a-zA-Z]{2}"></label></div>
+<p>Leave country blank for Persian across locations. Services can still localize results. A VPN can affect location.</p>
+<div class="controls">{% for name in feeds %}<label><input type="checkbox" name="feed" value="{{ name }}" {% if name in defaults %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
+<p><label><input type="checkbox" name="expand" checked> Follow up to three new suggestions, skipping loops</label></p>
+<p><label><input type="checkbox" name="questions"> Also try two question prompts in Persian or English</label></p>
+<p><label><input type="checkbox" name="owned" checked> Compare with saved Search Console locally</label></p>
+<button>Collect and save</button> <small>Expansion can take a minute. Wait for the report before starting again.</small>
+<small>Selected services receive your topic and public follow-ups. No project exports are sent. Crossref supplies reference titles only.</small>
+</form>
+{% if observation %}
+{% set result=observation.collection %}
+<h2><bdi>{{ result.seed }}</bdi> · {{ result.language }} · {{ result.country or 'No country hint' }} · {{ result.observed[:16] }} UTC</h2>
+<p>{{ result.rows|length }} unique phrases · {{ result.repeated }} found by multiple provider families · {{ result.questions }} possible questions</p>
+<p>Download all phrases · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='csv') }}">CSV</a> · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='xlsx') }}">Excel</a></p>
+{% if result.catalog %}<a class="button" href="{{ seo_url('keyword-magic-tool',project=project,catalog=result.catalog,seed=result.seed,mode='all') }}">Open in Keyword Magic</a>{% else %}<p>No relevant autocomplete results. Try a broader topic or another source.</p>{% endif %}
+{% if result.owned %}<p>Exact matches from Search Console · {{ result.owned.period_start }} to {{ result.owned.observed }} · saved property scope. Blank means unobserved.</p>
+{% elif result.requested_site %}<p>No usable saved report for this property. <a href="{{ seo_url('dashboard',project=project,google='sync') }}#gsc-setup">Check Search Console</a></p>{% endif %}
+<details class="dp-panel" open><summary>Collection log</summary>{% for attempt in result.attempts %}<p><bdi>{{ attempt.seed }}</bdi> — {% for name,count in attempt.counts.items() %}{{ name }} {{ count if count is not none else 'unavailable' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endfor %}</details>
+<small>Google surfaces count as one family. Agreement measures wording, not search volume. Clicks and impressions belong to the site.</small>
+<div class="table"><table><thead><tr><th>Phrase</th><th>Sources</th><th>Families</th><th>Clicks</th><th>Impressions</th></tr></thead>
+<tbody>{% for row in result.rows %}<tr><td dir="auto">{{ row.term }}{% if row.variants|length>1 %}<details><summary>Spellings</summary>{{ row.variants|join(' · ') }}</details>{% endif %}</td><td>{{ row.sources|join(' · ') }}</td><td>{{ row.families }}</td><td>{{ row.clicks if row.clicks is not none else '—' }}</td><td>{{ row.impressions if row.impressions is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+{% if result.local %}<details class="dp-panel"><summary>{{ result.site_only }} additional Search Console phrases · top 100 by impressions</summary>
+<form action="/seo/discovery/owned" method="post">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="source" value="{{ result.owned.gsc }}"><input type="hidden" name="span" value="0"><input type="hidden" name="seed" value="{{ result.seed }}">
+<button>Explore site queries in Keyword Magic</button></form>
+{% for row in result.local[:100] %}<p><bdi>{{ row.query }}</bdi> · {{ row.site_impressions }} impressions · {{ row.site_clicks }} clicks</p>{% endfor %}</details>{% endif %}
+{% endif %}
+{% for s in snapshots if s.parameters.topic %}{% if loop.first %}<h2>Saved collections</h2>{% endif %}<p><a href="{{ seo_url('data-providers',project=project,snapshot=s.id) }}"><bdi>{{ s.parameters.topic }}</bdi> · {{ s.parameters.observed[:19] }} UTC</a></p>{% endfor %}

@@ -1,5 +1,7 @@
 # SR2 development workflow
 
+Desktop is the current verification target. Defer dedicated mobile runs until requested or necessary. Preserve reported search device dimensions. Sherlock is a private tool. Prefer automated source checks and local replay with public seeds or consented data. Validate source quality before starting another report.
+
 Use the [active roadmap](REMAINING_ROADMAP.md). This document changes the working method. It does not enable a scheduler, install tools, change CI configuration or grant push or spending permission.
 
 ## One plan for every development run
@@ -20,7 +22,7 @@ The difference is how to handle missing input. In conversation ask for the small
 
 Treat each workflow as three separate questions. Can the user complete it with reliable data? Does every screen use the familiar navigation, report hierarchy, controls and transitions? Is the whole journey ready for someone to try unaided? Record a concrete gap for each unanswered question. Never use a passing route test or an aggregate score to answer the second or third question.
 
-Before delivery compare representative populated states locally against the saved pages at the same desktop width. Check empty states, keyboard access, smaller screens and Persian text in Sherlock. Use synthetic data for repeatable browser checks in CI. Keep comparisons and screenshots private. Reuse unchanged comparisons and revisit them when the layout or task changes. Build only supported actions and distinguish our own data from commercial estimates.
+Before delivery compare representative populated states locally against the saved pages at the same desktop width. Check empty states, keyboard access and Persian text in Sherlock. Use synthetic data for repeatable browser checks in CI. Keep comparisons and screenshots private. Reuse unchanged comparisons and revisit them when the layout or task changes. Build only supported actions and distinguish our own data from commercial estimates.
 
 On SR2 offer manual testing after each mapped tab. Record cross-tab dependencies for the relevant later review. Prioritize a screen that breaks familiarity over a secondary feature. Keep working without routine sign-off. The later user review should be a few ordinary SEO tasks without instructions for finding the controls.
 
@@ -30,7 +32,7 @@ On SR2 offer manual testing after each mapped tab. Record cross-tab dependencies
 |---|---|---|
 | Analysis or parsing change | Focused fixture tests, a known answer, failure and coverage cases | Full suite at next approved push |
 | One report or route | Focused tests and affected browser journey if interaction changed. Include cross-report callers | Shared Sherlock check in CI |
-| Shared templates, navigation, chart or table behavior | Pilot plus affected journeys, desktop and mobile, keyboard and mixed-script review. Full sweep locally only for broad risk or a private milestone without CI | Synthetic Sherlock regression and guide checks |
+| Shared templates, navigation, chart or table behavior | Pilot plus affected journeys, desktop, keyboard and mixed-script review. Full sweep locally only for broad risk or a private milestone without CI | Synthetic Sherlock regression and guide checks |
 | Storage or acquisition | Isolation, invalid inputs, replay, restart, cancellation and stale results as relevant | Matrix tests. Large synthetic benchmarks at scale milestones |
 | Text or planning only | Link and consistency review, whitespace check | No local application sweep |
 | Help changed | Update the shared guide source. Regenerate when instructions change. Validate extracted content and structure | Visual guide review only for template/layout changes, suspected overflow or final delivery |

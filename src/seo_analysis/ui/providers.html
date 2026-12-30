@@ -24,7 +24,7 @@
 </style>
 <div class="dp">
 <nav class="dp-nav" aria-label="Data providers">
-{% for key,title in [('sources','Connections'),('imports','Import data'),('research','Public data'),('advanced','Forecast checks')] %}
+{% for key,title in [('sources','Connections'),('collect','Collect keywords'),('imports','Import data'),('research','Public data'),('advanced','Forecast checks')] %}
 <a href="{{ seo_url('data-providers',project=project,panel=key) }}" {% if panel==key %}aria-current="page"{% endif %}>{{ title }}</a>
 {% endfor %}</nav>
 <div {% if panel!='sources' %}hidden{% endif %}>
@@ -64,6 +64,7 @@
 <div class="dp-panel" id="serp-upload">
 <section>
 <h2>Import saved Google searches</h2>
+<p>Open <a href="https://serpapi.com/searches" target="_blank" rel="noopener noreferrer">SerpApi search history</a> and choose an existing Google search. Save the full JSON response. Enter the domain and settings used for that search below, confirm them and click Import results. No new paid request is required.</p>
 <p>Use a SerpApi JSON file with one response or a list. Combine dates in one file to track positions. Use the same country, language and device throughout.</p>
 <form action="/seo/data-providers" method="post" enctype="multipart/form-data">
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
@@ -143,5 +144,6 @@
 {% endfor %}{% endif %}</section>
 
 </div>
+{% if panel=='collect' %}{% include 'provider_collect.html' %}{% endif %}
 {% if panel=='research' %}{% include 'provider_public.html' %}{% endif %}
 </div>{% endif %}

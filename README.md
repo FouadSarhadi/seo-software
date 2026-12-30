@@ -1,5 +1,7 @@
 # Sherlock
 
+**Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](docs/seo-workspace/PROVIDER_PLAN.md).
+
 ## Start Sherlock on SR2
 
 On Windows, open [Start Sherlock.bat](Start%20Sherlock.bat) for your projects or [Try Sherlock.bat](Try%20Sherlock.bat) for disposable examples. The checkout folder still ends in SR. The active branch is SR2.

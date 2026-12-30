@@ -18,4 +18,4 @@
 {% elif item.state=='Unavailable' %}<p>The service did not return usable data. Try again later.</p>{% endif %}
 <small>{{ {'status':'Compare dates with Search Console. Overlap alone cannot explain a traffic change.', 'archive':'A capture date does not establish when the site launched.', 'dns':'One resolver view. Missing IPv6 alone is not an SEO error.'}[item.key] }}</small></div>
 {% endfor %}{% endif %}
-{% set checks=snapshots|rejectattr('parameters.engine')|list %}{% if checks %}<h2>Saved checks</h2>{% for s in checks %}<p><a href="{{ seo_url('data-providers',project=project,snapshot=s.id) }}">{{ s.parameters.domain or 'Global' }} · {{ s.parameters.observed[:19]|replace('T',' ') }} UTC</a></p>{% endfor %}{% endif %}
+{% set checks=snapshots|rejectattr('parameters.engine')|rejectattr('parameters.topic')|list %}{% if checks %}<h2>Saved checks</h2>{% for s in checks %}<p><a href="{{ seo_url('data-providers',project=project,snapshot=s.id) }}">{{ s.parameters.domain or 'Global' }} · {{ s.parameters.observed[:19]|replace('T',' ') }} UTC</a></p>{% endfor %}{% endif %}

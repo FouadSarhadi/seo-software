@@ -1,5 +1,7 @@
 # Sherlock product roadmap | SR2
 
+**Current priority — validate data acquisition before advancing to more tabs.** Follow the evidence gates in [the source plan](PROVIDER_PLAN.md). Desktop checks only for now. Keep language, country hints and observed geography distinct. The tab order below resumes after the evidence review.
+
 **Data providers** now has a [source inventory and ordered wiring plan](PROVIDER_PLAN.md). The new keyword feeds already appear in Keyword Magic. Keep engine-specific CSV reports and public snapshots separate until their destination tabs have scope filters, provenance and missing-data handling.
 
 ## Current checkpoint

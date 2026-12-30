@@ -1,5 +1,7 @@
 # Sherlock documentation
 
+**Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](PROVIDER_PLAN.md).
+
 [Data providers](PROVIDER_PLAN.md) · [Prioritized source inventory](PROVIDER_INVENTORY.csv)
 
 **SR2** · [Keyword Magic Tool](SR2_KEYWORD_MAGIC.md) · [Site Audit](SR2_SITE_AUDIT.md) · [Connect Search Console](OWNER_REVIEW.md)

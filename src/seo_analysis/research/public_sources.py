@@ -86,9 +86,13 @@ def query_report(raw, engine, site, start, end, scope):
             or not date.fromisoformat(start) <= date.fromisoformat(end) <= datetime.now(timezone.utc).date()):
         raise ValueError
     host = domain(site)
-    text = raw.decode("utf-8-sig")
+    text = raw.decode("utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig")
     reader = csv.reader(StringIO(text), dialect=csv.Sniffer().sniff(text[:8192], delimiters=",;\t"))
-    headers = [v.strip().lower() for v in next(reader, [])]
+    aliases = {"keyword": "query", "keywords": "query", "search query": "query",
+               "top queries": "query", "запрос": "query", "поисковый запрос": "query",
+               "клики": "clicks", "показы": "impressions", "کلیک": "clicks",
+               "نمایش": "impressions", "عبارت": "query"}
+    headers = [aliases.get(v.strip().lower(), v.strip().lower()) for v in next(reader, [])]
     if len(headers) != len(set(headers)):
         raise ValueError
     cols = [headers.index(k) for k in ("query", "clicks", "impressions")]

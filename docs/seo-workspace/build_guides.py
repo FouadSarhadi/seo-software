@@ -78,7 +78,7 @@ def guide(testing, check=False):
     step(doc,"6. Check your results.","Expect 207 clicks over 27 days. January 8 has no reading. Open a Pages row to check its source.")
     step(doc,"7. Try rankings.","Open Data providers → Import data. Import example-serpapi.json for example.test with IR, fa and mobile. Confirm the sample settings. Open Position Changes to see a keyword move from 2 to 1.")
     step(doc,"8. Find a decline.","For a synced site, choose Last 28 days. Open a losing page and select a query. Its clicks are already part of the page total.")
-    step(doc,"9. Track a phrase.","In Keyword Magic, try New research. Preview a keyword, then use + to save it. Add site performance brings in clicks for matching queries.")
+    step(doc,"9. Track a phrase.","Open Data providers → Collect keywords. Enter a topic and language. Leave country blank for broad discovery. Collect and save, then open Keyword Magic or download Excel.")
     step(doc,"10. Check an estimate.","In Data providers → Forecast checks, try w8d-check.csv under Check prediction accuracy. Use Match forecasts to outcomes for separate files.")
     doc.add_heading("Find your way around",2)
     doc.add_paragraph("Use Switch to change sites. Press Ctrl+K to analyze a website or keyword. Use the menu button on a phone. Hover over a ? or press it for help. Escape closes it.")

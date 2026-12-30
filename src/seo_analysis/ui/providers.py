@@ -13,7 +13,7 @@ from seo_analysis.research.providers import read_serpapi
 from seo_analysis.ui.discovery import FILE, TOOL
 from seo_analysis.ui.seo_reports import publish, report_url, save_bundle
 from seo_analysis.ui.uploads import export_form
-from seo_analysis.research import public_sources, reliability, window_check
+from seo_analysis.research import collection, public_sources, reliability, window_check
 from seo_analysis.ui.keyword_routes import table_export
 
 
@@ -86,6 +86,57 @@ def register_providers(app, history, render, verify, detail, artifact):
                 reliability.FILE,report,{"model":report["model"]},{"rows":len(report["rows"])})
             return RedirectResponse(report_url("data-providers",project=project,validation=rid)+"#validation",303)
 
+    def research(project, seed, language, country, feeds, expand, use_site, questions):
+        from seo_analysis.ui.dashboard import catalog, snapshot_bytes, parse_snapshot, FILE as performance
+        from seo_analysis.research.owned import mapping
+        from seo_analysis.research.owned_keywords import build_catalog
+        from seo_analysis.research.keyword_suggestions import SUGGEST
+        from seo_analysis.ui.magic_sources import suggestions_file
+
+        owned = None
+        if use_site:
+            for rid, choice in catalog(history, project).items():
+                if not choice["native"] or choice["status"] != "succeeded":
+                    continue
+                if mapping(history.targets(project), choice["property"], history.google_connection(project, "gsc")) != "Matches project website":
+                    continue
+                try:
+                    run = detail(rid)
+                    raw, _ = snapshot_bytes(run, performance, artifact)
+                    owned = build_catalog(parse_snapshot(raw, run), rid, 0)
+                except (HTTPException, ValueError, KeyError, TypeError, OSError):
+                    continue
+                break
+        report = collection.collect(seed, language, country, feeds, expand, owned, questions)
+        report["requested_site"] = use_site
+        items = [dict(term=r["term"], sources=r["sources"], surfaces=["Autocomplete"])
+                 for r in report["rows"] if r["families"]]
+        if items:
+            data = suggestions_file(report["seed"], items, language, country)
+            data["source"]["locale"] = language + ("-" + country if country else "")
+            identity = sha256(json.dumps([project, SUGGEST, data], sort_keys=True).encode()).hexdigest()
+            report["catalog"] = publish(history, project, identity, SUGGEST, "dataset.json", data,
+                                        data["source"], {"rows": len(data["rows"])})
+        return dict(version=1, observed=report["observed"], domain="", collection=report,
+                    results=report["attempts"])
+
+    @app.post("/seo/data-providers/collect")
+    async def run_collection(request: Request):
+        async with export_form(request) as f:
+            verify(f.get("token"))
+            project = f.get("project")
+            if project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            try:
+                data = await run_in_threadpool(
+                    research, project, f.get("seed", "").strip(), f.get("language", "").strip().lower(),
+                    f.get("country", "").strip().upper(), f.getlist("feed"), bool(f.get("expand")),
+                    bool(f.get("owned")), bool(f.get("questions")),
+                )
+            except (ValueError, TypeError, AttributeError):
+                raise HTTPException(400, "Use a specific topic, a language code and an optional two-letter country.") from None
+        return await store_snapshot(project, data)
+
     @app.post("/seo/data-providers/queries")
     async def import_queries(request: Request):
         async with export_form(request) as f:
@@ -125,7 +176,7 @@ def register_providers(app, history, render, verify, detail, artifact):
         identity = sha256(json.dumps([project, public_sources.TOOL, data]).encode()).hexdigest()
         rid = await run_in_threadpool(
             publish, history, project, identity, public_sources.TOOL, public_sources.FILE, data,
-            {"domain": data["domain"], "observed": data["observed"], "engine": data.get("engine", "")}, {"providers": len(data["results"])},
+            {"domain": data["domain"], "observed": data["observed"], "engine": data.get("engine", ""), "topic": data.get("collection", {}).get("seed", "")}, {"providers": len(data["results"])},
         )
         return RedirectResponse(report_url("data-providers", project=project, snapshot=rid), 303)
 
@@ -196,11 +247,16 @@ def register_providers(app, history, render, verify, detail, artifact):
         elif dataset:
             panel = "imports"
         elif snapshot:
-            panel = "imports" if observation and observation.get("engine") else "research"
-        elif panel not in ("imports", "research", "advanced"):
+            if export in ("csv", "xlsx") and observation and observation.get("collection"):
+                return table_export("keyword-evidence",
+                    ["Keyword", "Sources", "Suggestion families", "Parent searches", "Variants", "Possible question",
+                     "Site clicks", "Site impressions", "Topic", "Collected UTC", "Language hint", "Country hint",
+                     "Site start", "Site end"], collection.export_rows(observation["collection"]), export)
+            panel = "collect" if observation and observation.get("collection") else "imports" if observation and observation.get("engine") else "research"
+        elif panel not in ("collect", "imports", "research", "advanced"):
             panel = "sources"
         return render("seo_report", report="data-providers", panel=panel, snapshots=snapshots,
-                      observation=observation, title="Data providers", selected=selected,
+                      observation=observation, snapshot=snapshot, feeds=collection.FEEDS, defaults=collection.DEFAULT, title="Data providers", selected=selected,
                       validation=validation,review=report,reviews=reviews,
                       windows=windows,matched=matched,checks=checks,outcome=outcome,
                       window_page=window_page,window_pages=window_pages,

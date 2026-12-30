@@ -1,5 +1,24 @@
 # Provider strategy and position comparison
 
+## Collect keywords
+
+Open Data providers → Collect keywords. Use a public topic such as olive oil or اتوماسیون اداری. Enter en or fa. Leave country blank to omit the explicit country hint. A blank hint cannot remove localization from the network or service. Never infer residence from language, IP or a search property. Keep the observed scope of imported metrics.
+
+Click Collect and save once. Selected feeds receive the seed. Up to two optional question prompts and three distinct autocomplete branches are tried. Crossref only receives the initial topic. Terms must contain the significant seed tokens. Spelling folds support discovery only. Each run retains the attempted searches, failures, spellings and source labels. Reopening the report is local.
+
+Google web, YouTube, image and shopping suggestions use the same unofficial autocomplete endpoint with different requested surfaces. A surface hint may be ignored. They count as one family. Agreement is a discovery heuristic, not an independent sample or demand estimate. Crossref titles are reference material. They do not drive expansion or enter Keyword Magic on their own.
+
+Search Console comparison uses the latest eligible saved complete Web report matching the project, up to 28 days. Check its displayed dates. Only identical query strings receive site clicks and impressions. Additional private terms are shown separately, never sent to suggestion feeds. CSV and Excel include all local rows. Treat downloads as private. A missing observation is not zero.
+
+### Evidence gates before further report development
+
+1. Retest several broad and narrow topics over different dates. Measure duplicate and off-topic rates in a reviewed sample. Add persisted change comparisons before describing historical trends.
+2. Compare actual Google Ads or other dated demand exports against identical query and scope pairs. Test Persian coverage without assuming an Iranian connection. Leave unsupported volume, CPC and difficulty blank.
+3. Compare dated browser observations against query, device, language and location. Require explicit confirmation of browser scope before using a capture for position history. Do not count multiple autocomplete surfaces as separate search engines.
+4. Evaluate organic ranking, backlink and competitor coverage separately. Account-backed feeds need authorized access and confirmed quotas. No new paid dependency is enabled.
+
+The catalogue below describes earlier provider capabilities. The collection workflow is the current source-first priority.
+
 ## Data providers on SR2
 
 Start with **Connections**. Choose Search Console for queries and clicks or Analytics for visits and engagement. Configured means a property is saved. Check the report date before relying on it. Opening the provider page makes no provider calls.
@@ -11,7 +30,7 @@ Start with **Connections**. Choose Search Console for queries and clicks or Anal
 
 ### Source priorities and report wiring
 
-The [127-entry inventory](PROVIDER_INVENTORY.csv) records one row per catalogue entry, including grouped sources. Its URLs are research leads, not certification. Priorities reflect expected incremental value and achievable access. Within a tier the list is alphabetical. 1 covers current workflows and gaps in their access, 2 prioritizes regional, first-party and open-data pilots, 3 holds alternatives for evaluation, 4 separates write actions.
+The [provider inventory including the 127 catalogue entries and Crossref](PROVIDER_INVENTORY.csv) records one row per catalogue entry, including grouped sources. Its URLs are research leads, not certification. Priorities reflect expected incremental value and achievable access. Within a tier the list is alphabetical. 1 covers current workflows and gaps in their access, 2 prioritizes regional, first-party and open-data pilots, 3 holds alternatives for evaluation, 4 separates write actions.
 
 | Order | Evidence and destination | Implementation and acceptance |
 |---|---|---|

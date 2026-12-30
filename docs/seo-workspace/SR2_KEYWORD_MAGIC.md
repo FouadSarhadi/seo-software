@@ -1,5 +1,7 @@
 # SR2 • 01 • Keyword Magic Tool
 
+**Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](PROVIDER_PLAN.md).
+
 Additional opt-in feeds are available in the source preview. Google autocomplete supplies wording. Wikidata and Stack Exchange provide optional reference terms. [Provider limits and wiring](PROVIDER_PLAN.md)
 
 Starting point is local SR 323325e. Review only this tab with the owner. The five supplied premium screenshots and narrated olive oil example take priority over the older archive (17–19). The matrix below is a target and a test plan. A visible control alone earns no functional credit.

@@ -1,5 +1,9 @@
 # Implementation log
 
+## SR2 • Source-first automation
+
+Added the Collect keywords workflow, optional autocomplete surfaces, Crossref references, bounded expansion, exact local GSC comparisons, spreadsheet exports and guided imports. See [test evidence](seo-workspace/TEST_LOG.md).
+
 ## SR2 · Data providers
 
 Reorganized connections, imports, public observations and forecast checks. Shared the keyword upload form with Keyword Magic. Added three opt-in keyword feeds, three public snapshot sources and aggregate Bing/Yandex CSV analysis. [Source plan](seo-workspace/PROVIDER_PLAN.md) · [Verification](seo-workspace/TEST_LOG.md)

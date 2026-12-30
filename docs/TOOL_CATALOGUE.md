@@ -1,5 +1,7 @@
 # Tools, routes and prerequisites
 
+**Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](seo-workspace/PROVIDER_PLAN.md).
+
 **Top bar → Data providers** opens [Connections, Import data, Public data and Forecast checks](seo-workspace/PROVIDER_PLAN.md). Select a project first.
 
 ## Sherlock SR2

@@ -126,3 +126,4 @@ Priority,Source,Integration or next check,Proposed destination,Reference from ca
 3,serpstack,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://serpstack.com/
 3,urlscan.io,"Candidate only, check additional coverage, access and cost",Site Audit,https://docs.urlscan.io/apis/urlscan-openapi/search
 4,IndexNow,Separate opt-in required for write actions,Dashboard / Organic Traffic Insights,https://www.indexnow.org/faq
+2,Crossref,Optional title references only,Collect keywords,https://api.crossref.org/works

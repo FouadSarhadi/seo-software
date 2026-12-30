@@ -12,7 +12,8 @@ from seo_analysis.research.keyword_signals import topic_words, suggestion_key, q
 from seo_analysis.research.topic_sources import HEADERS, topics
 
 DEFAULT = ("Bing", "DuckDuckGo", "Yahoo", "Qwant")
-OPTIONAL = ("Google autocomplete", "Wikidata", "Stack Exchange", "Yandex", "Datamuse", "Google via SerpApi", "Wikimedia")
+VERTICALS = {"YouTube suggestions": "yt", "Shopping suggestions": "sh", "Image suggestions": "i"}
+OPTIONAL = (*VERTICALS, "Crossref", "Google autocomplete", "Wikidata", "Stack Exchange", "Yandex", "Datamuse", "Google via SerpApi", "Wikimedia")
 SUGGEST = "studio.keyword-ideas"
 OBSERVATION = "studio.google-preview"
 
@@ -37,10 +38,15 @@ def _get(url, params):
 
 
 def public_request(name, seed, language, market):
-    if name == "Google autocomplete":
-        return "https://suggestqueries.google.com/complete/search", dict(
-            client="firefox", q=seed, hl=language, gl=market, ie="utf-8", oe="utf-8"
-        )
+    if name == "Crossref":
+        return "https://api.crossref.org/works", {"query.title": seed, "rows": 12, "select": "title"}
+    if name in VERTICALS or name == "Google autocomplete":
+        params = {"client": "firefox", "q": seed, "hl": language, "ie": "utf-8", "oe": "utf-8"}
+        if market:
+            params["gl"] = market
+        if name in VERTICALS:
+            params["ds"] = VERTICALS[name]
+        return "https://suggestqueries.google.com/complete/search", params
     if name == "Wikidata":
         return "https://www.wikidata.org/w/api.php", dict(
             action="wbsearchentities", search=seed, language=language, uselang=language,
@@ -52,7 +58,7 @@ def public_request(name, seed, language, market):
         )
     if name == "Bing":
         return "https://api.bing.com/osjson.aspx", dict(
-            query=seed, market=f"{language}-{market}"
+            query=seed, **({"market": f"{language}-{market}"} if market else {})
         )
     if name == "DuckDuckGo":
         return "https://duckduckgo.com/ac/", dict(q=seed, type="list")
@@ -118,6 +124,8 @@ def _fetch(name, seed, language, market, window):
             raise ValueError("No reference data")
         return [(r["term"], "Reference") for r in items["items"]]
     raw = _get(*public_request(name, seed, language, market))
+    if name == "Crossref":
+        return [(item["title"][0], "Reference") for item in raw["message"]["items"] if item.get("title")]
     if name == "Stack Exchange":
         from html import unescape
         return [(unescape(item["title"]), "Reference") for item in raw["items"]]
@@ -136,7 +144,7 @@ def _fetch(name, seed, language, market, window):
     return [(v, "Autocomplete") for v in values]
 
 
-def search(seed, language, market, providers):
+def search(seed, language, market, providers, *, unscoped=False):
     seed = seed.strip()
     if (
         not 1 <= len(seed) <= 150
@@ -145,13 +153,13 @@ def search(seed, language, market, providers):
         or not language.isascii()
         or not language.isalpha()
         or not 2 <= len(language) <= 3
-        or not market.isascii()
-        or not market.isalpha()
-        or len(market) != 2
+        or (not (unscoped and market == "") and (
+            not market.isascii() or not market.isalpha() or len(market) != 2
+        ))
     ):
         raise ValueError("Choose a keyword, language and two-letter market.")
     names = list(dict.fromkeys(providers))
-    if not names or any(n not in DEFAULT + OPTIONAL for n in names):
+    if not names or any(n not in DEFAULT + OPTIONAL for n in names) or (not market and "Google via SerpApi" in names):
         raise ValueError("Select an available source.")
 
     def read(name):
