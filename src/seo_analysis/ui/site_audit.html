@@ -99,6 +99,7 @@
 <label>Page limit<input required type="number" name="limit" min="1" max="500" value="{{ setup.limit|default(100) }}"></label>
 <label>Max depth<input required type="number" name="depth" min="0" max="10" value="{{ setup.max_depth|default(2) }}"></label>
 <label><input type="checkbox" name="links" {% if setup.link_crawl|default(true) %}checked{% endif %}>Follow internal links</label>
+<label title="Website with internal links enabled. Reserve up to a quarter of the sample for clicked URLs found in the sitemap."><input type="checkbox" name="prioritize" {% if setup.priority_source|default(true) %}checked{% endif %}>Prioritize sitemap pages with GSC clicks</label>
 <label><input type="checkbox" name="guide" {% if setup.check_guide|default(true) %}checked{% endif %}>Check /llms.txt after the crawl</label><label><input type="checkbox" name="local">Allow local addresses</label><button name="op" value="start">Start audit</button></form>
 {% endif %}
 {% endif %}
@@ -107,7 +108,7 @@
 {% if a.rules is none %}<p>Checks unavailable. Retry this crawl to collect evidence.</p>{% else %}
 {% set selected_tab='issues' if section in ('detail','issues') else 'pages' if focus else 'overview' if section in ('access','themes','links','duplicates','schema') else section %}
 <nav class="sa-tabs" aria-label="Site Audit reports">{% for key,label in [('overview','Overview'),('issues','Issues'),('pages','Crawled Pages'),('statistics','Statistics'),('compare','Compare Crawls'),('progress','Progress'),('javascript','JS Impact')] %}<a href="{{ audit_link(project,audit=rid,section=key,base=base) if key=='compare' and base else audit_link(project,audit=rid,section=key) }}" {% if key==selected_tab %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
-{% if a.limited %}<details class="sa-limits"><summary>{{ 'Limited crawl' if a.limited else 'Crawl details' }} · {{ a.observed }} observed · {{ a.unassessed if a.unassessed is not none else 'Unknown' }} unassessed</summary>
+{% if a.limited %}<details class="sa-limits"><summary>{{ 'Limited crawl' if a.limited else 'Crawl details' }} · {{ a.observed }} observed · {% if a.limit and a.observed >= a.limit %}Page limit reached · additional URLs may be unchecked{% else %}{{ a.unassessed if a.unassessed is not none else 'Unknown' }} unassessed in sample{% endif %}</summary>
 <p>Only the observed sample is scored. The page limit and discovery settings can leave URLs unchecked.</p>
 {% for warning in a.warnings %}<p>{{ warning }}</p>{% endfor %}</details>{% endif %}
 {% from 'audit_shared.html' import label_group,jump,correction,pager,action,filters_in_form,status_code,address,traffic_note,clicks with context %}

@@ -11,7 +11,7 @@
 </div>
 <div class="sa-box"><h2>Crawled Pages · {{ total }}</h2>{{ traffic_note() }}
 <div class="table"><table class="sa-table" aria-label="Crawled pages"><thead><tr><th>Page URL</th><th>HTTP</th><th>Group</th><th>Depth</th><th>{{ 'Robots rule' if filters.agent else 'Indexability' }}</th><th>Response</th>{% if traffic %}<th>GSC clicks</th>{% endif %}</tr></thead>
-<tbody>{% for p in slice_rows %}<tr><td>{{ address(p.url,p) }}<small dir="auto">{{ p.title }}</small></td><td>{{ status_code(p.status) }}</td><td>{{ sa.page_state[p.url] }}</td><td>{{ p.depth if p.depth is not none else '—' }}</td>
+<tbody>{% for p in slice_rows %}<tr><td>{{ address(p.url,p) }}<small dir="auto">{{ p.title }}</small></td><td>{% if p.redirect_count %}{{ status_code(p.first_status) }} → {% endif %}{{ status_code(p.status) }}</td><td>{{ sa.page_state[p.url] }}</td><td>{{ p.depth if p.depth is not none else '—' }}</td>
 <td>{{ p.agent_access[filters.agent].rule if filters.agent else p.indexability_text }}</td><td>{{ p.header_ms ~ ' ms' if p.header_ms is not none else '—' }}</td>
 {% if traffic %}<td>{{ clicks(p.url) }}</td>{% endif %}</tr>{% else %}<tr><td colspan="7">No page matches these filters.</td></tr>{% endfor %}</tbody></table></div>{{ pager() }}</div>
 {% elif section=='access' %}

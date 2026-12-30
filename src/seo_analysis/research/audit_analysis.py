@@ -109,8 +109,9 @@ def analyze(audit, access=None, *, excluded=frozenset(), hidden=frozenset()):
             evaluated.update(("crawl.client_error", "crawl.server_error"))
             if 400 <= p.status < 600:
                 add("crawl.client_error" if p.status < 500 else "crawl.server_error", p)
-        if not usable(p):
+        if p.fetch_state not in ("ok", "ok_after_redirect"):
             continue
+        evaluated["seo.redirect"] += 1
         for rule in (
             "seo.missing-title",
             "seo.missing-meta",
@@ -119,6 +120,8 @@ def analyze(audit, access=None, *, excluded=frozenset(), hidden=frozenset()):
             "seo.noindex",
         ):
             evaluated[rule] += 1
+        if not usable(p):
+            continue
         if p.title and p.h1:
             evaluated["content.title_h1"] += 1
             if " ".join(p.title.casefold().split()) == " ".join(

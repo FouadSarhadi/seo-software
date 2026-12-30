@@ -31,6 +31,28 @@ def read_seeds(filename):
     return urls
 
 
+def website_sample(entries, priority, limit):
+    """Prioritize high-traffic sitemap URLs, then alternate between child maps."""
+    by_url = {entry.url: entry for entry in entries}
+    selected = set()
+    for url in priority:
+        if len(selected) >= limit // 4:
+            break
+        if url in by_url and url not in selected:
+            selected.add(url)
+            yield by_url[url]
+    buckets = {}
+    for entry in entries:
+        if entry.url not in selected:
+            buckets.setdefault(entry.source, deque()).append(entry)
+    pending = deque(buckets.values())
+    while pending:
+        bucket = pending.popleft()
+        yield bucket.popleft()
+        if bucket:
+            pending.append(bucket)
+
+
 class Discovery:
     def __init__(self, cfg, fetcher):
         self.cfg = cfg
@@ -78,15 +100,20 @@ class Discovery:
             maps = list(dict.fromkeys(policy.sitemaps + [
                 urljoin(cfg.sitemap, path) for path in cfg.sitemap_paths]))
         declared = set(policy.sitemaps) if cfg.kind == "website" else set()
+        balanced = cfg.kind == "website" and cfg.link_crawl
         for url in maps:
             if self.queue and url not in declared:
                 break
             entries, warnings, files = collect(self.fetcher, url, cfg.skip_sitemap,
-                                               max_entries=cfg.limit + 1, cap=cfg.max_bytes)
+                                               max_entries=min(10001, cfg.limit * 12 + 1) if balanced else cfg.limit + 1, cap=cfg.max_bytes)
             self.warnings.extend(warnings)
             self.files.extend(files)
             if files or url in declared:
                 self.incomplete_maps |= any(w.startswith(("cannot read", "malformed", "sitemap nesting", "sitemap queue")) for w in warnings)
+            if balanced and entries:
+                self.follow_links = True
+                self.add(SitemapEntry(cfg.sitemap, "", "website seed"), 0)
+                entries = website_sample(entries, cfg.seeds, cfg.limit)
             for entry in entries:
                 self.add(entry, 0)
         if self.queue:

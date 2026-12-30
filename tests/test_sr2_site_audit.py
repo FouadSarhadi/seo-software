@@ -344,3 +344,130 @@ def test_reports_clicks_filter_export_and_decisions(site, setup):
             == 1
         )
         assert len(issue().select(".sa-detail [name=pick]")) == 1
+
+
+def test_website_sample_prioritizes_only_live_sitemap_members(site, setup):
+    from seo_analysis.ui.audit_studio import priority_pages
+
+    ws, _, _ = setup
+    site.add("/robots.txt", f"User-agent: *\nAllow: /\nSitemap: {site.base}/index.xml")
+    site.add(
+        "/index.xml",
+        "<sitemapindex>"
+        + "".join(
+            f"<sitemap><loc>{site.base}/{key}.xml</loc></sitemap>"
+            for key in ("posts", "pages")
+        )
+        + "</sitemapindex>",
+    )
+    for key in ("posts", "pages"):
+        site.add(
+            "/" + key + ".xml",
+            "<urlset>"
+            + "".join(f"<url><loc>{site.base}/{key}/{n}</loc></url>" for n in range(10))
+            + "</urlset>",
+        )
+        for n in range(10):
+            site.add(f"/{key}/{n}", html(f"{key} {n}"))
+    site.add("/", html("Start"))
+    traffic = {
+        "values": {
+            k: {"clicks": n}
+            for k, n in [
+                ("https://example.test/other", 999),
+                (site.base + "/path?query=x", 99),
+                (site.base + "/unused", 50),
+                (site.base + "/posts/9", 30),
+                (site.base + "/pages/9", 20),
+                (site.base + "/posts/8", 10),
+            ]
+        }
+    }
+    seeds = priority_pages(traffic, site.base + "/")
+    assert len(seeds) == 4
+    result = ToolRunner(ws).run(
+        tools.AUDIT,
+        CrawlConfig(
+            site.base + "/",
+            "",
+            source=site.base + "/",
+            kind="website",
+            link_crawl=True,
+            allow_local=True,
+            limit=8,
+            delay=0,
+            seeds=seeds,
+            priority_source="fixture",
+        ),
+        project=WEBSITE,
+        log=lambda _: None,
+    )
+    assert result.status == "partial"
+    assert [p.url.removeprefix(site.base) for p in detail(result).pages] == [
+        "/",
+        "/posts/9",
+        "/pages/9",
+        "/posts/0",
+        "/pages/0",
+        "/posts/1",
+        "/pages/1",
+        "/posts/2",
+    ]
+    assert site.hits["/unused"] == 0 and site.hits["/path"] == 0
+
+
+def test_redirect_final_directives_and_template_ratio(site, setup):
+    ws, _, run = setup
+    site.add("/", html("Start", '<a href="/old">Old</a>' + "<!--" + "x" * 5000 + "-->"))
+    site.redirect("/old", "/final")
+    site.add(
+        "/final",
+        html("Final").replace("<head>", '<head><meta name="robots" content="noindex">'),
+    )
+    result = run()
+    audit = detail(result)
+    report = analyze(audit)
+    assert report["raw"]["content.low_ratio"]["count"] == 1
+    assert report["raw"]["content.low_ratio"]["check"].severity == "Notices"
+    assert report["health"] == 75
+    assert report["raw"]["seo.noindex"]["successes"] == 1
+    assert report["raw"]["seo.redirect"]["successes"] == 1
+    with TestClient(create_studio(ws), base_url=ORIGIN) as client:
+        params = dict(project=WEBSITE, audit=result.run_id, section="pages")
+        entries = sheet(client.get(ROOT, params=params | dict(page_export="csv")))
+        redirect = next(r for r in entries if r["URL"].endswith("/old"))
+        assert redirect["HTTP"] == "200" and redirect["First HTTP"] == "301"
+        assert redirect["Final URL"] == site.base + "/final"
+        detail_params = params | dict(section="detail", rule="seo.noindex")
+        issue = page(client.get(ROOT, params=detail_params))
+        assert site.base + "/final" in issue.select_one(".sa-detail tbody").text
+        (record,) = sheet(client.get(ROOT, params=detail_params | dict(export="csv")))
+        assert (
+            record["Source first HTTP"] == "301"
+            and record["Source final URL"] == site.base + "/final"
+        )
+
+
+def test_clicks_on_declared_canonical_stay_separate(site, setup):
+    ws, history, run = setup
+    site.add("/", html("Home", '<a href="/docs/item">Item</a>'))
+    site.add(
+        "/docs/item",
+        html("Item").replace(
+            "<head>", f'<head><link rel="canonical" href="{site.base}/bad-a">'
+        ),
+    )
+    result = run()
+    seed_gsc(history, site)
+    assert not site.hits["/bad-a"]
+    with TestClient(create_studio(ws), base_url=ORIGIN) as client:
+        params = dict(
+            project=WEBSITE, audit=result.run_id, section="detail", rule="seo.canonical"
+        )
+        view = page(client.get(ROOT, params=params))
+        assert "Destination GSC clicks · 7" in view.select_one(".sa-detail tbody").text
+        (record,) = sheet(client.get(ROOT, params=params | dict(export="csv")))
+        assert record["GSC clicks"] == "0"
+        assert record["Redirect or canonical URL"] == site.base + "/bad-a"
+        assert record["Destination GSC clicks"] == "7"
+        assert record["Destination GSC impressions"] == "150"

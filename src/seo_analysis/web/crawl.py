@@ -69,6 +69,7 @@ class CrawlConfig:
     user_agent: str = f"{TOOL_TOKEN}/{__version__}"
     csv_guard: bool = True
     check_guide: bool = False
+    priority_source: str = ''
 
 
 class RobotsUnavailable(RuntimeError):
@@ -197,7 +198,8 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
             evidence_id = f"page-{len(records) + 1:06d}"
             rec.update(evidence_id=evidence_id, observed_at=datetime.now(timezone.utc).isoformat(),
                        depth=depth, discovery_source=entry.source, raw_url=entry.raw_url,
-                       discovery_method="internal_links" if discovery.follow_links else ("sitemap" if cfg.kind == "website" else cfg.kind),
+                       discovery_method=("internal_links" if depth else "website" if entry.source=="website seed"
+                                         else "sitemap" if cfg.kind=="website" else cfg.kind),
                        url_key=url_key(entry.url),
                        content_hash=sha256(rec["text"].encode()).hexdigest() if rec["text"] else None)
             rec["agent_access"] = access_rules(policy,entry.url)

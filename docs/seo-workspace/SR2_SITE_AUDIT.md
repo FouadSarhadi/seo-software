@@ -27,3 +27,11 @@ Site Health averages direct assessed URLs, HTTP failures and redirects. A URL sc
 AI Search Health is the share passing the fixed readiness checks shown in How it works. Missing crawler policy coverage leaves the gauge blank. A missing optional llms.txt is a notice. A disallow for a training bot alone cannot lower readiness. A fresh crawl is needed for timing and agent evidence. JS Impact requires a saved browser comparison. Performance timing measures the final response headers from this computer.
 
 Issue totals count affected URLs per check and unique broken source and destination pairs. The Errors filter counts issue types. Progress uses up to 12 matching runs. Compare Crawls retains the underlying crawl findings and separate link, markup and duplicate comparisons. CSV and Excel report observed findings. GSC values use exact URL matches from a compatible saved Web snapshot, with ambiguous page days omitted. Share copies text locally. PDF opens browser print. No external sharing, benchmark, Copilot or Looker account is implied.
+
+## Website sampling and URL attribution
+
+A Website crawl with Follow internal links starts at the entered address. When a sitemap is available, discovery reads a bounded set of candidates and alternates between child maps. The optional GSC setting reserves up to one quarter of the page budget for clicked, same-origin URLs also present in the map. Query strings, fragments and off-site targets are excluded from priority selection. A saved GSC report alone never triggers requests to historical URLs. A verification recrawl reuses the saved priorities. Choose Sitemap and enter the index URL for a map-wide check with a sufficient page budget.
+
+The initial HTTP response and final response can differ. Issue details and exports separate source traffic from the final URL or a single declared canonical. These are exact matches in the same dated Web snapshot. A declared canonical is a site preference. It does not establish Google's selected canonical. Page totals and property-level totals may differ. Never sum issue rows to estimate site traffic.
+
+A low extracted-text ratio is a notice. Check extraction and template overhead before considering any content changes. It has no score penalty. The AI readiness score also requires an H1 in the fetched HTML, so it can fall even when all search crawlers are allowed.

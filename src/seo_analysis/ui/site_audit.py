@@ -127,7 +127,12 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 raise HTTPException(400, "Choose a bounded website or sitemap crawl.")
             if settings.get("allow_local") and f.get("local") != "on":
                 raise HTTPException(400, "Confirm local access again to verify this crawl.")
+            priority = settings.get("priority_source", "")
+            seeds = ()
+            if priority and settings.get("seed_file") == "seeds.json":
+                seeds = tuple(json.loads(artifact(detail(rid), "seeds.json").read_text("utf8")))
             cfg = CrawlConfig(source, "", source=source, kind=kind, limit=limit, max_depth=depth,
+                              seeds=seeds, priority_source=priority,
                               link_crawl=bool(follow), allow_local=bool(settings.get("allow_local")),
                               check_guide=bool(settings.get("check_guide")))
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
@@ -159,7 +164,12 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             kind = f.get("kind","website")
             if kind not in ("website","sitemap"):
                 raise HTTPException(400)
+            traffic = {}
+            if kind == "website" and f.get("links") and f.get("prioritize") == "on":
+                traffic = await run_in_threadpool(sa.site_clicks,history,project,detail,artifact,None)
+            seeds = sa.priority_pages(traffic,url)
             cfg = CrawlConfig(url, "", source=url, kind=kind, limit=limit, max_depth=depth,
+                              seeds=seeds,priority_source=traffic["source"] if seeds else "",
                               link_crawl=bool(f.get("links")), allow_local=f.get("local") == "on",
                               check_guide=f.get("guide")=="on")
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)

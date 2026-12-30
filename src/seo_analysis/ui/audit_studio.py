@@ -159,7 +159,7 @@ def site_clicks(history, project, detail, artifact, wanted):
                 url = r.get("url")
                 day = r.get("date")
                 if (
-                    url not in wanted
+                    (wanted is not None and url not in wanted)
                     or not day
                     or not meta["period_start"] <= day <= meta["observed"]
                 ):
@@ -183,6 +183,29 @@ def site_clicks(history, project, detail, artifact, wanted):
     return {}
 
 
+def priority_pages(traffic, source):
+    """Only rank URLs. Discovery still requires a public sitemap match."""
+    root = urlsplit(source)
+    ranked = sorted(
+        traffic.get("values", {}).items(),
+        key=lambda item: (
+            -(item[1].get("clicks") or 0),
+            -(item[1].get("impressions") or 0),
+            item[0],
+        ),
+    )
+    return tuple(
+        url
+        for url, metrics in ranked
+        if metrics.get("clicks")
+        and safe_address(url)
+        and url != source
+        and urlsplit(url)[:2] == root[:2]
+        and not urlsplit(url).query
+        and not urlsplit(url).fragment
+    )[:500]
+
+
 def _scope_key(manifest):
     p = manifest["parameters"]
     return (
@@ -192,6 +215,7 @@ def _scope_key(manifest):
         p.get("robots"),
         p.get("user_agent"),
         p.get("check_guide", False),
+        p.get("priority_source", ""),
     )
 
 
@@ -315,6 +339,8 @@ def _download(rid, rows, kind, traffic):
             "Issue",
             "URL",
             "HTTP status",
+            "Source first HTTP",
+            "Source final URL",
             "Destination",
             "Anchor",
             "Observed",
@@ -325,6 +351,9 @@ def _download(rid, rows, kind, traffic):
             "GSC impressions",
             "GSC start",
             "GSC end",
+            "Redirect or canonical URL",
+            "Destination GSC clicks",
+            "Destination GSC impressions",
         ],
         (
             [
@@ -334,6 +363,8 @@ def _download(rid, rows, kind, traffic):
                 g["check"].title,
                 r["url"],
                 r["status"],
+                r["page"].first_status if r["page"] else None,
+                r["page"].final_url if r["page"] else None,
                 r["target"],
                 r["anchor"],
                 r["page"].observed_at if r["page"] else "",
@@ -344,6 +375,11 @@ def _download(rid, rows, kind, traffic):
                 traffic.get("values", {}).get(r["url"], {}).get("impressions"),
                 traffic.get("start"),
                 traffic.get("end"),
+                r["comparison_url"],
+                traffic.get("values", {}).get(r["comparison_url"], {}).get("clicks"),
+                traffic.get("values", {})
+                .get(r["comparison_url"], {})
+                .get("impressions"),
             ]
             for g, r in rows
         ),
@@ -465,9 +501,24 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
     )
     traffic = {}
     if section in ("detail", "pages", "statistics") or args.get("export"):
-        traffic = site_clicks(
-            history, project, detail, artifact, {p.url for p in audit.pages}
-        )
+        wanted = {p.url for p in audit.pages}
+        for group in report["groups"]:
+            for row in group["rows"]:
+                page = row["page"]
+                destination = ""
+                if page and not row["target"]:
+                    if page.redirect_count:
+                        destination = page.final_url
+                    elif group["rule"] == "seo.canonical" and len(page.canonicals) == 1:
+                        destination = page.canonicals[0]
+                row["comparison_url"] = (
+                    destination
+                    if destination != row["url"] and safe_address(destination)
+                    else ""
+                )
+                if row["comparison_url"]:
+                    wanted.add(row["comparison_url"])
+        traffic = site_clicks(history, project, detail, artifact, wanted)
     ctx["traffic"] = traffic
     outgoing = list(_share_rows(report, scoped if section == "issues" else None))
     if section == "detail":
@@ -487,6 +538,7 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                         r["url"],
                         r["target"],
                         r["anchor"] or "",
+                        r["comparison_url"],
                         str(r["status"] or ""),
                     )
                 )
@@ -569,6 +621,8 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                     "Audit",
                     "URL",
                     "HTTP",
+                    "First HTTP",
+                    "Final URL",
                     "Group",
                     "Depth",
                     "Title",
@@ -581,6 +635,8 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                         rid,
                         p.url,
                         p.status,
+                        p.first_status,
+                        p.final_url,
                         report["page_state"][p.url],
                         p.depth,
                         p.title,

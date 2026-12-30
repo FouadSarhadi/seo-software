@@ -141,9 +141,9 @@ CHECKS = {
     ),
     "content.low_ratio": Check(
         "have a low text to HTML ratio",
-        WARNING,
+        NOTICE,
         "Content",
-        "Extracted main text is below 10% of the received HTML by character count. This is a local review threshold. Templates, scripts and extraction choices affect it.",
+        "Extracted main text is below 10% of the received HTML by character count. This is a review signal only and does not lower Site Health. Templates, scripts and extraction choices affect it.",
         "Check the rendered page and the extracted text. Remove unnecessary markup or make useful content accessible in HTML. Do not add filler to raise the ratio.",
         True,
     ),

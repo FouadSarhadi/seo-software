@@ -50,14 +50,17 @@
 <tr><th><input type="checkbox" aria-label="Select this page of results" data-sa-all></th>
 <th>{{ 'Source URL' if g.rule=='links.broken' else 'Page URL' }}</th>
 <th>{{ 'Broken destination' if g.rule=='links.broken' else 'Evidence' }}</th><th>HTTP Status Code</th>
-{% if traffic %}<th>GSC clicks</th>{% endif %}<th>Discovered</th><th>Actions</th></tr></thead>
+{% if traffic %}<th>Source GSC clicks</th>{% endif %}<th>Discovered</th><th>Actions</th></tr></thead>
 <tbody>{% for r in slice_rows %}<tr><td><input form="sa-selected" name="pick" value="{{ r.key }}" type="checkbox" aria-label="Select {{ r.url }}"></td>
 <td>{{ address(r.url,r.page,rule) }}</td><td>
-{% if r.target %}{{ address(r.target,none) }} <small>{{ r.anchor }}</small>
+{% if r.comparison_url %}{{ 'Final URL' if r.page.redirect_count else 'Declared canonical' }} · {{ address(r.comparison_url,none) }}
+{% if r.page.redirect_count %}<small>{{ r.page.indexability_text }}</small>{% else %}<small>{{ r.detail }}</small>{% endif %}
+{% if traffic %}<small>Destination GSC clicks · {{ clicks(r.comparison_url) }}</small>{% endif %}
+{% elif r.target %}{{ address(r.target,none) }} <small>{{ r.anchor }}</small>
 {% elif sa.broken_in.get(r.url) %}<a href="{{ audit_link(project,audit=rid,section='detail',rule='links.broken',target=r.url) }}">View broken links ({{ sa.broken_in[r.url]|length }})</a>
 {% elif r.detail and r.detail!=r.url %}<small dir="auto">{{ r.detail }}</small>
 {% elif r.page %}<a href="{{ audit_link(project,audit=rid,url=r.url,rule=rule) }}">Page evidence</a>{% else %}Site check{% endif %}
-</td><td>{{ status_code(r.status) }}</td>{% if traffic %}<td>{{ clicks(r.url) }}</td>{% endif %}
+</td><td>{% if r.page and r.page.redirect_count and not r.target %}{{ status_code(r.page.first_status) }} → {% endif %}{{ status_code(r.status) }}</td>{% if traffic %}<td>{{ clicks(r.url) }}</td>{% endif %}
 <td>{{ (r.page.observed_at if r.page and r.page.observed_at else a.started)[:16]|replace('T',' ') }} <small>{{ r.state }}</small></td>
 <td><div class="sa-tools">{% if (rule,r.url) in task_keys %}<a href="/tasks?project={{ project|urlencode }}">View task</a>
 {% else %}{{ action('task','Send to tasks',g,r.key) }}{% endif %}

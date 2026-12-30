@@ -1,5 +1,12 @@
 # Sherlock developer regression log
 
+## SR2 • Live website audit verification • 2026-12-30
+
+- Compared a first-come 100-URL sample with a website run prioritizing clicked sitemap URLs. Checked the full sitemap index separately. All 224 unique entries from two child maps were observed. A separate XML parser confirmed exact set equality.
+- Independently fetched a sample and all flagged heading, description and redirect cases. Checked canonical destinations, script URLs, robots directives and the optional guide. Verified both initial and final responses. Findings reflect server HTML. Browser execution and live CMS changes are outside this run.
+- Recomputed daily page totals using SQL on the saved 56-day GSC Web snapshot. Matched each of 224 page and 316 finding export rows by exact URL, including zero, missing, canonical and redirect cases. Keep exports and site-specific traffic outside Git.
+- Regression command: python -m pytest -q tests/test_sr2_site_audit.py tests/test_studio_audit.py tests/test_history.py tests/test_discovery.py tests/test_studio_entry.py. All 26 passed. Synthetic coverage includes a busy posts map, a second child map, stale GSC URLs, template-heavy pages, redirect status and distinct canonical clicks.
+
 ## SR2 • Site Audit
 
 Run tests/test_sr2_site_audit.py with tests/test_studio_audit.py and tests/test_dashboard.py. The local five-URL fixture checks two 404s, two distinct incoming links, seven crawler policies, optional llms.txt, 40% local health and readiness, missing history, Search Console exact matches, exports, tasks and reversible exclusions. Run rehearse.py --practice to exercise both viewport sizes from Keyword Magic through the sample crawl, repair panel, selected export, title fix and Dashboard. Owner checks are in SR2_OWNER_REVIEW.md.
