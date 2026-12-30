@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from fastapi.responses import RedirectResponse
 
 from seo_analysis.research.audit_analysis import analyze
+from seo_analysis.research.audit_priority import enrich, outcomes
 from seo_analysis.research.audit_help import CHECKS, SEVERITIES
 from seo_analysis.research.audit_duplicates import usable
 from seo_analysis.research.owned import mapping
@@ -170,6 +171,9 @@ def site_clicks(history, project, detail, artifact, wanted):
             if matched:
                 return dict(
                     source=rid,
+                    daily={
+                        u: days for u, days in matched.items() if u not in ambiguous
+                    },
                     start=meta["period_start"],
                     end=meta["observed"],
                     values={
@@ -206,7 +210,7 @@ def priority_pages(traffic, source):
     )[:500]
 
 
-def _scope_key(manifest):
+def _scope_key(manifest, *, trend=False):
     p = manifest["parameters"]
     return (
         *audit_scope(manifest),
@@ -215,7 +219,9 @@ def _scope_key(manifest):
         p.get("robots"),
         p.get("user_agent"),
         p.get("check_guide", False),
-        p.get("priority_source", ""),
+        bool(p.get("priority_source")) if trend else p.get("priority_source", ""),
+        p.get("expand", False),
+        p.get("render_limit", 0),
     )
 
 
@@ -249,7 +255,7 @@ def summarize(summary, report):
 def _timeline(items, current, detail, artifact, read, report, excluded):
     result = []
     ref = detail(current)
-    matched = _scope_key(ref["manifest"])
+    matched = _scope_key(ref["manifest"], trend=True)
     start = next(i for i, r in enumerate(items) if r["id"] == current)
     for item in items[start:]:
         rid = item["id"]
@@ -257,7 +263,7 @@ def _timeline(items, current, detail, artifact, read, report, excluded):
             continue
         try:
             ref = detail(rid)
-            if _scope_key(ref["manifest"]) != matched:
+            if _scope_key(ref["manifest"], trend=True) != matched:
                 continue
             if rid == current:
                 data = report
@@ -286,6 +292,7 @@ def _timeline(items, current, detail, artifact, read, report, excluded):
                         g["rule"]: {r["key"] for r in g["rows"]} for g in data["active"]
                     },
                     urls=set(data["page_state"]),
+                    scores=data["page_scores"],
                     **metrics_row,
                 )
             )
@@ -339,6 +346,9 @@ def _download(rid, rows, kind, traffic):
             "Issue",
             "URL",
             "HTTP status",
+            "Priority",
+            "Commercial signal",
+            "Likely template",
             "Source first HTTP",
             "Source final URL",
             "Destination",
@@ -363,6 +373,9 @@ def _download(rid, rows, kind, traffic):
                 g["check"].title,
                 r["url"],
                 r["status"],
+                r["priority"],
+                r["commercial"],
+                r["cluster"]["label"] if r["cluster"] else "",
                 r["page"].first_status if r["page"] else None,
                 r["page"].final_url if r["page"] else None,
                 r["target"],
@@ -431,6 +444,8 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
             "status",
             "agent",
             "branch",
+            "cluster",
+            "discovery",
         )
     }
     query = sticky["q"] = sticky["q"].strip()[:250]
@@ -500,7 +515,14 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
         excluded=excluded,
     )
     traffic = {}
-    if section in ("detail", "pages", "statistics") or args.get("export"):
+    if section in (
+        "overview",
+        "issues",
+        "detail",
+        "pages",
+        "statistics",
+        "progress",
+    ) or args.get("export"):
         wanted = {p.url for p in audit.pages}
         for group in report["groups"]:
             for row in group["rows"]:
@@ -519,6 +541,11 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                 if row["comparison_url"]:
                     wanted.add(row["comparison_url"])
         traffic = site_clicks(history, project, detail, artifact, wanted)
+    enrich(report, audit.pages, traffic)
+    if section == "progress":
+        ctx["outcomes"] = outcomes(history_rows, traffic)
+    for _, section_groups in ctx["issue_sections"]:
+        section_groups.sort(key=lambda g: (-g["priority"], -g["count"]))
     ctx["traffic"] = traffic
     outgoing = list(_share_rows(report, scoped if section == "issues" else None))
     if section == "detail":
@@ -526,6 +553,12 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
         if not group:
             raise HTTPException(404, "Unknown issue in this audit.")
         matches = group["rows"]
+        if sticky["cluster"]:
+            matches = [
+                r
+                for r in matches
+                if r["cluster"] and r["cluster"]["id"] == sticky["cluster"]
+            ]
         if sticky["target"]:
             matches = [r for r in matches if r["target"] == sticky["target"]]
         if query:
@@ -544,7 +577,9 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                 )
             ]
         sort = sticky["audit_sort"]
-        if sort == "clicks":
+        if sort in ("", "priority"):
+            matches = sorted(matches, key=lambda r: (-r["priority"], r["url"]))
+        elif sort == "clicks":
             matches.sort(
                 key=lambda r: (
                     traffic.get("values", {}).get(r["url"], {}).get("clicks") or 0
@@ -580,6 +615,10 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
         return _download(rid, outgoing, args["export"], traffic)
     if section == "pages" and not ctx["rule"]:
         chosen = list(audit.pages)
+        if sticky["discovery"] == "orphans":
+            chosen = [p for p in chosen if report["discovery"][p.url]["orphan"]]
+        elif sticky["discovery"] == "outside":
+            chosen = [p for p in chosen if p.listed is False]
         if query:
             chosen = [
                 p
@@ -621,6 +660,11 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                     "Audit",
                     "URL",
                     "HTTP",
+                    "Discovery",
+                    "Sample inlinks",
+                    "Possible orphan",
+                    "In observed sitemap",
+                    "Health",
                     "First HTTP",
                     "Final URL",
                     "Group",
@@ -635,6 +679,11 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                         rid,
                         p.url,
                         p.status,
+                        p.method,
+                        report["discovery"][p.url]["inbound"],
+                        str(report["discovery"][p.url]["orphan"]),
+                        str(p.listed) if p.listed is not None else "",
+                        report["page_scores"].get(p.url),
                         p.first_status,
                         p.final_url,
                         report["page_state"][p.url],
@@ -676,5 +725,8 @@ def build_view(ctx, args, history, project, items, audit, detail, artifact, read
                 continue
             capture = json.loads(artifact(document, dom.FILE).read_text("utf8"))
             rendered[url] = dom.comparison(capture, available[url])
+        for url, p in available.items():
+            if url not in rendered and p.browser.get("observed"):
+                rendered[url] = dom.comparison(p.browser, p)
         ctx.update(js_pages=available, js_results=rendered)
     return None

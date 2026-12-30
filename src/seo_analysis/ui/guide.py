@@ -3,7 +3,7 @@
 TOOL_HELP = {
     "projects": "Create a site or open a project card. Search for a country and language. Projects include all devices. Use the top search box for a website or keyword.",
     "dashboard": "Connect GSC or import data. Choose a period. Open a losing page to see its queries. After syncing, open Updates to retry a gap or set a refresh interval.",
-    "site-audit": "Choose a project and start a crawl. Open Errors, then a page count. Use How to fix and View broken links. After a repair, rerun the crawl and compare.",
+    "site-audit": "Open Issues and review high priorities or shared templates. Use Explore beyond sitemap and Automatic JS checks in settings. Compare clicks in Progress.",
     "position-tracking": "Choose a campaign and period. Compare ranked terms with completed checks. Open Collection queue to find missing searches.",
     "domain-overview": "Enter a site in the top bar. Check the market and date. Growth Report compares the same searches on two dates. Choose a keyword count to see rankings.",
     "organic-rankings": "Compare dates and open Top coverage to see which sites ranked on the same searches. Add a matching catalog to weight each search by volume.",

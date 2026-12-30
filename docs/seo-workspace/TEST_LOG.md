@@ -1,5 +1,12 @@
 # Sherlock developer regression log
 
+## SR2 • Site Audit prioritization, coverage and scoring
+
+Run the workspace check.py with tests/test_audit_intelligence.py, tests/test_sr2_site_audit.py, tests/test_studio_audit.py, tests/test_discovery.py, tests/test_history.py and tests/test_studio_entry.py. All 32 passed locally with one Starlette deprecation warning. Both generated guides passed validation. Practice journeys passed at desktop and phone widths.
+
+Local fixtures cover repeated layouts and filtered exports, commercial and GSC ranking, off-map discovery with a fixed page budget, possible orphans, website fallback without a sitemap, offline browser changes to title and H1, skipped scripts, distinct technical and traffic-weighted scores, complete and sparse weekly observations and refreshed GSC imports. No live site changes or new Google sync. Historical click comparisons validate the calculation only. Cross-project calibration still needs longitudinal evidence.
+
+
 ## SR2 • Live website audit verification • 2026-12-30
 
 - Compared a first-come 100-URL sample with a website run prioritizing clicked sitemap URLs. Checked the full sitemap index separately. All 224 unique entries from two child maps were observed. A separate XML parser confirmed exact set equality.

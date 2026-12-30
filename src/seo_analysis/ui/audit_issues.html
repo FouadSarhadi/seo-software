@@ -1,4 +1,9 @@
+<details class="sa-box sa-pad"><summary>How priority works</summary>Severity contributes 60 points for errors, 35 for warnings and 10 for notices (2 for text ratio and repeated title). Clicks add up to 20, impressions up to 10 on a logarithmic scale relative to this crawl. Commercial paths or product and service markup add 10. Missing traffic adds no points. These are review priorities, not traffic loss estimates. {{ traffic_note() }}</details>
 {% if section=='issues' %}
+{% if sa.clusters and not current_show and not filters.q and not current_theme and not current_severity %}
+<details class="sa-box sa-pad" id="templates"><summary>Shared template candidates · {{ sa.clusters|length }}</summary>
+<p>Inspect one example before changing a shared template. Counts cover visible affected pages with the same layout in this crawl.</p>
+{% for c in sa.clusters %}<div class="sa-stat"><a href="{{ audit_link(project,audit=rid,section='detail',rule=c.rule,cluster=c.id) }}">{{ c.count }} of {{ c.total }} · {{ labels.get(c.rule,sa.raw[c.rule].check.title) }}</a> <small>{{ c.label }}</small> <span>Priority {{ c.rank }}</span></div>{% endfor %}</details>{% endif %}
 <div class="sa-filters">
 <form>{{ filters_in_form(['q']) }}<input type="search" name="q" aria-label="Search issues" placeholder="Search" value="{{ filters.q }}" maxlength="250"><button>Search</button></form>
 <nav class="sa-pills" aria-label="Issue categories">
@@ -17,7 +22,7 @@
 {% for name,issues in issue_sections if issues %}{% set empty.value=false %}
 <section class="sa-box sa-section {{ name }}"><h2>{{ name }} ({{ issues|length }})</h2>
 {% for g in issues %}<div class="sa-issue-row">
-<div><a href="{{ jump(g) }}">{{ g.count }} {{ g.check.unit }}{{ 's' if g.count!=1 }}</a> {{ g.check.title }} {% if g.check.ai %}<span class="sa-tag ai">AI Search</span>{% endif %} {{ correction(g) }}</div>
+<div><a href="{{ jump(g) }}">{{ g.count }} {{ g.check.unit }}{{ 's' if g.count!=1 }}</a> {{ g.check.title }} {% if g.check.ai %}<span class="sa-tag ai">AI Search</span>{% endif %} {{ correction(g) }}<small> · Priority {{ g.priority }}{% if g.clusters %} · {{ g.clusters|length }} repeated layout groups{% endif %}</small></div>
 <small>{% if previous and g.count %}{{ g.new }} new to sample{% elif g.count %}First observation{% else %}No failures{% endif %}{% if g.hidden %} · {{ g.hidden }} hidden{% endif %}</small>
 <a class="sa-ghost" href="{{ jump(g) }}">View URLs →</a>
 {{ action('include' if g.excluded else 'exclude','Restore check' if g.excluded else 'Exclude check',g) }}
@@ -39,12 +44,16 @@
 <a href="{{ nav(hidden='') }}" {% if filters.hidden!='1' %}aria-current="page"{% endif %}>Issues {{ filtered_count-hid_count }}</a>
 <a href="{{ nav(hidden=1) }}" {% if filters.hidden=='1' %}aria-current="page"{% endif %}>Hidden {{ hid_count }}</a></nav>
 <form>{{ filters_in_form(['q','audit_sort']) }}<input type="search" name="q" aria-label="Search affected URLs" placeholder="Search" value="{{ filters.q }}" maxlength="250">
-<select name="audit_sort" aria-label="Sort affected pages">{% for value,title in [('','Page URL · A–Z'),('descending','Page URL · Z–A'),('http','HTTP status'),('recent','Latest observation'),('clicks','GSC clicks')] if value!='clicks' or traffic %}<option value="{{ value }}" {% if filters.audit_sort==value %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+<select name="audit_sort" aria-label="Sort affected pages">{% for value,title in [('','Priority'),('ascending','Page URL · A–Z'),('descending','Page URL · Z–A'),('http','HTTP status'),('recent','Latest observation'),('clicks','GSC clicks')] if value!='clicks' or traffic %}<option value="{{ value }}" {% if filters.audit_sort==value %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
 <button>Apply</button></form>
 {% if filters.target or filters.q %}<a href="{{ nav(target='',q='') }}">Clear URL filter</a>{% endif %}
 <form id="sa-selected">{{ filters_in_form() }}<button name="export" value="csv" disabled>Export selected</button></form>
 </div>
 {% if filters.target %}<p>Links pointing to <bdi>{{ filters.target }}</bdi></p>{% endif %}
+{% if g.clusters %}<details class="sa-pad" {% if filters.cluster %}open{% endif %}><summary>Likely shared templates · {{ g.clusters|length }}</summary>
+<p>Inspect a representative URL before editing a shared template. Groups use page landmarks, template classes and the extraction selector.</p>
+{% for c in g.clusters %}<div class="sa-stat"><a href="{{ nav(cluster=c.id,q='',hidden='',target='') }}">{{ c.count }} of {{ c.total }} pages · {{ c.label }}</a><a href="{{ audit_link(project,audit=rid,url=c.example,rule=rule) }}">Example page ↗</a></div>{% endfor %}
+{% if filters.cluster %}<a href="{{ nav(cluster='') }}">Clear template filter</a>{% endif %}</details>{% endif %}
 {{ traffic_note() }}
 <div class="table"><table class="sa-table" aria-label="Affected URLs"><thead>
 <tr><th><input type="checkbox" aria-label="Select this page of results" data-sa-all></th>
@@ -52,7 +61,7 @@
 <th>{{ 'Broken destination' if g.rule=='links.broken' else 'Evidence' }}</th><th>HTTP Status Code</th>
 {% if traffic %}<th>Source GSC clicks</th>{% endif %}<th>Discovered</th><th>Actions</th></tr></thead>
 <tbody>{% for r in slice_rows %}<tr><td><input form="sa-selected" name="pick" value="{{ r.key }}" type="checkbox" aria-label="Select {{ r.url }}"></td>
-<td>{{ address(r.url,r.page,rule) }}</td><td>
+<td>{{ address(r.url,r.page,rule) }}<small>Priority {{ r.priority }}{% if r.commercial %} · {{ r.commercial }}{% endif %}</small></td><td>
 {% if r.comparison_url %}{{ 'Final URL' if r.page.redirect_count else 'Declared canonical' }} · {{ address(r.comparison_url,none) }}
 {% if r.page.redirect_count %}<small>{{ r.page.indexability_text }}</small>{% else %}<small>{{ r.detail }}</small>{% endif %}
 {% if traffic %}<small>Destination GSC clicks · {{ clicks(r.comparison_url) }}</small>{% endif %}

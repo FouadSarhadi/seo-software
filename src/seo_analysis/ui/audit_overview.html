@@ -40,12 +40,14 @@
 <small>Based on robots.txt rules.</small>
 </section></div></div>
 <dialog id="sa-method" class="sa-dialog"><form method="dialog"><button aria-label="Close">×</button></form><h2>About these scores</h2>
-<p>Site Health averages page scores. A measured HTTP page with an error scores 0. A warning scores 50 if there are no errors. A page with neither scores 100. Notices do not lower the score. Unfetched, blocked and unassessed pages are excluded.</p>
+<p>Site Health averages page scores. A measured HTTP page with an error scores 0. Model 2 starts each page at 100 and applies its strongest penalty only. A missing description costs 10, slow headers 15, a redirect or invalid markup 20, canonical or title issues 35, mixed assets 40 and noindex 50. Other warnings cost 25. Notices do not lower the score. Unfetched, blocked and unassessed pages are excluded.</p>
 <p>AI Search Health counts pages with a complete, direct HTML response, indexable content, a title, an H1, readable words and no observed restriction for Googlebot, OAI-SearchBot, Bingbot or PerplexityBot. A known search block fails the check. This measures technical readiness. It cannot predict citations.</p>
 <p>Both are Sherlock measurements. The marker compares an earlier crawl with matching settings when available. The Semrush top-10% benchmark is unavailable. A limited sample cannot earn a full site score.</p></dialog>
 <dialog id="sa-unblock" class="sa-dialog"><form method="dialog"><button aria-label="Close">×</button></form><h2>How to unblock pages</h2>
 <p>Choose the crawler to see affected URLs and the matched rule. If a public page is blocked by mistake, have the site owner narrow the relevant Disallow or add a more specific Allow. Keep private paths restricted. Review the live file and rerun the audit.</p>
 <a href="{{ audit_link(project,audit=rid,section='access') }}">See rules and crawler roles</a></dialog>
+<div class="sa-box sa-pad"><div class="sa-heading"><b>Health by search traffic · {{ percent(sa.weighted_health) }}</b>{% if sa.clusters %}<a href="{{ audit_link(project,audit=rid,section='issues') }}#templates">Review {{ sa.clusters|length }} repeated issue groups →</a>{% else %}<span>No repeated layout groups</span>{% endif %}</div>
+<small>{% if sa.measured_clicks %}Weighted by {{ sa.measured_clicks }} exact page clicks from {{ traffic.start }} to {{ traffic.end }}. {% else %}Needs matching Search Console clicks. {% endif %}Technical health uses equal page weights. Both use model {{ sa.model }}.</small></div>
 <div class="sa-low"><div class="sa-box sa-history">{{ plot('errors','Errors','error') }}{{ plot('warnings_count','Warnings','warning') }}</div>
 <div class="sa-top"><div class="sa-box"><h2>Top issues</h2>
 {% for g in sa.top %}

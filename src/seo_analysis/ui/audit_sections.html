@@ -1,4 +1,7 @@
 {% if section=='pages' %}
+<div class="sa-filters"><a class="sa-chip" href="{{ nav(discovery='outside',status='',q='',branch='',agent='') }}">Outside observed maps · {{ sa.outside }}</a>
+<a class="sa-chip" href="{{ nav(discovery='orphans',status='',q='',branch='',agent='') }}">Possible orphans · {{ sa.orphans }}</a>
+{% if filters.discovery %}<small>{{ 'No incoming links observed from other complete HTML pages. A limited crawl can miss links.' if filters.discovery=='orphans' else 'Absent from the sitemap entries observed in this run.' }}</small>{% endif %}</div>
 <div class="sa-filters">
 <form>{{ filters_in_form(['q','audit_sort','status']) }}
 <input name="q" type="search" value="{{ filters.q }}" placeholder="Search by URL or title" aria-label="Search crawled pages">
@@ -10,8 +13,8 @@
 {% if filters.branch %}<span class="sa-chip">{{ filters.branch }}</span>{% endif %}
 </div>
 <div class="sa-box"><h2>Crawled Pages · {{ total }}</h2>{{ traffic_note() }}
-<div class="table"><table class="sa-table" aria-label="Crawled pages"><thead><tr><th>Page URL</th><th>HTTP</th><th>Group</th><th>Depth</th><th>{{ 'Robots rule' if filters.agent else 'Indexability' }}</th><th>Response</th>{% if traffic %}<th>GSC clicks</th>{% endif %}</tr></thead>
-<tbody>{% for p in slice_rows %}<tr><td>{{ address(p.url,p) }}<small dir="auto">{{ p.title }}</small></td><td>{% if p.redirect_count %}{{ status_code(p.first_status) }} → {% endif %}{{ status_code(p.status) }}</td><td>{{ sa.page_state[p.url] }}</td><td>{{ p.depth if p.depth is not none else '—' }}</td>
+<div class="table"><table class="sa-table" aria-label="Crawled pages"><thead><tr><th>Page URL</th><th>HTTP</th><th>Group</th><th>Discovered via</th><th>Inlinks</th><th>Health</th><th>Depth</th><th>{{ 'Robots rule' if filters.agent else 'Indexability' }}</th><th>Response</th>{% if traffic %}<th>GSC clicks</th>{% endif %}</tr></thead>
+<tbody>{% for p in slice_rows %}<tr><td>{{ address(p.url,p) }}<small dir="auto">{{ p.title }}</small></td><td>{% if p.redirect_count %}{{ status_code(p.first_status) }} → {% endif %}{{ status_code(p.status) }}</td><td>{{ sa.page_state[p.url] }}</td><td>{{ p.method or '—' }}{% if p.listed is sameas false %}<small>Outside observed maps</small>{% endif %}</td><td>{{ sa.discovery[p.url].inbound }}</td><td>{{ percent(sa.page_scores.get(p.url)) }}</td><td>{{ p.depth if p.depth is not none else '—' }}</td>
 <td>{{ p.agent_access[filters.agent].rule if filters.agent else p.indexability_text }}</td><td>{{ p.header_ms ~ ' ms' if p.header_ms is not none else '—' }}</td>
 {% if traffic %}<td>{{ clicks(p.url) }}</td>{% endif %}</tr>{% else %}<tr><td colspan="7">No page matches these filters.</td></tr>{% endfor %}</tbody></table></div>{{ pager() }}</div>
 {% elif section=='access' %}
@@ -40,12 +43,18 @@
 {% for p in all_pages if p.alternates %}<details><summary>{{ p.url }} · {{ p.alternates|length }} alternates</summary>
 {% for lang,url in p.alternates %}<p>{{ lang }} · {{ address(url,none) }}</p>{% endfor %}</details>{% endfor %}</div>
 {% elif section=='progress' %}
+<section class="sa-box sa-pad"><h2>Check scores against search results</h2>
+<p>Compare each page’s technical score across two crawls with its change in Google clicks. The comparison uses the seven days before and after the later crawl, excluding crawl day. Only exact URLs with complete daily data qualify.</p>
+{% if outcomes %}<p>Audits {{ outcomes.prior }} and {{ outcomes.date }} · Search Console {{ outcomes.first }} – {{ outcomes.last }}</p>
+{% for band,n,change in outcomes.bands %}<div class="sa-stat"><b>{{ band }}</b> {{ n }} pages <span>Median click change {{ '%+g'|format(change) if change is number else '—' }}</span></div>{% endfor %}
+<p>These observations cannot establish when a change went live or what caused traffic to change. Check sample sizes before interpreting the direction.</p>
+{% else %}<p>No comparable weeks yet. Use two matching audits at least seven days apart and sync Web data through at least seven days after the second audit.</p>{% endif %}</section>
 <div class="sa-box sa-pad"><h2>Progress</h2><p>Up to 12 crawls through this date using the same source, limits, depth, link settings and crawler. Missing observations are left blank.</p>
 <div class="table"><table class="sa-table" aria-label="Site Audit history"><thead><tr><th>Crawl</th><th>Pages</th><th>Site Health</th><th>AI Search Health</th><th>Errors</th><th>Warnings</th><th>Notices</th></tr></thead>
 <tbody>{% for row in timeline %}<tr><td><a href="{{ audit_link(project,audit=row.id) }}">{{ row.started[:16]|replace('T',' ') }}</a></td><td>{{ row.pages }}</td><td>{{ percent(row.health) }}</td><td>{{ percent(row.ai_health) }}</td><td>{{ row.errors }}</td><td>{{ row.warnings_count }}</td><td>{{ row.notices }}</td></tr>{% endfor %}</tbody></table></div>
 {% if timeline|length<2 %}<p>Rerun the same crawl to see changes.</p>{% endif %}</div>
 {% elif section=='javascript' %}
-<div class="sa-box sa-pad"><h2>JS Impact</h2><p>{{ js_results|length }} of {{ js_pages|length }} eligible URLs have a saved browser comparison. Open a page and follow Compare browser content to check what changed after rendering. Differences can also reflect timing, device or personalization.</p>
+<div class="sa-box sa-pad"><h2>JS Impact</h2><p>Choose Automatic JS checks in Crawl settings and rerun. Offline replay compares the original HTML with a browser snapshot after scripts run. External resources, data requests and late updates may be missing. Manual checks remain available.</p><p>{{ js_results|length }} of {{ js_pages|length }} eligible URLs have a saved browser comparison. Open a page and follow Compare browser content to check what changed after rendering. Differences can also reflect timing, device or personalization.</p>
 <div class="table"><table class="sa-table" aria-label="Rendered page comparisons"><thead><tr><th>Page</th><th>Captured</th><th>Changed fields</th><th>Action</th></tr></thead><tbody>
-{% for url,p in js_pages.items() %}{% set js=js_results.get(url) %}<tr><td>{{ address(url,p) }}</td><td>{{ js.observed[:16] if js else '—' }}</td><td>{% if js %}{{ js.rows|selectattr('3','equalto','Different')|map(attribute='0')|join(', ') or 'None observed' }}{% else %}Unassessed{% endif %}</td><td><a href="{{ audit_link(project,audit=rid,url=url) }}#rendered">{{ 'View comparison' if js else 'Compare browser content' }}</a></td></tr>{% else %}<tr><td colspan="4">No complete direct HTML pages are available.</td></tr>{% endfor %}</tbody></table></div></div>
+{% for url,p in js_pages.items() %}{% set js=js_results.get(url) %}<tr><td>{{ address(url,p) }}</td><td>{{ js.observed[:16] if js else '—' }}{% if p.browser.error %}<small>{{ p.browser.error }}</small>{% elif js and js.observed==p.browser.observed %}<small>Automatic{% if p.browser.skipped or p.browser.errors %} · Partial replay{% endif %}</small>{% endif %}</td><td>{% if js %}{{ js.rows|selectattr('3','equalto','Different')|map(attribute='0')|join(', ') or 'None observed' }}{% else %}Unassessed{% endif %}</td><td><a href="{{ audit_link(project,audit=rid,url=url) }}#rendered">{{ 'View comparison' if js else 'Compare browser content' }}</a></td></tr>{% else %}<tr><td colspan="4">No complete direct HTML pages are available.</td></tr>{% endfor %}</tbody></table></div></div>
 {% endif %}

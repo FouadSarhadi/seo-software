@@ -61,6 +61,8 @@ class Discovery:
         self.seen = set()
         self.variants = Counter()
         self.skipped = Counter()
+        from seo_analysis.web.audit_expansion import Expansion
+        self.extra = Expansion()
         self.files = []
         self.warnings = []
         self.follow_links = False
@@ -105,11 +107,14 @@ class Discovery:
             if self.queue and url not in declared:
                 break
             entries, warnings, files = collect(self.fetcher, url, cfg.skip_sitemap,
-                                               max_entries=min(10001, cfg.limit * 12 + 1) if balanced else cfg.limit + 1, cap=cfg.max_bytes)
+                                               max_entries=10001 if cfg.expand else min(10001, cfg.limit * 12 + 1) if balanced else cfg.limit + 1, cap=cfg.max_bytes)
             self.warnings.extend(warnings)
             self.files.extend(files)
             if files or url in declared:
                 self.incomplete_maps |= any(w.startswith(("cannot read", "malformed", "sitemap nesting", "sitemap queue")) for w in warnings)
+            if cfg.expand and len(entries)>=10001:
+                self.extra.truncated=True
+            self.extra.listed.update(url_key(entry.url) for entry in entries)
             if balanced and entries:
                 self.follow_links = True
                 self.add(SitemapEntry(cfg.sitemap, "", "website seed"), 0)
@@ -119,7 +124,7 @@ class Discovery:
         if self.queue:
             return
         if cfg.kind == "website":
-            use_links = cfg.link_crawl or (prompt and prompt(
+            use_links = cfg.link_crawl or cfg.expand or (prompt and prompt(
                 f"No usable sitemap. Follow internal links (pages {cfg.limit}, depth {cfg.max_depth})? [y/N] "
             ).strip().lower() == "y")
             if use_links:

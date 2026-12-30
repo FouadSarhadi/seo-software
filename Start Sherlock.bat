@@ -2,18 +2,18 @@
 setlocal
 title Sherlock
 cd /d "%~dp0"
-if exist ".venv\Scripts\python.exe" ".venv\Scripts\python.exe" -c "import publicsuffixlist, google_auth_oauthlib, keyring" 2>nul
+if exist ".venv\Scripts\python.exe" ".venv\Scripts\python.exe" -c "import publicsuffixlist, google_auth_oauthlib, keyring, playwright" 2>nul
 if errorlevel 1 goto sync
 if exist ".venv\Scripts\python.exe" goto ready
 :sync
 (
-  uv sync --locked --inexact --extra google
+  uv sync --locked --inexact --extra google --extra browser
   if errorlevel 1 goto failed
 )
 :ready
 set "PYTHONPATH=%CD%\src"
 if /I "%~1"=="--check" (
-  ".venv\Scripts\python.exe" -c "import seo_analysis.ui.studio, google_auth_oauthlib, keyring"
+  ".venv\Scripts\python.exe" -c "import seo_analysis.ui.studio, google_auth_oauthlib, keyring, playwright"
   if errorlevel 1 exit /b 1
   exit /b 0
 )

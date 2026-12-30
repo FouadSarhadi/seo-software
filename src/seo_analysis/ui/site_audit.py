@@ -133,6 +133,7 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 seeds = tuple(json.loads(artifact(detail(rid), "seeds.json").read_text("utf8")))
             cfg = CrawlConfig(source, "", source=source, kind=kind, limit=limit, max_depth=depth,
                               seeds=seeds, priority_source=priority,
+                              expand=settings.get("expand",False),render_limit=settings.get("render_limit",0),
                               link_crawl=bool(follow), allow_local=bool(settings.get("allow_local")),
                               check_guide=bool(settings.get("check_guide")))
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
@@ -164,11 +165,16 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             kind = f.get("kind","website")
             if kind not in ("website","sitemap"):
                 raise HTTPException(400)
+            expand=f.get("expand")=="on"
+            render_limit=f.get("render_limit","0")
+            if render_limit not in ("0","1","3","5"):
+                raise HTTPException(400,"Choose a browser sample of 0, 1, 3 or 5 pages.")
             traffic = {}
-            if kind == "website" and f.get("links") and f.get("prioritize") == "on":
+            if (expand or (kind == "website" and f.get("links"))) and f.get("prioritize") == "on":
                 traffic = await run_in_threadpool(sa.site_clicks,history,project,detail,artifact,None)
             seeds = sa.priority_pages(traffic,url)
             cfg = CrawlConfig(url, "", source=url, kind=kind, limit=limit, max_depth=depth,
+                              expand=expand,render_limit=int(render_limit),
                               seeds=seeds,priority_source=traffic["source"] if seeds else "",
                               link_crawl=bool(f.get("links")), allow_local=f.get("local") == "on",
                               check_guide=f.get("guide")=="on")
@@ -329,13 +335,15 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                             params = detail(run["id"])["manifest"]["parameters"]
                             if params.get("audit")==rid and params.get("url")==url:
                                 captures[run["id"]] = params["observed"]
+                    if page.browser.get("observed"):
+                        captures["auto"]=page.browser["observed"]
                     chosen = args.get("rendered") or next(iter(captures),"")
                     if chosen and chosen not in captures:
                         raise HTTPException(404,"Unknown capture for this audit page.")
                     script = Path(__file__).with_name("render_capture.js").read_text("utf8")
                     ctx.update(bookmark="javascript:"+quote(script,safe=""),captures=captures,chosen=chosen)
                     if chosen:
-                        capture = json.loads(artifact(detail(chosen),dom.FILE).read_text("utf8"))
+                        capture = page.browser if chosen=="auto" else json.loads(artifact(detail(chosen),dom.FILE).read_text("utf8"))
                         ctx.update(rendered=dom.comparison(capture,page))
                 evidence = list(observations(project,url))
                 performance = performance_history([r for r in evidence if r[0]["tool"]!=tools.URL_INSPECTION.id],url)

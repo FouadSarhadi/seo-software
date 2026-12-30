@@ -70,6 +70,8 @@ class CrawlConfig:
     csv_guard: bool = True
     check_guide: bool = False
     priority_source: str = ''
+    expand: bool = False
+    render_limit: int = 0
 
 
 class RobotsUnavailable(RuntimeError):
@@ -188,13 +190,18 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
         if cfg.robots == "respect":
             fetcher.robots, fetcher.robots_agent = policy, TOOL_TOKEN
         discovery.discover(policy, input_fn)
+        remaining_renders=min(5,max(0,cfg.render_limit)) if cfg.robots=="respect" else 0
+        if cfg.expand:
+            discovery.extra.prepare(discovery)
         while discovery.queue:
             if cancel is not None and cancel.is_set():
                 raise KeyboardInterrupt()
             fetcher.budget.remaining()
             entry, depth = discovery.queue.popleft()
             log(f"[{len(records) + 1}] {entry.url}")
-            rec, links = observe(cfg, fetcher, policy, entry, page_types, excludes, variants, discovery.follow_links)
+            rec, links = observe(cfg, fetcher, policy, entry, page_types, excludes, variants, discovery.follow_links, remaining_renders>0)
+            if "browser" in rec:
+                remaining_renders-=1
             evidence_id = f"page-{len(records) + 1:06d}"
             rec.update(evidence_id=evidence_id, observed_at=datetime.now(timezone.utc).isoformat(),
                        depth=depth, discovery_source=entry.source, raw_url=entry.raw_url,
@@ -203,13 +210,23 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
                        url_key=url_key(entry.url),
                        content_hash=sha256(rec["text"].encode()).hexdigest() if rec["text"] else None)
             rec["agent_access"] = access_rules(policy,entry.url)
+            rec["listed"] = (url_key(entry.url) in discovery.extra.listed) if discovery.extra.listed else None
+            if cfg.expand:
+                rec["discovery_method"]=discovery.extra.methods.get(url_key(entry.url),rec["discovery_method"])
+                for target in rec.get("canonicals_html",[])+rec.get("canonicals_header",[]):
+                    discovery.extra.offer(discovery,target,"Canonical",entry.url,depth+1)
+                for target in rec.get("markup",{}).get("links",links):
+                    discovery.extra.offer(discovery,target,"Internal link",entry.url,depth+1)
+                discovery.extra.refill(discovery)
             write_json(journal / (evidence_id + ".json"), rec)
             records.append(rec)
-            for link in links:
+            for link in (() if cfg.expand else links):
                 if fetcher.in_scope(link):
                     discovery.add(SitemapEntry(link, "", rec["final_url"]), depth + 1)
         if cancel is not None and cancel.is_set():
             raise KeyboardInterrupt()
+        if discovery.extra.truncated:
+            notes.append("Discovery candidate limit reached. Sitemap membership is partial.")
         if records and cfg.check_guide and cfg.robots=="respect":
             write_json(out/"site_access.json",dict(schema_version=1,robots=robots_note,
                         guide=guide_probe(fetcher,cfg.sitemap)))
@@ -266,7 +283,7 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
     return {"status": status, "counts": counts, "out_dir": str(out), "warnings": warnings}
 
 
-def observe(cfg, fetcher, policy, e, page_types, excludes, variants, follow_links):
+def observe(cfg, fetcher, policy, e, page_types, excludes, variants, follow_links, render=False):
     ptype, reason = classify(e.url, page_types)
     allow_tool, allow_g = policy.allowed(e.url, TOOL_TOKEN), policy.allowed(e.url, "googlebot")
     links = []
@@ -291,6 +308,9 @@ def observe(cfg, fetcher, policy, e, page_types, excludes, variants, follow_link
                     "words": pd.words, "chars": pd.chars, "text": pd.text,
                     "extraction_selector": pd.selector, "extraction_state": "truncated" if res.truncated else pd.state,
                     "extraction": pd.extraction})
+        if render and state=="ok":
+            from seo_analysis.web.audit_browser import replay
+            rec["browser"]=replay(rec,res.text,fetcher)
         ix = indexability.evaluate(pd.robots_meta, res.x_robots, True, res.final_status, False)
         if res.truncated and ix.effective == "indexable":
             ix.effective = "unknown"

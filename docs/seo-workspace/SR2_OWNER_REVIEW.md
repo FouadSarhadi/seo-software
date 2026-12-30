@@ -15,3 +15,7 @@ Optional if you already have a dated Persian keyword export — import it with i
 - [ ] Open AI access. Check whether a listed restriction is intentional. Use Share to preview a summary. Nothing is sent. Leave private paths blocked.
 
 For a guaranteed example, open Try Sherlock.bat → Audit a sample site → Audit sample site → Errors → 2 pages returned 4XX status code. The two missing URLs are intentional.
+
+### Optional Site Audit walkthrough
+
+- [ ] On any authorized test project, enable **Explore beyond sitemap** and **Automatic JS checks → First 1 eligible**. After crawling, check one discovery route in **Crawled Pages**, open its browser comparison if sampled and review one repeated issue in **Issues** if available. No site edits are needed.

@@ -128,6 +128,14 @@ def _invalid_constant(value):
 
 def capture_markup(soup, base):
     facts = {"link_details": [], "links": [], "alternates": [], "assets": [], "schema": [], "limited": False}
+    # Keep stable layout evidence only. Drop IDs and page-specific classes.
+    body=soup.find("body")
+    classes=sorted(c for c in (body.get("class",[]) if body else [])
+                   if c in ("page","single","archive","single-post","home","product","category")
+                   or c.startswith(("page-template-","single-template-")))
+    layout=[tag.name for tag in soup.find_all(["main","article","aside","header","footer","nav"],limit=16)]
+    if classes or layout:
+        facts["layout"]=" ".join(classes[:5])+" | "+" ".join(layout)
     limit = 2048
     def resolved(raw):
         try:

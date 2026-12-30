@@ -1,6 +1,7 @@
 """Derive audit cards, check coverage and issue rows from project evidence."""
 
 from collections import Counter, defaultdict
+from seo_analysis.research.audit_priority import page_score
 from hashlib import sha256
 from urllib.parse import urlsplit
 
@@ -201,7 +202,11 @@ def analyze(audit, access=None, *, excluded=frozenset(), hidden=frozenset()):
     mix = Counter()
     statuses = Counter()
     depths = Counter()
-    scores = []
+    scores = {}
+    penalties=defaultdict(list)
+    for group in active:
+        for row in group["rows"]:
+            penalties[row["url"]].append((group["rule"], group["check"].severity))
     for p in pages:
         severities = by_url[p.url]
         if p.fetch_state in ("robots_disallowed", "redirect_blocked_robots"):
@@ -219,9 +224,7 @@ def analyze(audit, access=None, *, excluded=frozenset(), hidden=frozenset()):
         statuses[p.status_text] += 1
         depths[str(p.depth) if p.depth is not None else "Unknown"] += 1
         if state in ("Healthy", "Have issues", "Broken", "Redirects") and p.status:
-            scores.append(
-                0 if ERROR in severities else 0.5 if WARNING in severities else 1
-            )
+            scores[p.url]=page_score(penalties[p.url])
     bots = [
         dict(
             name=name,
@@ -286,7 +289,7 @@ def analyze(audit, access=None, *, excluded=frozenset(), hidden=frozenset()):
         ),
     )
     return dict(
-        health=percent(sum(scores), len(scores)),
+        health=percent(sum(scores.values()),100*len(scores)),page_scores=scores,
         scored=len(scores),
         ai_health=percent(sum(checks), len(checks)),
         ai_tested=len(checks),

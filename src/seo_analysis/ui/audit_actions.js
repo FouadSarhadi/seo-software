@@ -1,5 +1,6 @@
 if(document.querySelector('.sa-work')){
   const area=document.querySelector('.sa-work');
+  if(location.hash==='#templates' && area.querySelector('#templates'))area.querySelector('#templates').open=true;
   const dialog=id=>document.getElementById(id);
   for(const button of area.querySelectorAll('[data-share]'))button.onclick=()=>{
     const modal=dialog(button.dataset.share);

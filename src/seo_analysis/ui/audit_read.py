@@ -47,6 +47,11 @@ class PageRow:
     alternates: tuple = ()
     markup_complete: bool = False
     mixed_assets: int | None = None
+    layout: str = ""
+    method: str = ""
+    listed: bool | None = None
+    browser: dict = field(default_factory=dict)
+    selector: str = ""
 
     @property
     def fingerprint(self) -> str:
@@ -179,6 +184,11 @@ def load_audit(directory, manifest: dict) -> Audit:
                 observed_at=str(record.get("observed_at") or ""),
                 h1_count=_number(record.get("h1_count")),
                 agent_access=record.get("agent_access") or {},
+                layout=(record.get("markup") or {}).get("layout",""),
+                selector=record.get("extraction_selector",""),
+                listed=record.get("listed"),
+                method=record.get("discovery_method",""),
+                browser=record.get("browser") or {},
                 header_ms=_number(record.get("header_ms")),
                 html_chars=_number(record.get("html_chars")),
                 body_chars=_number(record.get("chars")),
