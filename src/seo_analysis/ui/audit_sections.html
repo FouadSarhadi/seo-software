@@ -1,0 +1,51 @@
+{% if section=='pages' %}
+<div class="sa-filters">
+<form>{{ filters_in_form(['q','audit_sort','status']) }}
+<input name="q" type="search" value="{{ filters.q }}" placeholder="Search by URL or title" aria-label="Search crawled pages">
+<select name="status" aria-label="Page status"><option value="">All pages</option>{% for key in ['Healthy','Broken','Have issues','Redirects','Blocked','Unassessed'] %}<option value="{{ key }}" {% if filters.status==key %}selected{% endif %}>{{ key }} ({{ sa.states[key] }})</option>{% endfor %}</select>
+<select name="audit_sort" aria-label="Sort pages">{% for value,label in [('','URL A–Z'),('descending','URL Z–A'),('depth','Depth'),('http','HTTP status'),('clicks','GSC clicks')] if value!='clicks' or traffic %}<option value="{{ value }}" {% if value==filters.audit_sort %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<button>Apply</button></form>
+<a href="{{ audit_link(project,audit=rid,section='pages') }}">Reset</a><a href="{{ nav(page_export='csv') }}">Export these URLs</a>
+{% if filters.agent %}<span class="sa-chip">{{ filters.agent }} · disallowed</span>{% endif %}
+{% if filters.branch %}<span class="sa-chip">{{ filters.branch }}</span>{% endif %}
+</div>
+<div class="sa-box"><h2>Crawled Pages · {{ total }}</h2>{{ traffic_note() }}
+<div class="table"><table class="sa-table" aria-label="Crawled pages"><thead><tr><th>Page URL</th><th>HTTP</th><th>Group</th><th>Depth</th><th>{{ 'Robots rule' if filters.agent else 'Indexability' }}</th><th>Response</th>{% if traffic %}<th>GSC clicks</th>{% endif %}</tr></thead>
+<tbody>{% for p in slice_rows %}<tr><td>{{ address(p.url,p) }}<small dir="auto">{{ p.title }}</small></td><td>{{ status_code(p.status) }}</td><td>{{ sa.page_state[p.url] }}</td><td>{{ p.depth if p.depth is not none else '—' }}</td>
+<td>{{ p.agent_access[filters.agent].rule if filters.agent else p.indexability_text }}</td><td>{{ p.header_ms ~ ' ms' if p.header_ms is not none else '—' }}</td>
+{% if traffic %}<td>{{ clicks(p.url) }}</td>{% endif %}</tr>{% else %}<tr><td colspan="7">No page matches these filters.</td></tr>{% endfor %}</tbody></table></div>{{ pager() }}</div>
+{% elif section=='access' %}
+<div class="sa-box sa-pad"><h2>Blocked from AI Search</h2>
+<p>Each number reflects a robots.txt rule for the original URL. A rule does not show whether a bot visited the site, appeared in an answer or encountered other access restrictions.</p>
+<div class="table"><table class="sa-table" aria-label="Crawler access"><thead><tr><th>Token</th><th>Role</th><th>Evaluated</th><th>Disallowed</th></tr></thead>
+<tbody>{% for b in sa.agents %}<tr><td>{{ b.name }}</td><td>{{ b.description }}</td><td>{{ b.tested }} / {{ a.observed }}</td><td>{% if b.count is number %}<a href="{{ audit_link(project,audit=rid,section='pages',agent=b.name) }}">{{ b.count }}</a>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<h3>How to unblock pages</h3><p>Check each matched rule and confirm whether access was intentionally restricted. Only change a public path that should be crawled. Recheck the published file, then crawl again. A robots file cannot keep sensitive material private.</p>
+<a href="{{ site_root }}/robots.txt" target="_blank" rel="noopener noreferrer">Open robots.txt ↗</a> · {{ robots_note or 'No file status recorded' }}
+<h3>Optional llms.txt guide</h3><p>{{ sa.guide.state|capitalize }} {{ '· HTTP ' ~ sa.guide.status if sa.guide.status else '' }}. A guide can link to useful public content. Its absence has no effect on the readiness score.</p>
+{% if valid_url(sa.guide.url) %}<a href="{{ sa.guide.url }}" target="_blank" rel="noopener noreferrer">Open llms.txt ↗</a> · {% endif %}
+<a href="{{ audit_link(project,audit=rid,section='issues',theme='AI Search') }}">View AI search findings</a></div>
+{% elif section=='statistics' %}
+<div class="sa-board"><div class="sa-box sa-pad"><h2>Crawl statistics</h2>
+{% for key,metric in sa.metrics.items() %}<h3>{{ {'crawlability':'Crawlability','https':'HTTPS','performance':'Site Performance','internal':'Internal Linking','markup':'Markup'}[key] }} · {{ percent(metric.value) }} <small>({{ metric.passed }} / {{ metric.total }})</small></h3><p>{{ metric.description }}</p>{% endfor %}
+</div><div class="sa-box sa-pad"><h2>HTTP status codes</h2>
+{% for code,n in sa.statuses.items() %}<div class="sa-stat">{{ status_code(code|int) }}<b>{{ n }}</b></div>{% endfor %}
+<h3>Depth</h3>{% for label,n in sa.depths.items() %}<div class="sa-stat">{{ label }} <b>{{ n }}</b></div>{% endfor %}
+<h3 id="structure">Site Structure</h3><a href="{{ audit_link(project,audit=rid,section='pages') }}">All URLs ({{ a.observed }})</a>
+{% for prefix,n in branches %}<div class="sa-stat"><a href="{{ audit_link(project,audit=rid,section='pages',branch=prefix) }}"><bdi>{{ prefix }}</bdi></a><b>{{ n }}</b></div>{% endfor %}
+</div></div>
+<div class="sa-box sa-pad"><h2>Slowest observed responses</h2><p>Time to response headers on the final request. For lab and field metrics, choose a page and check its performance observations.</p>
+{% for p in slow_pages %}<div class="sa-stat">{{ address(p.url,p) }}<b>{{ p.header_ms }} ms</b></div>{% else %}No response timings were recorded in this crawl.{% endfor %}</div>
+<div class="sa-box sa-pad" id="international"><h2>International SEO</h2>
+<p>{{ sa.alternate_pages }} observed pages with hreflang · {{ sa.alternate_checked }} complete markup observations. Missing language variants only matter for sites with regional or translated content.</p>
+{% for p in all_pages if p.alternates %}<details><summary>{{ p.url }} · {{ p.alternates|length }} alternates</summary>
+{% for lang,url in p.alternates %}<p>{{ lang }} · {{ address(url,none) }}</p>{% endfor %}</details>{% endfor %}</div>
+{% elif section=='progress' %}
+<div class="sa-box sa-pad"><h2>Progress</h2><p>Up to 12 crawls through this date using the same source, limits, depth, link settings and crawler. Missing observations are left blank.</p>
+<div class="table"><table class="sa-table" aria-label="Site Audit history"><thead><tr><th>Crawl</th><th>Pages</th><th>Site Health</th><th>AI Search Health</th><th>Errors</th><th>Warnings</th><th>Notices</th></tr></thead>
+<tbody>{% for row in timeline %}<tr><td><a href="{{ audit_link(project,audit=row.id) }}">{{ row.started[:16]|replace('T',' ') }}</a></td><td>{{ row.pages }}</td><td>{{ percent(row.health) }}</td><td>{{ percent(row.ai_health) }}</td><td>{{ row.errors }}</td><td>{{ row.warnings_count }}</td><td>{{ row.notices }}</td></tr>{% endfor %}</tbody></table></div>
+{% if timeline|length<2 %}<p>Rerun the same crawl to see changes.</p>{% endif %}</div>
+{% elif section=='javascript' %}
+<div class="sa-box sa-pad"><h2>JS Impact</h2><p>{{ js_results|length }} of {{ js_pages|length }} eligible URLs have a saved browser comparison. Open a page and follow Compare browser content to check what changed after rendering. Differences can also reflect timing, device or personalization.</p>
+<div class="table"><table class="sa-table" aria-label="Rendered page comparisons"><thead><tr><th>Page</th><th>Captured</th><th>Changed fields</th><th>Action</th></tr></thead><tbody>
+{% for url,p in js_pages.items() %}{% set js=js_results.get(url) %}<tr><td>{{ address(url,p) }}</td><td>{{ js.observed[:16] if js else '—' }}</td><td>{% if js %}{{ js.rows|selectattr('3','equalto','Different')|map(attribute='0')|join(', ') or 'None observed' }}{% else %}Unassessed{% endif %}</td><td><a href="{{ audit_link(project,audit=rid,url=url) }}#rendered">{{ 'View comparison' if js else 'Compare browser content' }}</a></td></tr>{% else %}<tr><td colspan="4">No complete direct HTML pages are available.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endif %}

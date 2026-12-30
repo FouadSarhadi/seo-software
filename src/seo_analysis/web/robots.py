@@ -39,6 +39,8 @@ class RobotsPolicy:
                 current.append(value.lower())
             elif f in ("allow", "disallow"):
                 in_rules = True
+                for agent in current:
+                    groups.setdefault(agent, [])
                 if value == "":
                     continue          # empty Disallow = allow everything
                 pat = _enc(value)
@@ -53,7 +55,7 @@ class RobotsPolicy:
 
     def _rules_for(self, agent: str):
         agent = agent.lower()
-        return self.groups.get(agent) or self.groups.get("*") or []
+        return self.groups.get(agent, self.groups.get("*", []))
 
     def check(self, url: str, agent: str = "*"):
         """-> (allowed, matching rule text or '')."""

@@ -62,6 +62,13 @@ def overview(history, project, detail, artifact, ranking_scope=""):
             data = detail(rid)
             if tool==tools.AUDIT.id:
                 audit = saved_audit(run,data,artifact)
+                if audit["rules"] is not None:
+                    from seo_analysis.ui.audit_studio import choices, evidence, summarize
+                    from seo_analysis.ui.audit_read import load_audit
+                    from seo_analysis.research.audit_analysis import analyze
+                    excluded,_=choices(history,project)
+                    summarize(audit,analyze(load_audit(data["directory"],data["manifest"]),
+                                            evidence(data,artifact),excluded=excluded))
                 summary["audit"] = audit
                 summary["health"] = audit["health"]
             elif tool==BUNDLE_TOOL:

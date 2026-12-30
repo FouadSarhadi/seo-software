@@ -1,0 +1,68 @@
+{% if section=='issues' %}
+<div class="sa-filters">
+<form>{{ filters_in_form(['q']) }}<input type="search" name="q" aria-label="Search issues" placeholder="Search" value="{{ filters.q }}" maxlength="250"><button>Search</button></form>
+<nav class="sa-pills" aria-label="Issue categories">
+{% for name,n in [('All',topic_counts['All'])]+topic_counts.items()|rejectattr('0','equalto','All')|list %}{% if loop.index==6 %}<details class="sa-export"><summary aria-label="More categories">•••</summary><div>{% endif %}
+<a href="{{ nav(theme='' if name=='All' else name) }}" {% if (current_theme or 'All')==name %}aria-current="page"{% endif %}>{{ name }} <small>{{ n }}</small></a>
+{% endfor %}</div></details></nav>
+<nav class="sa-pills" aria-label="Severity">
+{% for name in ['All']+severities|list %}<a href="{{ nav(severity='' if name=='All' else name) }}" {% if (current_severity or 'All')==name %}aria-current="page"{% endif %}>{{ name }} <small>{{ group_counts[name] }}</small></a>{% endfor %}</nav>
+</div>
+<div class="sa-filters">
+<a class="sa-chip" href="{{ nav(show='all' if not current_show else '') }}">{{ 'With issues ×' if not current_show else 'Show only checks with issues' }}</a>
+{% if excluded %}<a href="{{ nav(show='excluded',theme='',severity='',q='') }}">Excluded checks ({{ excluded|length }})</a>{% endif %}
+{% if current_severity or current_theme or filters.q or current_show %}<a href="{{ audit_link(project,audit=rid,section='issues') }}">Clear filters</a>{% endif %}
+<small>Filters count issue types. Open a row to check individual URLs.</small></div>
+{% set empty=namespace(value=true) %}
+{% for name,issues in issue_sections if issues %}{% set empty.value=false %}
+<section class="sa-box sa-section {{ name }}"><h2>{{ name }} ({{ issues|length }})</h2>
+{% for g in issues %}<div class="sa-issue-row">
+<div><a href="{{ jump(g) }}">{{ g.count }} {{ g.check.unit }}{{ 's' if g.count!=1 }}</a> {{ g.check.title }} {% if g.check.ai %}<span class="sa-tag ai">AI Search</span>{% endif %} {{ correction(g) }}</div>
+<small>{% if previous and g.count %}{{ g.new }} new to sample{% elif g.count %}First observation{% else %}No failures{% endif %}{% if g.hidden %} · {{ g.hidden }} hidden{% endif %}</small>
+<a class="sa-ghost" href="{{ jump(g) }}">View URLs →</a>
+{{ action('include' if g.excluded else 'exclude','Restore check' if g.excluded else 'Exclude check',g) }}
+</div>{% endfor %}</section>{% endfor %}
+{% if empty.value %}<div class="sa-box sa-pad">No matching checks. <a href="{{ audit_link(project,audit=rid,section='issues') }}">All issues</a></div>{% endif %}
+{% else %}
+{% set g=detail_group %}
+<a href="{{ audit_link(project,audit=rid,section='issues') }}" class="sa-ghost">← All issues</a>
+<section class="sa-box sa-detail">
+<div class="sa-heading"><h2>{{ label_group(g) }} <span class="sa-tag {{ g.check.severity }}">{{ singular[g.check.severity] }}</span></h2>
+<div class="sa-tools"><button type="button" data-share="sa-share">Share</button><a class="sa-ghost" href="{{ audit_link(project,audit=rid,section='statistics') }}#structure">Site Structure</a>
+{{ action('include' if g.excluded else 'exclude','Restore check' if g.excluded else 'Exclude check',g) }}</div></div>
+{% if g.excluded %}<p class="sa-tip">Excluded from this project's issue totals and Site Health. Source evidence is retained. Restore this check to count it again.</p>{% endif %}
+<div class="sa-heading">{{ correction(g) }}<div class="sa-tools"><span>Failed <b class="sa-red">{{ g.count }}</b></span>
+<span>Successful <b class="sa-green">{{ g.successes if g.successes is number else '—' }}</b></span>
+{% if g.successes is number and g.count+g.successes %}<div class="sa-stack"><i style="background:#fe4f58;flex:{{ g.count }}"></i><i style="background:#14b98f;flex:{{ g.successes }}"></i></div>{% endif %}</div></div>
+<div class="sa-filters">
+<nav class="sa-pills" aria-label="Issue visibility">
+<a href="{{ nav(hidden='') }}" {% if filters.hidden!='1' %}aria-current="page"{% endif %}>Issues {{ filtered_count-hid_count }}</a>
+<a href="{{ nav(hidden=1) }}" {% if filters.hidden=='1' %}aria-current="page"{% endif %}>Hidden {{ hid_count }}</a></nav>
+<form>{{ filters_in_form(['q','audit_sort']) }}<input type="search" name="q" aria-label="Search affected URLs" placeholder="Search" value="{{ filters.q }}" maxlength="250">
+<select name="audit_sort" aria-label="Sort affected pages">{% for value,title in [('','Page URL · A–Z'),('descending','Page URL · Z–A'),('http','HTTP status'),('recent','Latest observation'),('clicks','GSC clicks')] if value!='clicks' or traffic %}<option value="{{ value }}" {% if filters.audit_sort==value %}selected{% endif %}>{{ title }}</option>{% endfor %}</select>
+<button>Apply</button></form>
+{% if filters.target or filters.q %}<a href="{{ nav(target='',q='') }}">Clear URL filter</a>{% endif %}
+<form id="sa-selected">{{ filters_in_form() }}<button name="export" value="csv" disabled>Export selected</button></form>
+</div>
+{% if filters.target %}<p>Links pointing to <bdi>{{ filters.target }}</bdi></p>{% endif %}
+{{ traffic_note() }}
+<div class="table"><table class="sa-table" aria-label="Affected URLs"><thead>
+<tr><th><input type="checkbox" aria-label="Select this page of results" data-sa-all></th>
+<th>{{ 'Source URL' if g.rule=='links.broken' else 'Page URL' }}</th>
+<th>{{ 'Broken destination' if g.rule=='links.broken' else 'Evidence' }}</th><th>HTTP Status Code</th>
+{% if traffic %}<th>GSC clicks</th>{% endif %}<th>Discovered</th><th>Actions</th></tr></thead>
+<tbody>{% for r in slice_rows %}<tr><td><input form="sa-selected" name="pick" value="{{ r.key }}" type="checkbox" aria-label="Select {{ r.url }}"></td>
+<td>{{ address(r.url,r.page,rule) }}</td><td>
+{% if r.target %}{{ address(r.target,none) }} <small>{{ r.anchor }}</small>
+{% elif sa.broken_in.get(r.url) %}<a href="{{ audit_link(project,audit=rid,section='detail',rule='links.broken',target=r.url) }}">View broken links ({{ sa.broken_in[r.url]|length }})</a>
+{% elif r.detail and r.detail!=r.url %}<small dir="auto">{{ r.detail }}</small>
+{% elif r.page %}<a href="{{ audit_link(project,audit=rid,url=r.url,rule=rule) }}">Page evidence</a>{% else %}Site check{% endif %}
+</td><td>{{ status_code(r.status) }}</td>{% if traffic %}<td>{{ clicks(r.url) }}</td>{% endif %}
+<td>{{ (r.page.observed_at if r.page and r.page.observed_at else a.started)[:16]|replace('T',' ') }} <small>{{ r.state }}</small></td>
+<td><div class="sa-tools">{% if (rule,r.url) in task_keys %}<a href="/tasks?project={{ project|urlencode }}">View task</a>
+{% else %}{{ action('task','Send to tasks',g,r.key) }}{% endif %}
+{{ action('unhide' if r.hidden else 'hide','Unhide' if r.hidden else 'Hide',g,r.key) }}</div></td>
+</tr>{% else %}<tr><td colspan="7">No matching URLs in this view.</td></tr>{% endfor %}</tbody></table></div>
+{{ pager() }}</section>
+<p class="sa-caption">Hiding a row leaves its finding in the score. A changed page can reappear. Successful counts use only checks with known coverage. Discovery dates refer to this crawl.</p>
+{% endif %}

@@ -8,3 +8,10 @@ Use **Start Sherlock.bat** for your project. These are the only owner checks for
 - [ ] Reload the Sherlock helper in Chrome or Edge Extensions. Open a keyword preview, choose **Check Google** and click the helper on the results page. Compare the visible questions and related searches with the two scrollable panels. Reopen the preview to check persistence. If available, check the AI citations too.
 
 Optional if you already have a dated Persian keyword export — import it with its true locale, then select **Fill missing metrics** on the earlier report. Keep the file private. No account purchase is needed.
+
+## Site Audit
+
+- [ ] Start Sherlock and open SEO → Site Audit → samatoos. Start a small crawl from the public homepage. Open Errors or Warnings, choose a count and check one URL, the repair advice and any available Search Console clicks. For a 404, follow View broken links back to the source.
+- [ ] Open AI access. Check whether a listed restriction is intentional. Use Share to preview a summary. Nothing is sent. Leave private paths blocked.
+
+For a guaranteed example, open Try Sherlock.bat → Audit a sample site → Audit sample site → Errors → 2 pages returned 4XX status code. The two missing URLs are intentional.

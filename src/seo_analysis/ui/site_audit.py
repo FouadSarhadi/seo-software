@@ -17,6 +17,8 @@ from seo_analysis.connectors.search_console import InspectionInput
 from seo_analysis.core import tools
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.ui.audit_read import load_audit
+from seo_analysis.ui import audit_studio as sa
+from seo_analysis.research.audit_analysis import analyze
 from seo_analysis.research.audit_duplicates import duplicate_groups, overlap_population, usable
 from seo_analysis.research.performance_history import performance_history
 from seo_analysis.research.audit_schema import CATEGORIES, observation, recheck_schema
@@ -109,6 +111,10 @@ def register_audits(app, history, render, detail, artifact, form, labels):
         if not project or project not in {p["name"] for p in history.projects()}:
             raise HTTPException(404)
         rid, url, rule = f.get("audit"), f.get("url"), f.get("rule")
+        if op in sa.ACTIONS:
+            current=read(runs(project),rid)
+            data=analyze(current,sa.evidence(detail(rid),artifact))
+            return sa.decision(history,project,rid,data,f)
         if op == "verify-fix":
             previous = read(runs(project), rid)
             if rule not in find(previous, url).rules:
@@ -122,7 +128,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             if settings.get("allow_local") and f.get("local") != "on":
                 raise HTTPException(400, "Confirm local access again to verify this crawl.")
             cfg = CrawlConfig(source, "", source=source, kind=kind, limit=limit, max_depth=depth,
-                              link_crawl=bool(follow), allow_local=bool(settings.get("allow_local")))
+                              link_crawl=bool(follow), allow_local=bool(settings.get("allow_local")),
+                              check_guide=bool(settings.get("check_guide")))
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
             return RedirectResponse(link(project,job=jid,base=rid,check_url=url,check_rule=rule),303)
         if op in ("practice-scan","practice-fix") and getattr(app.state,"practice",False):
@@ -134,8 +141,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                     raise HTTPException(400,"Run the sample audit before applying a fix.")
             app.state.title_fixed = op == "practice-fix"
             url = app.state.practice_site
-            cfg = CrawlConfig(url, "", source=url, kind="website", limit=3, max_depth=1,
-                              link_crawl=True, allow_local=True)
+            cfg = CrawlConfig(url, "", source=url, kind="website", limit=10, max_depth=1,
+                              link_crawl=True, allow_local=True,check_guide=True)
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
             if op == "practice-fix":
                 return RedirectResponse(link(project,job=jid,base=rid,check_url=url+"cars",
@@ -153,7 +160,8 @@ def register_audits(app, history, render, detail, artifact, form, labels):
             if kind not in ("website","sitemap"):
                 raise HTTPException(400)
             cfg = CrawlConfig(url, "", source=url, kind=kind, limit=limit, max_depth=depth,
-                              link_crawl=bool(f.get("links")), allow_local=f.get("local") == "on")
+                              link_crawl=bool(f.get("links")), allow_local=f.get("local") == "on",
+                              check_guide=f.get("guide")=="on")
             jid = enqueue(partial(runner.run, tools.AUDIT, cfg, project=project), project, cfg)
             return RedirectResponse(link(project, job=jid), 303)
         if op == "cancel":
@@ -238,6 +246,10 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                 latest = next(iter(history_rows), None)
                 summary = saved_audit(latest, detail(latest["id"]), artifact) if latest else None
                 if summary and summary["rules"] is not None:
+                    excluded,hidden=sa.choices(history,name)
+                    after=read(history_rows,latest["id"])
+                    sa.summarize(summary,analyze(after,sa.evidence(detail(latest["id"]),artifact),
+                                               excluded=excluded,hidden=hidden))
                     for previous in history_rows[1:]:
                         manifest = detail(previous["id"])["manifest"]
                         if (audit_scope(manifest) != summary["scope"] or
@@ -245,14 +257,16 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                             continue
                         try:
                             before = read(history_rows, previous["id"])
-                            after = read(history_rows, latest["id"])
+                            prior=analyze(before,sa.evidence(detail(previous["id"]),artifact),excluded=excluded)
+                            if sa.compatible(detail(latest["id"])["manifest"],manifest):
+                                summary["prior"]=sa.coverage(prior)
                             summary["change"] = Counter(s for _, _, s in changes(before, after))
                             summary["base"] = previous["id"]
                         except (OSError, ValueError, HTTPException):
                             pass
                         break
                 cards.append((name, summary, active.get(name)))
-            if order in ("started", "observed", "health", "errors", "warnings_count", "findings"):
+            if order in ("started", "observed", "health", "ai_health", "errors", "warnings_count", "findings","https","crawlability"):
                 def value(card):
                     return (card[1] or {}).get(order)
                 cards.sort(key=lambda c: value(c) or ("" if order == "started" else 0), reverse=order != "health")
@@ -282,12 +296,15 @@ def register_audits(app, history, render, detail, artifact, form, labels):
                    setup=vars(job.setup) if job else {}, rid=rid)
         if not rid:
             return render("seo_report", **ctx)
-        rule, url, section = args.get("rule",""), args.get("url"), args.get("section","issues")
+        rule, url, section = args.get("rule",""), args.get("url"), args.get("section","overview")
         ctx.update(audit_workspace(items, rid, "results", rule, project, detail, artifact))
         meta = ctx["selected_audit"]
         ctx.update(setup=detail(rid)["manifest"]["parameters"], section=section, rule=rule)
         if meta["rules"] is not None:
             audit = read(items, rid)
+            response=sa.build_view(ctx,args,history,project,items,audit,detail,artifact,read)
+            if response is not None:
+                return response
             if meta["rules"]:
                 ranked = sorted(meta["rules"], key=lambda r: (issue_priority(r)[0], -r["urls"], r["rule"]))
                 ctx.update(priority=[(r, *issue_priority(r)[1:]) for r in ranked if r["urls"]][:3])

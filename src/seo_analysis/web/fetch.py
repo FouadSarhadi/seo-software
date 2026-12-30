@@ -55,6 +55,7 @@ class FetchResult:
     error: str = ""
     retries_used: int = 0
     selected_headers: dict[str, str] = field(default_factory=dict)
+    header_ms: int | None = None
 
     @property
     def text(self) -> str:
@@ -165,6 +166,9 @@ class Fetcher:
 
     def _read_final(self, resp, res: FetchResult, url: str):
         res.final_url, res.final_status = url, resp.status_code
+        elapsed = getattr(resp, "elapsed", None)
+        if elapsed is not None and hasattr(elapsed, "total_seconds"):
+            res.header_ms = round(1000*elapsed.total_seconds())
         res.content_type = resp.headers.get("Content-Type", "")
         res.x_robots = _getlist(resp, "x-robots-tag")
         res.link_headers = _getlist(resp, "link")

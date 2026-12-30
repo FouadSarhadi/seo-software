@@ -115,7 +115,7 @@
 <a href="{{ organic }}">{{ 'View organic rankings' if rank else 'Set up organic rankings' }} →</a></section>
 <section><div class="dash-head"><h2>Site Audit</h2><small>{{ audit.started[:10] if audit else 'No crawl yet' }}</small></div>
 <div class="dash-health"><div class="dash-ring" style="--score:{{ overview.health or 0 }}%"><b>{{ number(overview.health) ~ '%' if audit and overview.health is not none else '—' }}</b></div>
-<div><strong>Site Health</strong><small style="display:block">Crawled pages without findings</small>
+<div><strong>Site Health</strong><small style="display:block">Local score for assessed URLs</small>
 <div class="dash-row">Crawled pages<b>{{ number(audit.observed) if audit else '—' }}</b></div><div class="dash-row">Findings<b>{{ number(audit.findings) if audit else '—' }}</b></div></div></div>
 {% if audit %}<small>{{ audit.site }} · {{ audit.status }}{% if audit.limited %} · Limited crawl{% endif %}{% if audit.rules is not none %} · {{ audit.errors }} errors · {{ audit.warnings_count }} warnings{% endif %}</small>{% endif %}
 <a href="{{ crawl }}">{{ 'Review audit' if audit else 'Set up Site Audit' }} →</a></section>

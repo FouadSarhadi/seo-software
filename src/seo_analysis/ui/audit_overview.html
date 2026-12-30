@@ -1,0 +1,65 @@
+{% macro gauge(value,kind,prior) %}
+<div class="sa-gauge {{ kind }}" role="img" aria-label="{{ 'AI Search Health' if kind=='ai' else 'Site Health' }} {{ percent(value) }}">
+<svg viewBox="0 0 200 110" aria-hidden="true"><path d="M18 99 A82 82 0 0 1 182 99" pathLength="100" fill="none" stroke="#dce0e6" stroke-width="31"/>
+{% if value is number %}<path d="M18 99 A82 82 0 0 1 182 99" pathLength="100" fill="none" stroke="currentColor" stroke-width="31" stroke-dasharray="{{ value }} 100"/>{% endif %}
+{% if prior is number %}<g transform="rotate({{ prior*1.8 }} 100 99)"><path d="M0 92 L12 99 L0 106 Z" fill="#af1738"/></g>{% endif %}</svg>
+<div><strong>{{ percent(value) }}</strong>{% if prior is number %}{{ delta(value,prior,' pp') }}{% else %}<small>{{ 'First sample' if value is number else 'Insufficient data' }}</small>{% endif %}</div></div>
+{% endmacro %}
+{% macro plot(key,name,tone) %}{% set maximum=([1]+(timeline|map(attribute=key)|list))|max %}
+<div class="sa-plot {{ tone }}"><h3>{{ name }}</h3><a class="sa-num" href="{{ audit_link(project,audit=rid,section='issues',severity=name) }}">{{ sa[key] }}</a>
+<div class="sa-trace"><small>{{ maximum*2 }}</small><small>0</small>
+<div>{% for sample in timeline|reverse %}<a href="{{ audit_link(project,audit=sample.id,section='issues',severity=name) }}" style="--v:{{ (sample[key]/maximum)*50 }}%" title="{{ sample.started }} · {{ sample[key] }}" aria-label="{{ sample.started }} {{ sample[key] }} {{ name }}"></a>{% endfor %}</div></div></div>{% endmacro %}
+<div class="sa-board">
+<div class="sa-box sa-pair">
+<section>
+<h2>Site Health <button type="button" class="sa-info" data-share="sa-method" aria-label="How Site Health works">i</button></h2>
+{{ gauge(a.health,'site', previous.health if previous else none) }}
+<div class="sa-stat"><span><i class="sa-dot"></i> Your site</span><strong>{{ percent(a.health) }}</strong></div>
+<div class="sa-stat"><span>Previous crawl</span><b>{{ percent(previous.health if previous else none) }}</b></div>
+<small>{{ sa.scored }} URLs scored · <button class="sa-text" data-share="sa-method" type="button">How it works</button></small>
+</section>
+<section>
+<h2>Crawled Pages</h2><div class="sa-stat"><a class="sa-num" href="{{ audit_link(project,audit=rid,section='pages') }}">{{ a.observed }}</a>
+<div class="sa-stack" aria-hidden="true">{% for state,color in [('Healthy','#12b79a'),('Broken','#ed5656'),('Have issues','#ffab61'),('Redirects','#2ab3ed'),('Blocked','#a2a8b0'),('Unassessed','#dbdee2')] %}<i style="flex:{{ sa.states[state] }};background:{{ color }}"></i>{% endfor %}</div></div>
+{% for state,color in [('Healthy','#12b79a'),('Broken','#ed5656'),('Have issues','#ffab61'),('Redirects','#2ab3ed'),('Blocked','#a2a8b0'),('Unassessed','#dbdee2')] if state!='Unassessed' or sa.states[state] %}
+<div class="sa-stat"><span><i class="sa-dot" style="background:{{ color }}"></i> {{ state }}</span><a href="{{ audit_link(project,audit=rid,section='pages',status=state) }}">{{ sa.states[state] }}</a></div>{% endfor %}
+</section></div>
+<div class="sa-box sa-pair">
+<section>
+<h2>AI Search Health <span class="sa-tag ai">Local</span></h2>
+{{ gauge(sa.ai_health,'ai',previous.ai_health if previous else none) }}
+<div class="sa-tip">{% if sa.ai_tested %}{{ sa.ai_passed }} of {{ sa.ai_tested }} URLs passed the readiness checks.{% else %}Run a fresh audit to check search crawler access.{% endif %}</div>
+<div class="sa-stat"><button type="button" class="sa-text" data-share="sa-method">How it works</button>
+<a href="{{ audit_link(project,audit=rid,section='issues',theme='AI Search') }}">{{ sa.ai_count }} issues</a></div>
+</section>
+<section>
+<h2>Blocked from AI Search</h2><p>Pages crawled · {{ a.observed }}</p>
+{% for bot in sa.agents[:4] %}<div class="sa-stat"><span title="{{ bot.description }}">{{ bot.name }}</span>{% if bot.count is number %}<a href="{{ audit_link(project,audit=rid,section='pages',agent=bot.name) }}">{{ bot.count }}</a>{% else %}—{% endif %}</div>{% endfor %}
+<div class="sa-links"><a href="{{ audit_link(project,audit=rid,section='access') }}">Show more</a>
+<button type="button" class="sa-text" data-share="sa-unblock">How to unblock pages</button></div>
+<small>Based on robots.txt rules.</small>
+</section></div></div>
+<dialog id="sa-method" class="sa-dialog"><form method="dialog"><button aria-label="Close">×</button></form><h2>About these scores</h2>
+<p>Site Health averages page scores. A measured HTTP page with an error scores 0. A warning scores 50 if there are no errors. A page with neither scores 100. Notices do not lower the score. Unfetched, blocked and unassessed pages are excluded.</p>
+<p>AI Search Health counts pages with a complete, direct HTML response, indexable content, a title, an H1, readable words and no observed restriction for Googlebot, OAI-SearchBot, Bingbot or PerplexityBot. A known search block fails the check. This measures technical readiness. It cannot predict citations.</p>
+<p>Both are Sherlock measurements. The marker compares an earlier crawl with matching settings when available. The Semrush top-10% benchmark is unavailable. A limited sample cannot earn a full site score.</p></dialog>
+<dialog id="sa-unblock" class="sa-dialog"><form method="dialog"><button aria-label="Close">×</button></form><h2>How to unblock pages</h2>
+<p>Choose the crawler to see affected URLs and the matched rule. If a public page is blocked by mistake, have the site owner narrow the relevant Disallow or add a more specific Allow. Keep private paths restricted. Review the live file and rerun the audit.</p>
+<a href="{{ audit_link(project,audit=rid,section='access') }}">See rules and crawler roles</a></dialog>
+<div class="sa-low"><div class="sa-box sa-history">{{ plot('errors','Errors','error') }}{{ plot('warnings_count','Warnings','warning') }}</div>
+<div class="sa-top"><div class="sa-box"><h2>Top issues</h2>
+{% for g in sa.top %}
+<div class="sa-top-row"><span><b class="sa-mark {{ g.check.severity }}">{{ 'ϟ' if g.check.severity=='Errors' else '△' if g.check.severity=='Warnings' else 'ⓘ' }}</b>
+{{ '4xx errors' if g.rule=='crawl.client_error' else 'Broken internal links' if g.rule=='links.broken' else labels.get(g.rule,g.check.title|capitalize) }} {% if g.check.ai %}<span class="sa-tag ai">AI Search</span>{% endif %}</span>
+<a href="{{ jump(g) }}">{{ g.count }} {{ g.check.unit }}{{ 's' if g.count!=1 }}</a>{{ correction(g) }}</div>
+{% else %}<p>No issues in the checks currently included. Review coverage before assuming the site is healthy.</p>{% endfor %}
+</div><a class="sa-all" href="{{ audit_link(project,audit=rid,section='issues') }}">View all issues →</a></div></div>
+<div class="sa-box sa-themes"><h2>Thematic Reports</h2><div>
+<article><b>Robots.txt</b><small>{{ robots_note or 'See recorded access' }}</small><a href="{{ site_root }}/robots.txt" target="_blank" rel="noopener noreferrer">Open file ↗</a></article>
+{% for k,title,dest in [('crawlability','Crawlability','pages'),('https','HTTPS','statistics')] %}
+<article><b>{{ title }}</b><strong title="{{ sa.metrics[k].description }}">{{ percent(sa[k]) }}</strong><a href="{{ audit_link(project,audit=rid,section=dest) }}">View details</a></article>{% endfor %}
+<article><b>International SEO</b><small>{% if sa.alternate_checked %}{{ sa.alternate_pages }} pages with hreflang{% else %}Not assessed{% endif %}</small><a href="{{ audit_link(project,audit=rid,section='statistics') }}#international">View details</a></article>
+<article><b>Core Web Vitals</b><small>Review field or lab data on a crawled URL.</small><a href="{{ audit_link(project,audit=rid,section='pages') }}">Choose a page</a></article>
+{% for k,title,dest in [('performance','Site Performance','statistics'),('internal','Internal Linking','links'),('markup','Markup','schema')] %}
+<article><b>{{ title }}</b><strong title="{{ sa.metrics[k].description }}">{{ percent(sa.metrics[k].value) }}</strong><a href="{{ audit_link(project,audit=rid,section=dest) }}">View details</a></article>{% endfor %}
+</div></div>

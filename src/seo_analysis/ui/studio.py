@@ -111,7 +111,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
 def create_studio(workspace=None, port=PORT):
     return build_host(workspace or studio_workspace(), port, "/workbench", install_studio,
-                      studio_script="\n".join(Path(__file__).with_name(name).read_text("utf8") for name in ("studio.js","magic.js")))
+                      studio_script="\n".join(Path(__file__).with_name(name).read_text("utf8") for name in ("studio.js","magic.js","audit_actions.js")))
 
 
 def practice_app(root, samples, port):
@@ -159,9 +159,20 @@ def practice_app(root, samples, port):
     app.state.practice_site = f"http://127.0.0.1:{port}/practice-site/"
     app.state.title_fixed = False
 
+    from fastapi.responses import PlainTextResponse
+
+    @app.get("/robots.txt", response_class=PlainTextResponse)
+    def practice_robots():
+        return ("User-agent: *\nAllow: /\n\nUser-agent: OAI-SearchBot\n"
+                "User-agent: Google-Extended\nDisallow: /practice-site/cars\n")
+
     @app.get("/practice-site/", response_class=HTMLResponse)
     def sample_home():
-        return '<html><head><title>Practice garage</title></head><body><a href="cars">Cars</a></body></html>'
+        return ('<html><head><title>Practice garage</title><meta name="description" '
+                'content="Cars and repairs"></head><body><h1>Visit our garage</h1>'
+                '<p>Explore our range of cars and schedule a repair appointment.</p>'
+                '<a href="cars">Cars</a><a href="missing-a">Old price list</a>'
+                '<a href="missing-b">Retired model</a></body></html>')
 
     @app.get("/practice-site/cars", response_class=HTMLResponse)
     def sample_cars():

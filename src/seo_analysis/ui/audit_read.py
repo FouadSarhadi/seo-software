@@ -40,6 +40,13 @@ class PageRow:
     schema_complete: bool = False
     observed_at: str = ""
     h1_count: int | None = None
+    agent_access: dict = field(default_factory=dict)
+    header_ms: int | None = None
+    html_chars: int | None = None
+    body_chars: int | None = None
+    alternates: tuple = ()
+    markup_complete: bool = False
+    mixed_assets: int | None = None
 
     @property
     def fingerprint(self) -> str:
@@ -171,6 +178,15 @@ def load_audit(directory, manifest: dict) -> Audit:
                 links=tuple(str(item) for item in ((record.get("markup") or {}).get("links") or ())),
                 observed_at=str(record.get("observed_at") or ""),
                 h1_count=_number(record.get("h1_count")),
+                agent_access=record.get("agent_access") or {},
+                header_ms=_number(record.get("header_ms")),
+                html_chars=_number(record.get("html_chars")),
+                body_chars=_number(record.get("chars")),
+                alternates=tuple((record.get("markup") or {}).get("alternates",[])),
+                markup_complete=("alternates" in (record.get("markup") or {})
+                                 and not record["markup"].get("limited")),
+                mixed_assets=sum(str(v.get("url","")).startswith("http://") for v in record["markup"]["assets"])
+                    if "assets" in (record.get("markup") or {}) and not record["markup"].get("limited") else None,
                 depth=_number(record.get("depth")),
                 links_complete=("links" in (record.get("markup") or {})
                                 and not record["markup"].get("limited")),

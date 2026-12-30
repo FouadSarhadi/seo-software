@@ -68,6 +68,7 @@ class CrawlConfig:
     page_types: list = field(default_factory=list)
     user_agent: str = f"{TOOL_TOKEN}/{__version__}"
     csv_guard: bool = True
+    check_guide: bool = False
 
 
 class RobotsUnavailable(RuntimeError):
@@ -170,6 +171,7 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
     log(f"Target {cfg.sitemap} | origin {origin.host}:{origin.port} | robots {cfg.robots} | "
         f"limits {cfg.limit} pages, depth {cfg.max_depth}, {cfg.max_requests} requests, "
         f"{cfg.max_seconds}s, {cfg.max_bytes} bytes/response | output {out}")
+    from seo_analysis.web.site_access import access_rules, guide_probe
     discovery = Discovery(cfg, fetcher)
     records: list[dict] = []
     journal = out / "observations"
@@ -198,6 +200,7 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
                        discovery_method="internal_links" if discovery.follow_links else ("sitemap" if cfg.kind == "website" else cfg.kind),
                        url_key=url_key(entry.url),
                        content_hash=sha256(rec["text"].encode()).hexdigest() if rec["text"] else None)
+            rec["agent_access"] = access_rules(policy,entry.url)
             write_json(journal / (evidence_id + ".json"), rec)
             records.append(rec)
             for link in links:
@@ -205,6 +208,9 @@ def run_crawl(cfg: CrawlConfig, input_fn=None, log=print, fetcher=None, *, cance
                     discovery.add(SitemapEntry(link, "", rec["final_url"]), depth + 1)
         if cancel is not None and cancel.is_set():
             raise KeyboardInterrupt()
+        if records and cfg.check_guide and cfg.robots=="respect":
+            write_json(out/"site_access.json",dict(schema_version=1,robots=robots_note,
+                        guide=guide_probe(fetcher,cfg.sitemap)))
         if not records:
             status = "no_pages_found"
         elif all(r["fetch_state"] == "fetch_error" for r in records):
@@ -270,6 +276,8 @@ def observe(cfg, fetcher, policy, e, page_types, excludes, variants, follow_link
     rec = _blank(e, state, allow_tool, allow_g, ptype, reason)
     rec.update({"final_url": res.final_url, "first_status": res.first_status, "final_status": res.final_status,
                 "chain": res.chain, "redirect_note": res.redirect_note, "content_type": res.content_type,
+                "header_ms": getattr(res,"header_ms",None),
+                "html_chars": len(res.text) if is_html and state=="ok" else None,
                 "error": res.error, "x_robots_raw": " | ".join(res.x_robots)})
     if state.startswith("ok"):
         pd = extract_page(res.text, res.final_url, cfg.content_selector, excludes, variants, collect_links=follow_links)

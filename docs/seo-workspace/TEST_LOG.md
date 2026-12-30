@@ -1,5 +1,11 @@
 # Sherlock developer regression log
 
+## SR2 • Site Audit
+
+Run tests/test_sr2_site_audit.py with tests/test_studio_audit.py and tests/test_dashboard.py. The local five-URL fixture checks two 404s, two distinct incoming links, seven crawler policies, optional llms.txt, 40% local health and readiness, missing history, Search Console exact matches, exports, tasks and reversible exclusions. Run rehearse.py --practice to exercise both viewport sizes from Keyword Magic through the sample crawl, repair panel, selected export, title fix and Dashboard. Owner checks are in SR2_OWNER_REVIEW.md.
+
+Local verification on 2026-12-30. Both practice widths, the 120-screen browser review, guide validation, Ruff, mypy and Bandit passed. The full suite returned 399 passes, two optional skips (Hazm and standalone Chromium) and a project pagination regression. Moved the settings gear to Set up and reran all 13 Studio entry and audit tests successfully.
+
 ## SR2 • Keyword Magic • regular workspace and suggestions
 
 - Run check.py with tests/test_magic_research.py plus the focused set in the original SR2 entry. Include --pilot. Use rehearse.py --practice for the desktop and phone flows. The browser intercepts suggestion requests with a deterministic local response. The parser fixture also covers 32 Persian questions, 31 searches, ads and a challenge page.

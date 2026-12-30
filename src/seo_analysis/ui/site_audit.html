@@ -1,32 +1,37 @@
-{% macro health(a) %}{% if a and a.health is not none %}{{ a.health }}%{% else %}—{% endif %}{% endmacro %}
 {% macro hidden(k,v) %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endmacro %}
 {% macro fields(name) %}{{ csrf() }}{{ hidden('project',name) }}{% endmacro %}
-{% macro issue(r) %}<a href="{{ audit_link(project,audit=rid,section='pages',rule=r.rule) }}">{{ labels.get(r.rule,r.rule) }}</a>{% endmacro %}
-<p class="crumbs">SEO / <a href="{{ audit_link(project) }}">Site Audit</a>{% if project %} / {{ project }}{% endif %}</p>
-<div class="page-head"><h1>Site Audit</h1><div class="links">{% if project %}<a href="{{ seo_url('dashboard',project=project) }}">SEO Dashboard</a>{% endif %}<a href="/seo/projects">Manage projects</a>
-{% if cards is not defined %}<a class="button" href="/seo/projects#create-project">Create project</a>{% endif %}</div></div>
+{% macro percent(v) %}{{ ('%g'|format(v)) ~ '%' if v is number else '—' }}{% endmacro %}
+{% macro delta(v,old,unit='') %}{% if old is number and v is number %}<small class="sa-diff">{{ ('%+g'|format((v-old)|round(1))) ~ unit if old!=v else 'No change' }}</small>{% endif %}{% endmacro %}
+{% macro issue(r) %}<a href="{{ audit_link(project,audit=rid,section='detail',rule=r.rule) }}">{{ labels.get(r.rule,r.rule) }}</a>{% endmacro %}
+{% macro breadcrumb() %}<p class="crumbs"><a href="{{ seo_url('projects',project=project) }}">SEO</a> &nbsp;›&nbsp; <a href="{{ audit_link(project) }}">Site Audit</a></p>{% endmacro %}
+{% include 'audit_style.html' %}
+<div class="sa-work" id="site-audit">
+{{ breadcrumb() }}
 {% if cards is defined %}
-<div class="audit-portfolio">
+<div class="page-head"><h1>Site Audit</h1><a href="/seo/projects">Manage projects</a></div>
+<div class="audit-portfolio sa-projects">
 <div class="audit-tools page-head">
 <form class="controls">{{ hidden('project',project) }}{{ hidden('size',size) }}
 <input type="search" aria-label="Project name or domain" placeholder="Project name or domain" name="search" maxlength="255" value="{{ search }}">
-<select aria-label="Sort audits" name="order">{% for k,label in [('project','Project'),('started','Latest crawl'),('observed','Most pages'),('health','Lowest health'),('errors','Most errors'),('warnings_count','Most warnings'),('findings','Most findings')] %}
-<option value="{{ k }}" {% if order==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+<select aria-label="Sort audits" name="order">{% for k,label in [('project','Project'),('started','Latest crawl'),('observed','Most pages'),('health','Lowest health'),('ai_health','AI Search Health'),('errors','Most errors'),('warnings_count','Most warnings'),('findings','Most findings'),('crawlability','Crawlability'),('https','HTTPS')] %}<option value="{{ k }}" {% if order==k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
 <button class="secondary">Apply</button>{% if search %}<a href="{{ portfolio_link(search='',page=1) }}">Clear</a>{% endif %}</form>
-<a class="button" href="/seo/projects#create-project">Create project</a></div>
-<div class="table"><table><thead><tr>
-{% for k,label in [('project','Project'),('started','Last crawl'),('observed','Observed / discovered'),('health','Site health'),('errors','Errors'),('warnings_count','Warnings'),('findings','All findings')] %}
-<th {% if order==k %}aria-sort="{{ 'ascending' if k in ['project','health'] else 'descending' }}"{% endif %}><a href="{{ portfolio_link(order=k,page=1) }}">{{ label }}</a></th>
+<a class="button sa-primary" href="/seo/projects#create-project">Create SEO project</a></div>
+<div class="table"><table aria-label="Site Audit projects"><thead><tr>
+{% for k,label in [('project','Project'),('started','Last Update'),('observed','Pages Crawled'),('health','Site Health'),('ai_health','✦ AI Search Health'),('errors','Errors'),('warnings_count','Warnings'),('crawlability','Crawlability'),('https','HTTPS'),('findings','All findings')] %}
+<th {% if order==k %}aria-sort="{{ 'ascending' if k in ['project','health'] else 'descending' }}"{% endif %}><a href="{{ portfolio_link(order=k,page=1) }}">{{ label }}{% if order==k %} ≡{% endif %}</a></th>
 {% endfor %}<th>Changes</th><th>Action</th></tr></thead>
-<tbody>{% for name,a,current in visible %}<tr><td><a href="{{ audit_link(name,audit=a.id) if a else audit_link(name,setup=1) }}">{{ name }}</a>
-{% if addresses[name] %}<small dir="auto">{{ addresses[name] }}</small>{% endif %}</td>
-<td>{{ a.started if a else 'Never' }} {{ a.status if a }}</td><td>{{ a.observed if a and a.observed is not none else '—' }} / {{ a.discovered if a and a.discovered is not none else '—' }}</td>
-<td>{{ health(a) }}{% if a and a.limited %}<br>Limited crawl{% endif %}</td>
-{% for field in ['errors','warnings_count'] %}<td>{{ a[field] if a and a.rules is not none else '—' }}</td>{% endfor %}
-<td>{% if a and a.findings is not none %}<a href="{{ audit_link(name,audit=a.id) }}">{{ a.findings }} findings</a>{% else %}—{% endif %}</td>
+<tbody>{% for name,a,current in visible %}{% set ready=a and a.rules is not none %}{% set prev=a.prior if a and a.prior else {} %}
+<tr><td><a href="{{ audit_link(name,audit=a.id) if a else audit_link(name,setup=1) }}">{{ name }}</a>
+{% if addresses[name] %}<small dir="auto">{{ addresses[name] }}</small>{% endif %}
+</td>
+<td>{% if a %}<time title="{{ a.started }}" datetime="{{ a.started }}">{{ a.started[:10] }}</time><small>{{ a.status }}</small>{% else %}Never{% endif %}</td>
+<td>{% if a and a.observed is not none %}<a href="{{ audit_link(name,audit=a.id,section='pages') }}">{{ a.observed }}/{{ a.limit or a.discovered or '—' }}</a>{% if a.limited %}<small>Limited crawl</small>{% endif %}{% else %}—{% endif %}</td>
+{% for key,dest in [('health','overview'),('ai_health','access'),('errors','issues'),('warnings_count','issues'),('crawlability','pages'),('https','statistics'),('findings','issues')] %}
+<td>{% if ready and a[key] is number %}<a href="{{ audit_link(name,audit=a.id,section=dest,severity='Errors' if key=='errors' else 'Warnings' if key=='warnings_count' else '') }}">{{ a[key] if dest=='issues' else percent(a[key]) }}</a>{{ delta(a[key],prev.get(key),' pp' if dest!='issues' else '') }}{% else %}—{% endif %}</td>
+{% endfor %}
 <td>{% if a and a.base %}<a href="{{ audit_link(name,audit=a.id,section='compare',base=a.base) }}">{{ a.change['New'] }} new · {{ a.change['Fixed'] }} fixed · {{ a.change['Unassessed'] }} unassessed</a>{% else %}—{% endif %}</td>
-<td>{% if current %}<a href="{{ audit_link(name,job=current[0]) }}">{{ current[1].status }}</a>{% else %}<a href="{{ audit_link(name,setup=1) }}">Set up</a>{% endif %}</td></tr>
-{% else %}<tr><td colspan="9">{% if search %}No project matches this name or domain. <a href="{{ portfolio_link(search='',page=1) }}">Clear search</a>{% else %}<a href="/seo/projects">Create your first project</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+<td>{% if current %}<a href="{{ audit_link(name,job=current[0]) }}">{{ current[1].status }}</a>{% else %}<a class="sa-settings" href="{{ audit_link(name,setup=1) }}" title="Audit settings for {{ name }}">Set up</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="12">{% if search %}No project matches this name or domain. <a href="{{ portfolio_link(search='',page=1) }}">Clear search</a>{% else %}<a href="/seo/projects">Create your first project</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
 <div class="audit-tools page-head">
 <form class="controls">{{ hidden('project',project) }}{{ hidden('order',order) }}{{ hidden('search',search) }}
 {% if current_page>1 %}<a href="{{ portfolio_link(page=current_page-1) }}">Previous</a>{% endif %}
@@ -34,7 +39,7 @@
 <span>of {{ pages }}</span><select name="size" aria-label="Projects per page">{% for n in [10,25,50,100] %}<option {% if size==n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
 <button class="secondary">Go</button>{% if current_page<pages %}<a href="{{ portfolio_link(page=current_page+1) }}">Next</a>{% endif %}</form>
 <small>{{ cards|length }} projects</small></div></div>
-<p class="audit-coverage">Site health counts observed pages without reported findings. Changes compare crawls from the same source. Missing pages remain unassessed.</p>
+<p class="audit-coverage">Site and AI Search Health use Sherlock’s local checks. A dash means evidence is missing. Limited crawls cover a sample.</p>
 {% if cards %}
 {% set scores=[] %}{% set errors=[] %}{% set warnings=[] %}
 {% for name,a,current in cards %}
@@ -47,36 +52,67 @@
 {{ comparison_chart.chart('Audit comparison',[('Site health',scores,100),('Errors',errors,none),('Warnings',warnings,none)],'Select a project to inspect the crawl or start setup. Limited crawls cover only observed pages.') }}
 {% endif %}
 {% else %}
-<p>Local health is the percentage of observed pages without reported findings. Unvisited pages are excluded.</p>
+{% if rid %}{% set a=selected_audit %}
+<div class="sa-heading"><h1>Site Audit <a href="{{ audit_link(project) }}" title="View all projects">{{ site_host or project }} ⌄</a></h1>
+<div class="sa-tools">
+<button class="sa-primary" data-open="sa-config" type="button">↻ Rerun campaign</button>
+{% if sa %}<button type="button" data-sa-print>PDF</button>
+<details class="sa-export"><summary>⇧ Export</summary><div>
+{% macro download() %}{{ hidden('project',project) }}{{ hidden('audit',rid) }}{{ hidden('section',section) }}{{ hidden('rule',rule) }}{% for k,v in filters.items() if v and k!='page' %}{{ hidden(k,v) }}{% endfor %}{% endmacro %}
+<form>{{ download() }}<button name="export" value="csv">Issues CSV</button><button name="export" value="xlsx">Issues Excel</button></form>
+<form>{{ hidden('project',project) }}{{ hidden('audit',rid) }}{{ hidden('section','pages') }}<button name="page_export" value="csv">Crawled URLs</button></form></div></details>
+<button type="button" data-share="sa-share">Share</button>{% endif %}
+<button type="button" data-open="sa-config" aria-label="Audit settings">⚙</button></div></div>
+<div class="sa-meta"><bdi>{{ a.site }}</bdi><span>Updated {{ a.started[:10] }}</span>
+<span title="{{ setup.user_agent }}">HTTP crawler</span><span>JS rendering disabled</span>
+<span>Pages crawled {% if a.limited %}<b title="Limited crawl">⚠</b>{% endif %} {{ a.observed if a.observed is not none else '—' }}/{{ a.limit or '—' }}</span>
+<span>{{ a.status }}</span><a href="{{ seo_url('dashboard',project=project) }}">SEO Dashboard</a></div>
+{% if sa %}<dialog id="sa-share" class="sa-dialog"><form method="dialog"><button aria-label="Close">×</button></form>
+<h2>Share this report</h2><p>Copy a summary for a colleague or download the visible issues. Nothing is sent automatically.</p>
+<textarea readonly rows="6">Site Audit · {{ a.site }} · {{ a.started[:10] }}
+{{ a.observed }} observed pages{% if a.limited %} (limited){% endif %} · Site Health {{ percent(a.health) }} · AI Search Health {{ percent(sa.ai_health) }}
+{{ sa.errors }} errors · {{ sa.warnings_count }} warnings · {{ sa.notices }} notices
+{% if detail_group %}{{ detail_group.count }} {{ detail_group.check.unit }}{{ 's' if detail_group.count!=1 }} {{ detail_group.check.title }}
+{{ detail_group.check.fix }}{% else %}{% for g in sa.top %}{{ g.count }} · {{ g.check.title }}
+{% endfor %}{% endif %}</textarea>
+<div class="sa-tools"><button type="button" data-sa-copy>Copy summary</button><form>{{ download() }}<button name="export" value="csv">Download CSV</button></form></div><output role="status"></output></dialog>{% endif %}
+{% else %}<div class="page-head"><h1>Site Audit · {{ project }}</h1><a href="{{ audit_link(project) }}">All projects</a></div>{% endif %}
+<details id="sa-config" {% if not rid or (practice and focus) or job %}open{% endif %}><summary>{{ 'Crawl settings and history' if rid else 'Set up audit' }}</summary>
+{% if rid %}{% if not a.limited and a.warnings %}{% for note in a.warnings %}<p>{{ note }}</p>{% endfor %}{% endif %}
+<form class="controls">{{ hidden('project',project) }}<label>Saved crawl<select name="audit">{% for run in items %}<option value="{{ run.id }}" {% if run.id==rid %}selected{% endif %}>{{ run.started }} · {{ run.status }}</option>{% endfor %}</select></label><button>Open</button></form>
+{% endif %}
 {% if job %}<section><h2>{{ job.status|capitalize }}</h2><p>{{ job.detail }}</p>
 {% if job.status in ['queued','running'] %}<meta http-equiv="refresh" content="3">
 <form action="/seo/site-audit/action" method="post">{{ fields(project) }}{{ hidden('job',jid) }}<button name="op" value="cancel">{{ 'Stopping…' if job.cancel.is_set() else 'Cancel audit' }}</button></form>{% endif %}</section>{% endif %}
 {% if not job or job.status not in ['queued','running'] %}
 {% if practice and project=='Practice - example.test' %}
 <form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
-<p>Practice on two pages served on this computer.</p>
+<p>Sample site · Two pages, two broken destinations and test crawler rules.</p>
 <button name="op" value="practice-scan">Audit sample site</button>
 {% if rid and selected_audit.rules and selected_audit.rules|selectattr('rule','equalto','seo.missing-title')|list %}{{ hidden('audit',rid) }}<button name="op" value="practice-fix">Fix the missing title and recrawl</button>{% endif %}
 </form>
 {% else %}
-<details {% if not rid %}open{% endif %}><summary>{{ 'Rerun or retry' if rid or job else 'Set up audit' }}</summary>
+
 <form class="controls" action="/seo/site-audit/action" method="post">{{ fields(project) }}
 <label>Source<select name="kind"><option value="website">Website</option><option value="sitemap" {% if setup.kind=='sitemap' %}selected{% endif %}>Sitemap</option></select></label>
 <label>Start URL<input required type="url" name="url" value="{{ setup.source or setup.sitemap or target }}"></label>
 <label>Page limit<input required type="number" name="limit" min="1" max="500" value="{{ setup.limit|default(100) }}"></label>
 <label>Max depth<input required type="number" name="depth" min="0" max="10" value="{{ setup.max_depth|default(2) }}"></label>
 <label><input type="checkbox" name="links" {% if setup.link_crawl|default(true) %}checked{% endif %}>Follow internal links</label>
-<label><input type="checkbox" name="local">Allow local addresses</label><button name="op" value="start">Start audit</button></form></details>
+<label><input type="checkbox" name="guide" {% if setup.check_guide|default(true) %}checked{% endif %}>Check /llms.txt after the crawl</label><label><input type="checkbox" name="local">Allow local addresses</label><button name="op" value="start">Start audit</button></form>
 {% endif %}
 {% endif %}
-{% if rid %}
-{% set a=selected_audit %}
-<form class="controls">{{ hidden('project',project) }}<label>Saved crawl<select name="audit">{% for run in items %}<option value="{{ run.id }}" {% if run.id==rid %}selected{% endif %}>{{ run.started }} · {{ run.status }}</option>{% endfor %}</select></label><button>Open</button></form>
-<h2>{{ a.site }}</h2><p>Crawled {{ a.started }} · {{ a.status }} · Limit {{ a.limit }} · Depth {{ setup.max_depth }}</p>
-{% for warning in a.warnings %}<p role="alert">{{ warning }}</p>{% endfor %}
+</details>
+{% if rid %}{% set a=selected_audit %}
 {% if a.rules is none %}<p>Checks unavailable. Retry this crawl to collect evidence.</p>{% else %}
-<div class="tiles">{% for label,value in [('Health',health(a)),('Observed',a.observed),('Unassessed',a.unassessed),('Findings',a.findings)] %}<article>{{ label }}<strong>{{ value if value is not none else '—' }}</strong></article>{% endfor %}</div>
-<nav class="tabs">{% for key,label in [('issues','Issues'),('themes','Themes'),('pages','Crawled pages'),('duplicates','Duplicates'),('links','Internal links'),('schema','Structured data'),('compare','Compare crawls')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}" {% if key==section %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% set selected_tab='issues' if section in ('detail','issues') else 'pages' if focus else 'overview' if section in ('access','themes','links','duplicates','schema') else section %}
+<nav class="sa-tabs" aria-label="Site Audit reports">{% for key,label in [('overview','Overview'),('issues','Issues'),('pages','Crawled Pages'),('statistics','Statistics'),('compare','Compare Crawls'),('progress','Progress'),('javascript','JS Impact')] %}<a href="{{ audit_link(project,audit=rid,section=key,base=base) if key=='compare' and base else audit_link(project,audit=rid,section=key) }}" {% if key==selected_tab %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+{% if a.limited %}<details class="sa-limits"><summary>{{ 'Limited crawl' if a.limited else 'Crawl details' }} · {{ a.observed }} observed · {{ a.unassessed if a.unassessed is not none else 'Unknown' }} unassessed</summary>
+<p>Only the observed sample is scored. The page limit and discovery settings can leave URLs unchecked.</p>
+{% for warning in a.warnings %}<p>{{ warning }}</p>{% endfor %}</details>{% endif %}
+{% from 'audit_shared.html' import label_group,jump,correction,pager,action,filters_in_form,status_code,address,traffic_note,clicks with context %}
+<nav class="sa-sub" aria-label="More audit tools">
+{% for key,label in [('themes','Themes'),('links','Internal links'),('duplicates','Duplicates'),('schema','Structured data'),('access','AI access')] %}<a href="{{ audit_link(project,audit=rid,section=key) }}"{% if section==key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
 {% if verification %}
 <section aria-label="Repair verification">
 <h2>{{ verification.state }} &middot; {{ labels.get(verification.rule,verification.rule) }}</h2>
@@ -89,13 +125,8 @@
 <a href="{{ seo_url('dashboard',project=project) }}">Return to Dashboard</a></div>
 </section>
 {% endif %}
-{% if priority and section=='issues' and not focus %}
-<section><h2>Top issues</h2><p>Access first, then indexing and titles. Within each group, check the most affected pages first.</p>
-{% for r,reason,advice in priority %}<div><strong>{{ loop.index }}. {{ reason }}</strong> &middot; {{ issue(r) }} &middot; {{ r.urls }} affected
-<p>{{ advice }}</p></div>{% endfor %}</section>
-{% endif %}
 {% if focus %}
-<a href="{{ audit_link(project,audit=rid,rule=rule,section='pages') }}">Back to affected pages</a>
+{% if rule in sa.raw %}<a href="{{ audit_link(project,audit=rid,section='detail',rule=rule) }}" class="sa-ghost">← Affected URLs</a> {{ correction(sa.raw[rule]) }}{% endif %}
 <h2>{{ focus.url }}</h2><p>HTTP {{ focus.first_status or "Unknown" }} → {{ focus.status_text }} · {{ focus.final_url }} · Depth {{ focus.depth if focus.depth is not none else "Unknown" }} · {{ focus.indexability_text }}</p>
 <p>Title · {{ focus.title or 'Missing' }}</p><p>Canonical · {{ focus.canonicals|join(', ') or 'None observed' }}</p>
 <small>Evidence {{ focus.evidence_id }} · Crawl {{ rid }}</small>
@@ -137,6 +168,12 @@
 {% if data.result %}{% set index=data.result.get('indexStatusResult',{}) %}<p>Google last crawl {{ index.lastCrawlTime or 'Unknown' }} · {{ data.property }} · {{ index.coverageState }} · Google canonical {{ index.googleCanonical or 'Unknown' }}</p>{% endif %}
 {% for w in warnings %}<p>{{ w }}</p>{% endfor %}</section>{% endfor %}
 {% include 'audit_performance.html' %}
+{% elif section=='overview' %}
+{% include 'audit_overview.html' %}
+{% elif section in ('issues','detail') %}
+{% include 'audit_issues.html' %}
+{% elif section in ('statistics','progress','access','javascript') or section=='pages' and not rule %}
+{% include 'audit_sections.html' %}
 {% elif section=='schema' %}
 <h2>Structured data / JSON-LD</h2>
 <p>These observations cover the original HTML. JavaScript may change it later. Finding a type does not establish rich result eligibility. Incomplete pages and unavailable markup remain unassessed.</p>
@@ -196,3 +233,4 @@
 <div class="table"><table><tr><th>Issue</th><th>Affected pages</th><th>Occurrences</th></tr>
 {% for r in group %}<tr><td>{{ issue(r) }}</td><td>{{ r.urls }}</td><td>{{ r.occurrences }}</td></tr>{% else %}<tr><td colspan="3">No reported findings.</td></tr>{% endfor %}</table></div>{% endfor %}
 {% endif %}{% endif %}{% endif %}{% endif %}
+</div>

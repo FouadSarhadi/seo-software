@@ -31,7 +31,8 @@ def table_export(name, headers, rows, format="csv"):
     rows = [[csv_safe(value) for value in row] for row in rows]
     if format == "xlsx":
         book = Workbook(write_only=True)
-        sheet = book.create_sheet("Pages" if name == "gsc-pages" else "Keywords")
+        title = "Site Audit" if name.startswith(("site-audit","audit-")) else "Keywords"
+        sheet = book.create_sheet("Pages" if name == "gsc-pages" else title)
         sheet.append(headers)
         for row in rows:
             sheet.append(row)

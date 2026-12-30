@@ -1,0 +1,26 @@
+{% macro label_group(g) %}{{ g.count }} {{ g.check.unit }}{{ 's' if g.count!=1 }} {{ g.check.title }}{% endmacro %}
+{% macro jump(g) %}{{ audit_link(project,audit=rid,section='detail',rule=g.rule) }}{% endmacro %}
+{% macro correction(g,brief=false) %}
+<button type="button" class="sa-text" data-share="sa-help-{{ g.rule }}" aria-label="How to fix {{ g.rule }}">How to fix</button>
+<dialog class="sa-dialog sa-repair" id="sa-help-{{ g.rule }}" aria-label="Repair instructions">
+<form method="dialog"><button aria-label="Close">×</button></form>
+<div><section><h3>About the issue</h3><p>{{ g.check.about }}</p><b>Category</b> · {{ g.check.category }}
+{% if g.check.ai %}<p><a href="{{ audit_link(project,audit=rid,section='access') }}">Review AI search access</a></p>{% endif %}</section>
+<section><h3>How to fix</h3><p>{{ g.check.fix }}</p>
+{% if g.rule=='crawl.client_error' %}<a href="{{ audit_link(project,audit=rid,section='links',category='HTTP error') }}">View broken links</a>
+{% elif g.rule.startswith('ai.llms_') %}<a rel="noopener noreferrer" target="_blank" href="https://llmstxt.org/">Read the proposal ↗</a>
+{% elif g.rule=='markup.invalid' %}<a href="{{ audit_link(project,audit=rid,section='schema') }}">Check JSON-LD</a>{% endif %}
+<hr><button type="button" data-sa-copy>Copy instructions</button><output role="status"></output></section></div></dialog>
+{% endmacro %}
+{% macro pager() %}<div class="sa-pager">
+{% if current>1 %}<a href="{{ nav(page=current-1) }}">‹ Previous</a>{% endif %}
+<label>Page <select data-go aria-label="Page">{% for n in range(1,last+1) %}<option value="{{ nav(page=n) }}"{% if n==current %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label> of {{ last }}
+<select data-go aria-label="Rows per page">{% for n in [10,25,50,100] %}<option value="{{ nav(size=n) }}" {% if n==size %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+{% if current<last %}<a href="{{ nav(page=current+1) }}">Next ›</a>{% endif %}
+<small>{{ total }} rows</small></div>{% endmacro %}
+{% macro action(op,label,g,item='',style='') %}<form method="post" action="/seo/site-audit/action" class="sa-inline">{{ fields(project) }}{{ hidden('audit',rid) }}{{ hidden('rule',g.rule) }}{{ hidden('item',item) }}<button class="{{ style }}" name="op" value="{{ op }}">{{ label }}</button></form>{% endmacro %}
+{% macro filters_in_form(skip=[]) %}{{ hidden('project',project) }}{{ hidden('audit',rid) }}{{ hidden('section',section) }}{% if rule %}{{ hidden('rule',rule) }}{% endif %}{% for k,v in filters.items() if k not in skip and k!='page' and v %}{{ hidden(k,v) }}{% endfor %}{% endmacro %}
+{% macro status_code(status) %}<span class="sa-code {{ 'sa-bad' if status and status>=400 else '' }}">{{ status or '—' }}</span>{% endmacro %}
+{% macro address(url,p,check='') %}{% if p %}<a href="{{ audit_link(project,audit=rid,section='pages',url=p.url,rule=check) }}"><bdi>{{ url }}</bdi></a>{% else %}<bdi>{{ url }}</bdi>{% endif %}{% if valid_url(url) %} <a class="sa-out" href="{{ url }}" title="Go to {{ url }}" aria-label="Open {{ url }} in a new tab" target="_blank" rel="noopener noreferrer">↗</a>{% endif %}{% endmacro %}
+{% macro traffic_note() %}{% if traffic %}<small class="sa-gsc">Search Console · {{ traffic.start }} – {{ traffic.end }} · exact page matches · all devices · <a href="{{ seo_url('dashboard',project=project,source=traffic.source,start=traffic.start,end=traffic.end) }}">Open report</a></small>{% endif %}{% endmacro %}
+{% macro clicks(url) %}{% set v=traffic.get('values',{}).get(url,{}) %}{{ '{:,}'.format(v.clicks|int) if v.clicks is number else '—' }}{% endmacro %}
