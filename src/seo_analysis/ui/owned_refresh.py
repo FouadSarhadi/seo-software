@@ -11,7 +11,7 @@ from filelock import Timeout
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.research.owned import contains
 from seo_analysis.storage.refresh import RefreshStore
-from seo_analysis.ui.owned_sync import collect, reporting_end
+from seo_analysis.ui.owned_sync import collect, reporting_end, validate_period
 
 
 class UpdateBusy(ValueError):
@@ -30,8 +30,7 @@ def settings_for(service, fields, now):
         start, end = (date.fromisoformat(fields.get(k,"")) for k in ("start","end"))
     except (ValueError,TypeError):
         raise ValueError("Choose a start and end date.") from None
-    if not 0 <= (end-start).days < 90 or end > now.date():
-        raise ValueError("Choose 1–90 days ending no later than today.")
+    validate_period(service, start, end, now.date())
     settings = dict(start=start.isoformat(),end=end.isoformat(),binding=fields["binding"])
     if fields.get("refresh"):
         settings["refresh"]="1"

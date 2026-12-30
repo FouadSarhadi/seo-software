@@ -1,5 +1,7 @@
 # Capability status
 
+**SR2 availability** — Project feedback influences Collect keywords. Topic labels use a limited English and Persian vocabulary. Publisher evidence is sampled, and an unavailable source leaves a gap. Search Console can combine local and fetched days across 24 months.
+
 [Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
 
 **Live public trials** covered English and Persian suggestions without a country hint. Additional surfaces share a Google endpoint. GSC comparison used saved observations. No independent monthly volume or ranking guarantee follows from these trials.

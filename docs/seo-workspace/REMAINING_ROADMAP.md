@@ -1,5 +1,9 @@
 # Sherlock product roadmap | SR2
 
+## SR2 · Data foundation
+
+Project-level feedback, dated query evidence, shared-page suggestions, publisher samples and retained history support are available. Next validate relevance with owner labels across topics before extending ratings to other reports. Test historical coverage as saved days age. Keep unavailable sources separate from measured zeros.
+
 **Current acquisition checkpoint** — unified GSC and public relevance, saved Google traversal and landing-page evidence. Evaluate other industries and Persian brand ambiguity before generalizing. Next assess false positives on unseen seeds and retain source-specific dates and geographic confidence for competitors.
 
 **Current priority — validate data acquisition before advancing to more tabs.** Follow the evidence gates in [the source plan](PROVIDER_PLAN.md). Desktop checks only for now. Keep language, country hints and observed geography distinct. The tab order below resumes after the evidence review.

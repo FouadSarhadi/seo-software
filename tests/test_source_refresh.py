@@ -247,3 +247,20 @@ def test_completion_during_dashboard_assembly_keeps_the_poll(tmp_path,monkeypatc
         assert "Syncing Search Console" in first.text and 'http-equiv="refresh"' in first.text
         monkeypatch.setattr(dashboard,"catalog",catalog)
         assert "Sync complete." in client.get(url).text
+
+
+def test_force_refresh_reuses_local_history_beyond_google_window(tmp_path, monkeypatch):
+    from seo_analysis.ui import owned_sync
+
+    history = setup(tmp_path)
+    calls = []
+    simulated_google(monkeypatch, calls)
+    monkeypatch.setattr(owned_sync, "reporting_end", lambda: NOW.date())
+    owned_sync.collect(history, "A", "gsc", FIELDS, {})
+    assert len(calls) == 8
+    calls.clear()
+    monkeypatch.setattr(owned_sync, "reporting_end", lambda: NOW.date().replace(year=2028))
+    progress = {}
+    owned_sync.collect(history, "A", "gsc", FIELDS | {"refresh":"1"}, progress)
+    assert progress["completed"] == 8
+    assert not calls

@@ -1,5 +1,7 @@
 # SR2 • 01 • Keyword Magic Tool
 
+**Before opening Keyword Magic** — Review project fit under Data providers → Collect keywords. Source groups indicate autocomplete agreement. Shared-page candidates need review. Current feedback changes the collection order only. Publisher evidence has its own tab under Data providers.
+
 [Topic research](PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
 
 **Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](PROVIDER_PLAN.md).

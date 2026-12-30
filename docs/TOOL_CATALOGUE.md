@@ -1,5 +1,7 @@
 # Tools, routes and prerequisites
 
+**Data providers** — Collect keywords includes Business profile and Teach Sherlock. Content & publisher research saves selected news, research, books, questions and article views with CSV and Excel downloads.
+
 [Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
 
 **Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](seo-workspace/PROVIDER_PLAN.md).

@@ -1,5 +1,7 @@
 # Sherlock documentation
 
+Start topic selection in [Data providers](PROVIDER_PLAN.md). Use [Google refresh](GOOGLE_REFRESH.md) for the difference between retained history and recent keyword metrics.
+
 **Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](PROVIDER_PLAN.md).
 
 [Data providers](PROVIDER_PLAN.md) · [Prioritized source inventory](PROVIDER_INVENTORY.csv)

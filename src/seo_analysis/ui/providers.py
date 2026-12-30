@@ -13,7 +13,7 @@ from seo_analysis.research.providers import read_serpapi
 from seo_analysis.ui.discovery import FILE, TOOL
 from seo_analysis.ui.seo_reports import publish, report_url, save_bundle
 from seo_analysis.ui.uploads import export_form
-from seo_analysis.research import collection, public_sources, reliability, window_check
+from seo_analysis.research import publishers, business, collection, public_sources, reliability, window_check
 from seo_analysis.ui.keyword_routes import table_export
 
 
@@ -85,6 +85,48 @@ def register_providers(app, history, render, verify, detail, artifact):
             rid = await run_in_threadpool(publish,history,project,identity,reliability.TOOL,
                 reliability.FILE,report,{"model":report["model"]},{"rows":len(report["rows"])})
             return RedirectResponse(report_url("data-providers",project=project,validation=rid)+"#validation",303)
+
+    def preferences(project):
+        with history.transaction() as db:
+            return dict(db.execute("SELECT phrase, preference FROM business_preferences WHERE project=?", (project,)))
+
+    def documents(project):
+        from seo_analysis.core import tools
+        from seo_analysis.ui.audit_read import load_audit
+        for row in history.list_runs(project, archived=False):
+            if row["tool"] != tools.AUDIT.id or row["status"] not in ("succeeded", "partial"):
+                continue
+            try:
+                saved = detail(row["id"])
+                pages = load_audit(saved["directory"], saved["manifest"]).pages
+                return {p.url: " ".join(filter(None, (p.title, p.h1))) for p in pages
+                        if p.status == 200 and (p.title or p.h1)}
+            except (ValueError, KeyError, OSError, HTTPException):
+                continue
+        return {}
+
+    @app.post("/seo/data-providers/preferences")
+    async def save_preference(request: Request):
+        async with export_form(request) as fields:
+            verify(fields.get("token"))
+            project, snapshot = fields.get("project"), fields.get("snapshot", "")
+            if project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            term = fields.get("phrase", "")
+            label = fields.get("preference", "")
+            if not isinstance(term, str) or not isinstance(label, str) or len(term)>512 or len(label)>500:
+                raise HTTPException(400)
+            if term and label and label not in business.LABELS:
+                raise HTTPException(400)
+            if snapshot and not any(item["id"] == snapshot for item in history.provider_runs(
+                    project, public_sources.TOOL, public_sources.TOOL)):
+                raise HTTPException(404)
+            with history.transaction() as db:
+                db.execute("DELETE FROM business_preferences WHERE project=? AND phrase=?", (project,term))
+                if label.strip():
+                    db.execute("INSERT INTO business_preferences VALUES (?,?,?)", (project,term,label.strip()))
+        return RedirectResponse(report_url("data-providers", project=project, panel="collect",
+                                snapshot=snapshot) + ("#topic-results" if snapshot else ""), 303)
 
     def research(project, seed, language, country, feeds, expand, use_site, questions, goal, focus, exclude, offline, headlines, imports):
         from seo_analysis.ui.dashboard import catalog, snapshot_bytes, parse_snapshot, FILE as performance
@@ -168,7 +210,10 @@ def register_providers(app, history, render, verify, detail, artifact):
                 except (ValueError, TypeError, KeyError, IndexError, HTTPException, OSError):
                     continue
             captures.extend(earlier)
+        prefs = preferences(project)
+        business.expand(report, owned, pages, documents(project), prefs)
         prioritize(report, captures, goal, focus, exclude, pages)
+        business.rerank(report, prefs)
         if headlines and not offline:
             from seo_analysis.research.topic_relevance import news
             report["news"] = news(seed, language)
@@ -268,11 +313,25 @@ def register_providers(app, history, render, verify, detail, artifact):
                 raise HTTPException(400, "Select sources and use a domain like example.org for site checks.") from None
         return await store_snapshot(project, data)
 
+    @app.post("/seo/data-providers/publishers")
+    async def publisher_research(request: Request):
+        async with export_form(request, max_fields=20) as f:
+            verify(f.get("token"))
+            project = f.get("project")
+            if project not in {p["name"] for p in history.projects()}:
+                raise HTTPException(404)
+            try:
+                data = await run_in_threadpool(publishers.collect, f.get("topic", "").strip(),
+                    f.get("language", "").strip().lower(), f.get("community", ""), f.getlist("source"))
+            except (TypeError, ValueError, AttributeError):
+                raise HTTPException(400, "Enter a topic, choose a source and check the optional language code.") from None
+        return await store_snapshot(project, data)
+
     async def store_snapshot(project, data):
         identity = sha256(json.dumps([project, public_sources.TOOL, data]).encode()).hexdigest()
         rid = await run_in_threadpool(
             publish, history, project, identity, public_sources.TOOL, public_sources.FILE, data,
-            {"domain": data["domain"], "observed": data["observed"], "engine": data.get("engine", ""), "topic": data.get("collection", {}).get("seed", "")}, {"providers": len(data["results"])},
+            {"domain": data["domain"], "observed": data["observed"], "engine": data.get("engine", ""), "publisher_topic": data.get("publisher_topic", ""), "topic": data.get("collection", {}).get("seed", "")}, {"providers": len(data["results"])},
         )
         return RedirectResponse(report_url("data-providers", project=project, snapshot=rid), 303)
 
@@ -348,16 +407,22 @@ def register_providers(app, history, render, verify, detail, artifact):
                 previous = observation["collection"]
                 prioritize(previous, [])
                 previous["legacy"] = True
+            if observation and observation.get("collection"):
+                business.rerank(observation["collection"], preferences(project))
             if export in ("csv", "xlsx") and observation and observation.get("collection"):
                 return table_export("keyword-evidence",
-                    ["Keyword", "Sources", "Suggestion families", "Parent searches", "Variants", "Possible question",
+                    ["Keyword", "Sources", "Autocomplete source groups", "Parent searches", "Variants", "Possible question",
                      "Site clicks", "Site impressions", "Topic", "Collected UTC", "Language hint", "Country hint",
                      "Site start", "Site end", "Intent", "Leading landing page", "Observed pages"], collection.export_rows(observation["collection"]), export)
-            panel = "collect" if observation and observation.get("collection") else "imports" if observation and observation.get("engine") else "research"
-        elif panel not in ("collect", "imports", "research", "advanced"):
+            if observation and observation.get("publisher_topic") and export in ("xlsx", "csv"):
+                return table_export("publisher-evidence", ["Topic","UTC","Source","Publisher or author","Title","Evidence"],
+                    ([observation["publisher_topic"], observation["observed"], group["source"], *row]
+                     for group in observation["results"] for row in group["rows"]), export)
+            panel = "publishers" if observation and observation.get("publisher_topic") else "collect" if observation and observation.get("collection") else "imports" if observation and observation.get("engine") else "research"
+        elif panel not in ("publishers", "collect", "imports", "research", "advanced"):
             panel = "sources"
         return render("seo_report", report="data-providers", panel=panel, snapshots=snapshots,
-                      observation=observation, snapshot=snapshot, feeds=collection.FEEDS, defaults=collection.DEFAULT, title="Data providers", selected=selected,
+                      observation=observation, snapshot=snapshot, publisher_sources=publishers.SOURCES, communities=publishers.COMMUNITIES, preferences=preferences(project), feeds=collection.FEEDS, defaults=collection.DEFAULT, title="Data providers", selected=selected,
                       validation=validation,review=report,reviews=reviews,
                       windows=windows,matched=matched,checks=checks,outcome=outcome,
                       window_page=window_page,window_pages=window_pages,

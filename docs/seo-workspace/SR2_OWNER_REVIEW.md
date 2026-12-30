@@ -1,5 +1,9 @@
 # Sherlock • review when convenient
 
+## Optional desktop check · about two minutes
+
+Open Data providers → Collect keywords. Describe your audience, collect a known topic and rate one good and one unrelated phrase. Reopen the same results and check the order and dates. Use Forget to undo. In **Content & publisher research** try one public topic and check whether the article matches. Report one misranked phrase or wrong article if you find one. No long sync required.
+
 **Optional Google path review.** Reload the Sherlock extension, enable one receiver under Follow Google related searches and capture a seed plus one related results page. Analyze saved searches. Check that the child and its parent appear. [Steps](PROVIDER_PLAN.md).
 
 Use **Start Sherlock.bat** for your project. These are the only owner checks for the new tab reviews. The developer test log is for automated regression checks.

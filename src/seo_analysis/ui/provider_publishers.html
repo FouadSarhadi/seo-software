@@ -1,0 +1,21 @@
+<h2>Content & publisher research</h2>
+<p>Find publishers covering a topic, books, community questions and monthly article readership.</p>
+<form class="dp-panel" method="post" action="/seo/data-providers/publishers" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}">
+<div class="controls"><label>Public topic<input name="topic" dir="auto" maxlength="150" required placeholder="olive oil"></label>
+<label>Language hint (optional)<input name="language" pattern="[A-Za-z]{2,3}" size="4" placeholder="Auto"></label>
+<label>Stack Exchange community<select name="community">{% for value in communities %}<option>{{ value }}</option>{% endfor %}</select></label></div>
+<div class="controls">{% for name in publisher_sources %}<label><input type="checkbox" name="source" value="{{ name }}" checked> {{ name }}</label>{% endfor %}</div>
+<p>Selected services receive the topic. Only News and Wikimedia use language hints. No project files are sent.</p>
+<button>Research and save</button></form>
+{% if observation %}
+<h2><bdi>{{ observation.publisher_topic }}</bdi> · {{ observation.observed[:16] }} UTC</h2>
+<a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='csv') }}">CSV</a> · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='xlsx') }}">Excel</a>
+{% if observation.publishers %}<h3>Publishers in this news and research sample</h3>
+{% for name,n in observation.publishers %}<span class="dp-tag">{{ name }} · {{ n }}</span> {% endfor %}{% endif %}
+{% for group in observation.results %}<details class="dp-panel" open><summary>{{ group.source }} · {{ group.state }} · {{ group.rows|length }}</summary>
+{% if group.source=='Wikimedia readership' %}<p>Monthly views for the first matching article. Confirm the title. These are not Google searches.</p>{% endif %}
+{% if group.rows %}<div class="table"><table><thead><tr><th>Publisher, author or community</th><th>Title</th><th>Evidence</th></tr></thead><tbody>
+{% for row in group.rows %}<tr>{% for value in row %}<td dir="auto">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}</details>{% endfor %}
+{% endif %}
+{% for s in snapshots if s.parameters.publisher_topic %}{% if loop.first %}<h3>Previous research</h3>{% endif %}<p><a href="{{ seo_url('data-providers',project=project,snapshot=s.id) }}">{{ s.parameters.publisher_topic }} · {{ s.parameters.observed[:16] }} UTC</a></p>{% endfor %}

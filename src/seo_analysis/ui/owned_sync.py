@@ -16,6 +16,22 @@ PROFILES = {"daily": ("date",), "pages": ("date", "page"), "queries": ("date", "
             "pairs": ("date", "page", "query")}
 
 
+def months_before(day, count):
+    from calendar import monthrange
+    year, month = divmod(day.year * 12 + day.month - 1 - count, 12)
+    return date(year, month + 1, min(day.day, monthrange(year, month + 1)[1]))
+
+
+def validate_period(service, first, last, today):
+    if first > last or last > today:
+        raise ValueError("Choose an ordered date range ending no later than today.")
+    if service == "gsc":
+        if first <= months_before(last, 24):
+            raise ValueError("Choose up to 24 calendar months of Search Console history.")
+    elif (last-first).days >= 90:
+        raise ValueError("Choose 1–90 days ending no later than today.")
+
+
 def reporting_end(now=None):
     """Use a stable UTC cutoff, leaving at least three full Pacific dates for final data."""
     return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).date()-timedelta(days=4)
@@ -44,8 +60,8 @@ def read_daily(workspace, rid, *, service, prop, day, request):
 
 def collect(history, project, service, fields, progress):
     first, last = [date.fromisoformat(fields[k]) for k in ("start", "end")]
-    if first > last or (last-first).days >= 90 or last > date.today():
-        raise ValueError("Choose 1–90 days ending no later than today.")
+    validate_period(service, first, last, date.today())
+    archive_before = months_before(reporting_end(), 16).isoformat()
     binding = history.google_connection(project, service)
     if not binding or binding["property_id"] != fields.get("binding"):
         raise ValueError("Connection changed. Refresh and select the property again.")
@@ -60,6 +76,7 @@ def collect(history, project, service, fields, progress):
     progress.update(total=len(profiles)*len(dates), completed=0, reused=0)
     # Restrict lookup to this project's active daily runs, even in a large workspace.
     cache = {}
+    retained = {}
     with history.transaction() as db:
         records = db.execute("""SELECT id,status,manifest FROM runs
             WHERE project=? AND tool=? AND archived=0 ORDER BY started DESC,rowid DESC""",(project,spec.id))
@@ -68,6 +85,8 @@ def collect(history, project, service, fields, progress):
             key = manifest["parameters"].get("workflow")
             if isinstance(key,str) and key.startswith("studio:"):
                 # An incomplete recent attempt must not silently fall back to an older successful request.
+                if record["status"] == "succeeded":
+                    retained.setdefault(key, record["id"])
                 cache.setdefault(key,record["id"] if record["status"]=="succeeded" else None)
     runner = ToolRunner(history.workspace)
     source = dict(property=prop, period_start=dates[0], observed=dates[-1], provider="Search Console" if gsc else "GA4",
@@ -87,15 +106,20 @@ def collect(history, project, service, fields, progress):
                        LandingPagesInput(day, day, fields.get("origin", "").strip(), fields.get("stream", "").strip(),
                                          "Organic Search" if channel == "organic" else "", google_organic=channel=="google"))
             key = "studio:" + json.dumps([prop, profile, vars(request)], sort_keys=True)
-            rid = cache.get(key)
+            local_only = gsc and day < archive_before
+            rid = retained.get(key) if local_only else cache.get(key)
             data = None
-            if rid and not fields.get("refresh") and date.fromisoformat(day)<=reporting_end():
+            if rid and (local_only or not fields.get("refresh")) and date.fromisoformat(day)<=reporting_end():
                 try:
                     data = read_daily(history.workspace,rid,service=service,prop=prop,day=day,request=request)
                     if data["source"].get("partial") or (profile=="daily" and not data["rows"]):
                         data = None
                 except (ValueError,TypeError,KeyError,OSError,AttributeError):
                     data = None
+            if data is None and local_only:
+                source["warnings"].append("Outside Google's history, some daily records were not saved locally. Missing dates are unknown.")
+                progress["completed"] += 1
+                continue
             if data is None:
                 run = runner.run(spec, request, project=project, workflow=key, log=lambda _: None)
                 if run.status not in ("succeeded", "partial"):
@@ -131,6 +155,8 @@ def collect(history, project, service, fields, progress):
     if gsc and missing:
         # Keep older snapshots immutable when the same runs had no gap warning.
         identity += ":missing-totals"
+    if gsc and dates[0] < archive_before:
+        identity += ":archive:" + dates[0] + ":" + dates[-1]
     params = {k: source[k] for k in ("property","observed","period_start","partial")}
     if gsc:
         params["summary"] = metrics(primary)

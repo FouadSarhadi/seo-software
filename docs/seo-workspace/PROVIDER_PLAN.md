@@ -1,5 +1,15 @@
 # Provider strategy and position comparison
 
+## SR2 · Project relevance
+
+Open **Data providers → Collect keywords → Business profile**. Describe the product and audience. Saved audit headings, query vocabulary and the description inform suggested topics. The English and Persian dictionaries cover a few industries. Phrases sharing a leading landing page with at least two direct matches need further topical or page evidence. Up to 75 additional candidates appear with a review label and a ranking penalty.
+
+Use **Teach Sherlock** to save a rating. Exact ratings carry the most weight. Shared words and concepts outside the seed transfer a smaller adjustment to related phrases. Description overlap can add up to six points. Reopening a collection applies current ratings locally. Use **Forget** to remove one or clear the description to reset that field. This affects Collect keywords ordering. It does not edit measured data or train an external model.
+
+**Source groups** counts independent autocomplete providers. Google surfaces together count once. Bing can add another. Zero is possible for site-only evidence. Read the dates in both metric headings. See [Google refresh](GOOGLE_REFRESH.md).
+
+Open **Content & publisher research** from Connections or its own tab. Select sources before Research and save. Google News and Crossref sample coverage, Open Library finds books, Stack Exchange samples a chosen community and Wikimedia reports monthly views for a matched article. Check article identity and language before using readership. Publisher counts refer only to this sample. Reopening a saved report does not send another search. Unavailable services can be retried separately. Only use public topics.
+
 ## Topic research from Collect keywords
 
 Choose **Products and buying** for software selection, **Questions and learning** for explanatory content or **All intents** for broad discovery. Automatic mode uses a commercial weighting when at least three related site queries show buying, comparison or product terms. Prefer or downrank comma-separated phrases. The rules are bilingual heuristics and can misclassify brands. Neither site impressions nor source agreement measures global demand.

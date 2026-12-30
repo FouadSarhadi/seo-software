@@ -1,4 +1,12 @@
 <h2>Collect keyword evidence</h2>
+<details class="dp-panel" {% if not observation %}open{% endif %}><summary>Business profile · {{ project }} · {{ preferences|length - (1 if '' in preferences else 0) }} saved ratings</summary>
+<form action="/seo/data-providers/preferences" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="snapshot" value="{{ snapshot }}">
+<label>What do you sell, and to whom? <input dir="auto" name="preference" value="{{ preferences.get('', '') }}" maxlength="500" placeholder="Business software for office teams" style="width:65%"></label>
+<button>Save profile</button></form><small>Local to this project. Ratings adjust similar terms without sending feedback to search engines. Save an empty description to clear it.</small>
+{% for q,v in preferences.items() if q %}<form action="/seo/data-providers/preferences" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="phrase" value="{{ q }}"><input type="hidden" name="snapshot" value="{{ snapshot }}">
+<bdi>{{ q }}</bdi> · {{ v }} <button>Forget</button></form>{% endfor %}</details>
 <p>Start with one topic. Sherlock removes repeats, checks related phrases and saves a Keyword Magic list when suggestions are available.</p>
 <form class="dp-panel" action="/seo/data-providers/collect" method="post" enctype="multipart/form-data">
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
@@ -22,8 +30,13 @@
 </form>
 {% if observation %}
 {% set result=observation.collection %}
+<div id="topic-results"></div>
+{% if result.business %}<div class="dp-panel"><strong>Inferred business topics</strong> · {{ result.business.topics|join(' · ') or 'Not enough evidence' }}
+<p>{{ result.business.documents }} pages from the latest audit · {{ result.business.queries }} Search Console queries</p>
+{% if result.business.terms %}<small>Recurring site terms · {{ result.business.terms|join(' · ') }}</small>{% endif %}
+<p>Shared landing page means the query led to a page that also served at least two topic queries. Review the connection before targeting it.</p></div>{% endif %}
 <h2><bdi>{{ result.seed }}</bdi> · {{ result.language or "Auto" }} · {{ result.country or 'No country hint' }} · {{ result.observed[:16] }} UTC</h2>
-<p>{{ result.rows|length }} unique phrases · {{ result.repeated }} found by multiple provider families · {{ result.questions }} possible questions</p>
+<p>{{ result.rows|length }} unique phrases · {{ result.repeated }} found by multiple source groups · {{ result.questions }} possible questions</p>
 <p>Download all phrases · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='csv') }}">CSV</a> · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='xlsx') }}">Excel</a></p>
 {% if result.news is defined %}<details class="dp-panel"><summary>Google News · {{ 'Unavailable' if result.news is none else result.news|length|string + ' matching headlines' }}</summary>
 {% for story in result.news or [] %}<p><bdi>{{ story.title }}</bdi><br><small>{{ story.edition }} · {{ story.publisher }} · {{ story.date }}</small></p>{% else %}No usable headlines in this sample. Coverage depends on language and location.{% endfor %}</details>{% endif %}
@@ -53,9 +66,12 @@
 {% if result.owned %}<p>Exact matches from Search Console · {{ result.owned.period_start }} to {{ result.owned.observed }} · saved property scope. Blank means unobserved.</p>
 {% elif result.requested_site %}<p>No usable saved report for this property. <a href="{{ seo_url('dashboard',project=project,google='sync') }}#gsc-setup">Check Search Console</a></p>{% endif %}
 <details class="dp-panel"><summary>Collection log</summary>{% for attempt in result.attempts %}<p><bdi>{{ attempt.seed }}</bdi> — {% for name,count in attempt.counts.items() %}{{ name }} {{ count if count is not none else 'unavailable' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endfor %}</details>
-<small>Showing up to 500 phrases. Downloads include every row. Google surfaces count as one family. Agreement measures wording, not search volume. Clicks and impressions belong to the site.</small>
-<div class="table"><table><thead><tr><th>Phrase</th><th>Intent</th><th>Pages</th><th>Sources</th><th>Families</th><th>Clicks</th><th>Impressions</th></tr></thead>
-<tbody>{% for row in result.rows[:500] %}<tr><td dir="auto">{{ row.term }}{% if row.variants|length>1 %}<details><summary>Spellings</summary>{{ row.variants|join(' · ') }}</details>{% endif %}{% if row.parents %}<details><summary>Found through</summary>{{ row.parents|join(' · ') }}</details>{% endif %}</td><td>{{ row.intent|default('—') }}</td><td title="{{ row.landing|default('') }}">{{ row.page_count or '—' }}</td><td>{{ row.sources|join(' · ') }}</td><td>{{ row.families }}</td><td>{{ row.clicks if row.clicks is not none else '—' }}</td><td>{{ row.impressions if row.impressions is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+<small>Showing up to 500 phrases. Downloads include every row. Source groups count distinct autocomplete providers. Google web + YouTube + Bing = 2. A GSC-only query has 0. Agreement measures wording, not search volume. Clicks and impressions belong to the site.</small>
+<div class="table"><table><thead><tr><th>Phrase</th><th>Intent</th><th>Pages</th><th>Sources</th><th title="Google web, YouTube, Images and Shopping count together. Site and reference data do not add votes.">Source groups</th><th>Clicks<br><small>{{ result.owned.period_start or 'No GSC' }} – {{ result.owned.observed or '—' }}</small></th><th>Impressions<br><small>{{ result.owned.period_start or 'No GSC' }} – {{ result.owned.observed or '—' }}</small></th><th>Teach Sherlock</th></tr></thead>
+<tbody>{% for row in result.rows[:500] %}<tr><td dir="auto">{{ row.term }}{% if row.adjacent %}<br><small title="Shares a landing page with matching queries. Check its relevance.">Related by page · review</small>{% endif %}{% if row.adjustment %}<br><small>Profile & feedback {{ '%+.1f'|format(row.adjustment) }} points</small>{% endif %}{% if row.variants|length>1 %}<details><summary>Spellings</summary>{{ row.variants|join(' · ') }}</details>{% endif %}{% if row.parents %}<details><summary>Found through</summary>{{ row.parents|join(' · ') }}</details>{% endif %}</td><td>{{ row.intent|default('—') }}</td><td title="{{ row.landing|default('') }}">{{ row.page_count or '—' }}</td><td>{{ row.sources|join(' · ') }}</td><td>{{ row.families }}</td><td>{{ row.clicks if row.clicks is not none else '—' }}</td><td>{{ row.impressions if row.impressions is not none else '—' }}</td><td>
+<form method="post" action="/seo/data-providers/preferences" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="snapshot" value="{{ snapshot }}"><input type="hidden" name="phrase" value="{{ row.term }}">
+<select name="preference" aria-label="Rate {{ row.term }}">{% for key,label in [('','No rating'),('commercial','Buyer'),('relevant','Relevant'),('irrelevant','Irrelevant'),('customer','Customer'),('competitor','Competitor')] %}<option value="{{ key }}" {% if row.feedback==key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button>Save</button></form></td></tr>{% endfor %}</tbody></table></div>
 {% if result.local %}<details class="dp-panel"><summary>{{ result.site_only }} additional Search Console phrases · top 100 by impressions</summary>
 <form action="/seo/discovery/owned" method="post">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="source" value="{{ result.owned.gsc }}"><input type="hidden" name="span" value="0"><input type="hidden" name="seed" value="{{ result.seed }}">

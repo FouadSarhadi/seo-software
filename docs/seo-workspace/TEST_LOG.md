@@ -1,5 +1,13 @@
 # Sherlock developer regression log
 
+## SR2 · Business relevance, publishers and retained history
+
+- 68 focused tests passed including project isolation, feedback removal, publisher export, shared-page recovery, leap-year range limits and a simulated 731-day request across four profiles. A forced refresh reused eight saved records after the simulated Google window moved, with no new calls. No live backfill.
+- Desktop Edge at 1440 × 900 opened Connections, Collect keywords, Content & publisher research and Public data without document overflow on empty fixtures.
+- Read-only Persian project check on 2,448 saved query rows (28 Nov–25 Dec 2026). The seed اتوماسیون اداری went from 113 direct candidates to 188 including 75 tentative matches. Five requested phrases held positions 1, 3, 7, 10 and 11. No claim of improved precision.
+- Public heading samples from King Arthur Baking, Lonely Planet and Python.org yielded baking, travel and software development. For bread and python each live probe returned 20 news items, 12 books, 15 community questions, 15 Crossref works and 12 monthly article observations. For travel the latter three returned data while news and books were unavailable. Samples test retrieval and rough topic fit only.
+- Google Books returned 403. GDELT, Wayback CDX and Common Crawl URL probes timed out. These probes do not count as working integrations. See [owner review](SR2_OWNER_REVIEW.md).
+
 ## Topic relevance and saved Google paths
 
 Desktop Edge validated a 21-field form with every option selected and blank language and country. Exercise the POST with all feeds and switches, then save two linked Google captures with a return edge. Confirm replay yields two distinct child phrases and the observed host. Check ranking overrides, zero clicks, exports, landing evidence and earlier collection compatibility. Read-only evaluation on the prior Persian report and a fresh combined run placed all five requested product examples within the first eleven. This is a targeted check, not a general accuracy estimate. The unpacked extension click path still needs a real user browser check.

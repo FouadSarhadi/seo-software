@@ -1,5 +1,7 @@
 # Sherlock
 
+In **Data providers → Collect keywords**, describe the business and rate phrases to refine this project’s suggestions. Open **Content & publisher research** for news, books, articles, community questions and readership. See the [source guide](docs/seo-workspace/PROVIDER_PLAN.md).
+
 [Topic research](docs/seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
 
 **Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](docs/seo-workspace/PROVIDER_PLAN.md).

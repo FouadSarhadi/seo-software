@@ -1,5 +1,9 @@
 # Implementation log
 
+## SR2 · Project relevance and publisher evidence
+
+Added project ratings, local concept matching, shared landing page discovery, dated site metrics, five opt-in publisher sources and a two-year Search Console range. [Checks and limitations](seo-workspace/TEST_LOG.md).
+
 [Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
 
 ## SR2 • Source-first automation

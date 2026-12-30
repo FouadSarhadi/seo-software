@@ -1,5 +1,11 @@
 # Google refresh in Sherlock
 
+## SR2 · History and dates
+
+Choose a manual Search Console range of up to 24 calendar months. [Google describes a 16-month window](https://developers.google.com/search/blog/2018/01/introducing-new-search-console). Sherlock looks for successful saved daily runs for the same project, property and dimensions outside that window, even during forced refresh. Keep local project history. Missing older days leave partial coverage. A date selector cannot recover days never saved. Routine refresh still covers 56 days. GA4 accepts up to 90 days per request.
+
+Collect keywords uses up to the last 28 days of its eligible saved Web snapshot. Clicks and impressions share the displayed Pacific dates. A collection's UTC timestamp records when the research ran.
+
 29 December 2026. Available on SR. [First connection](OWNER_REVIEW.md) remains the owner entry point.
 
 ## What happens

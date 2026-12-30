@@ -157,6 +157,12 @@ MIGRATIONS = [
         "DROP TABLE audit_workflows",
         "ALTER TABLE expanded_audit_workflows RENAME TO audit_workflows",
     ),
+    (
+        """CREATE TABLE business_preferences (
+            project TEXT NOT NULL REFERENCES projects(name) ON DELETE CASCADE,
+            phrase TEXT NOT NULL, preference TEXT NOT NULL,
+            PRIMARY KEY (project, phrase))""",
+    ),
 ]
 
 

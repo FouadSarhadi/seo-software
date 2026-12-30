@@ -34,7 +34,7 @@
 {% if key=='ga4' %}<label>Confirmed landing origin<input type="url" name="origin" placeholder="https://example.com"></label>
 <label>Web stream ID<input name="stream" pattern="[0-9]+"></label><label>Sessions<select name="channel"><option value="google">Google organic</option><option value="organic">All organic</option><option value="all">All channels</option></select></label>{% endif %}
 <label><input type="checkbox" name="refresh" value="1"> Refresh saved days</label><button>Sync {{ key|upper }}</button></form>
-<small>Up to 90 days per run. Repeating a window reuses successful older days. Sync one service at a time.</small>
+<small>{{ 'Up to 24 months including local history. Older missing dates stay unknown.' if key=='gsc' else 'Up to 90 days per run.' }} Repeating a window reuses successful older days. Sync one service at a time.</small>
 {% if updates and not (sync and sync.state=='running') %}{% with service=key,connection=connections[key],activity=updates[key],dashboard_context=false %}{% include 'refresh_controls.html' %}{% endwith %}{% endif %}
 {% else %}<form class="controls" method="post" action="/tools/search-traffic/connect/{{ key }}">{{ context() }}<label>Desktop client JSON path<input name="client_file" required></label><button>Connect {{ key|upper }}</button></form>{% endif %}
 </section>{% endfor %}</details>

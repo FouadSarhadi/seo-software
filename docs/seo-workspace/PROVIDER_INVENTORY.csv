@@ -20,7 +20,7 @@ Priority,Source,Integration or next check,Proposed destination,Reference from ca
 1,Mangools,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://mangools.com/api
 1,Semrush,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://developer.semrush.com/api/v4/semrush-mcp/overview/
 1,SerpApi,"Existing search adapter, access varies",Position Tracking / Organic Rankings,https://serpapi.com/search-api
-1,Stack Exchange API,Keyword Magic optional reference,Keyword Magic / Keyword Overview,https://api.stackexchange.com/docs/search/advanced
+1,Stack Exchange API,Community questions,Content & publisher research,https://api.stackexchange.com/docs/search/advanced
 1,Ubersuggest,"Existing keyword import, verify export columns",Keyword Magic / Keyword Overview,https://ubersuggest-mcp.neilpatelapi.com/docs
 1,Wikidata,Keyword Magic optional reference,Keyword Magic / Keyword Overview,https://www.wikidata.org/wiki/Wikidata:Data_access/en
 1,Yandex Webmaster,"Project CSV analysis, API pending",Dashboard / Organic Traffic Insights,https://www.yandex.ru/dev/webmaster/doc/en/reference/host-search-queries-popular
@@ -41,7 +41,7 @@ Priority,Source,Integration or next check,Proposed destination,Reference from ca
 2,SEO Signal,Evaluate Persian export against GSC and dated SERPs,Dashboard / Organic Traffic Insights,https://seosignal.app/mcp
 2,Seemerce,Evaluate Persian export against GSC and dated SERPs,Keyword Magic / Keyword Overview,https://seemerce.com/seo-tools/keyword-overview/
 2,SerpAPI.ir,Evaluate Persian export against GSC and dated SERPs,Position Tracking / Organic Rankings,https://serpapi.ir/pricing
-2,Wikimedia Analytics,Pilot public datasets with sampling and freshness checks,Topic Research,https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/
+2,Wikimedia Analytics,Monthly article pageviews,Content & publisher research,https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/
 2,Yandex Wordstat,Review account permissions and quotas before connecting,Keyword Magic / Keyword Overview,https://aistudio.yandex.ru/en/docs/search-api/concepts/wordstat
 2,YouTube Data API,Review account permissions and quotas before connecting,Dashboard / Organic Traffic Insights,https://developers.google.com/youtube/data/getting-started
 3,AnswerThePublic,"Candidate only, check additional coverage, access and cost",Keyword Magic / Keyword Overview,https://api.answerthepublic.com/api-docs/public.md
@@ -126,4 +126,6 @@ Priority,Source,Integration or next check,Proposed destination,Reference from ca
 3,serpstack,"Candidate only, check additional coverage, access and cost",Position Tracking / Organic Rankings,https://serpstack.com/
 3,urlscan.io,"Candidate only, check additional coverage, access and cost",Site Audit,https://docs.urlscan.io/apis/urlscan-openapi/search
 4,IndexNow,Separate opt-in required for write actions,Dashboard / Organic Traffic Insights,https://www.indexnow.org/faq
-2,Crossref,Optional title references only,Collect keywords,https://api.crossref.org/works
+2,Crossref,Works and publishers,Collect keywords / Content & publisher research,https://api.crossref.org/works
+2,Open Library,Books and authors,Content & publisher research,https://openlibrary.org/dev/docs/api/search
+2,Google News RSS,News sample,Collect keywords / Content & publisher research,https://news.google.com/

@@ -1,5 +1,7 @@
 # Implementation state
 
+SR2 stores local business profiles and phrase ratings by project. Saved collections can be ranked again without provider calls. Publisher reports live under Data providers. Search Console sync accepts 24 months including retained days. See [history](seo-workspace/GOOGLE_REFRESH.md).
+
 [Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
 
 **Current work** focuses on [source quality](seo-workspace/PROVIDER_PLAN.md) before further report development. Automated keyword runs are available in Data providers.

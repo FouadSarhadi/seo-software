@@ -24,7 +24,7 @@
 </style>
 <div class="dp">
 <nav class="dp-nav" aria-label="Data providers">
-{% for key,title in [('sources','Connections'),('collect','Collect keywords'),('imports','Import data'),('research','Public data'),('advanced','Forecast checks')] %}
+{% for key,title in [('sources','Connections'),('collect','Collect keywords'),('publishers','Content & publisher research'),('imports','Import data'),('research','Public data'),('advanced','Forecast checks')] %}
 <a href="{{ seo_url('data-providers',project=project,panel=key) }}" {% if panel==key %}aria-current="page"{% endif %}>{{ title }}</a>
 {% endfor %}</nav>
 <div {% if panel!='sources' %}hidden{% endif %}>
@@ -40,10 +40,11 @@
 ('Search results','File import','Compare dated Google results and inspect related questions from SerpApi.','imports','Import search results'),
 ('Keyword suggestions','On demand','Choose autocomplete engines and public reference sources for a seed.','keyword-magic-tool','Open Keyword Magic'),
 ('Related queries','Built in','Explore related searches from saved pages and CSV files.','search-discovery','Open Search Discovery'),
+('Content & publisher research','On demand','Find news publishers, articles, books and community questions.','publishers','Research a topic'),
 ('Search status & site history','On demand','Check historical captures, DNS and Google Search incidents.','research','Look up public data')] %}
 <div class="dp-card"><span class="dp-tag {{ 'on' if status in ['Configured','Built in'] else '' }}">{{ status }}</span>
 <strong>{{ title }}</strong><p>{{ description }}</p>
-<a href="{{ seo_url('dashboard',project=project,google='connect')+'#gsc-setup' if title=='Google Search Console' else seo_url('organic-traffic-insights',project=project,settings=1)+'#google-settings' if title=='Google Analytics 4' else seo_url('data-providers',project=project,panel=dest) if dest in ['imports','research'] else seo_url(dest,project=project) }}{{ '#serp-upload' if title=='Search results' else '#query-import' if title=='Bing & Yandex' else '' }}">{{ action }} →</a></div>
+<a href="{{ seo_url('dashboard',project=project,google='connect')+'#gsc-setup' if title=='Google Search Console' else seo_url('organic-traffic-insights',project=project,settings=1)+'#google-settings' if title=='Google Analytics 4' else seo_url('data-providers',project=project,panel=dest) if dest in ['imports','research','publishers'] else seo_url(dest,project=project) }}{{ '#serp-upload' if title=='Search results' else '#query-import' if title=='Bing & Yandex' else '' }}">{{ action }} →</a></div>
 {% endfor %}</div></div>
 <div {% if panel!='imports' %}hidden{% endif %}>
 {% if panel=='imports' %}<nav class="dp-nav" aria-label="Import type"><a href="#keyword-upload">Keywords</a><a href="#query-import">Bing & Yandex</a><a href="#serp-upload">Google results</a></nav>{% endif %}
@@ -144,6 +145,7 @@
 {% endfor %}{% endif %}</section>
 
 </div>
+{% if panel=='publishers' %}{% include 'provider_publishers.html' %}{% endif %}
 {% if panel=='collect' %}{% include 'provider_collect.html' %}{% endif %}
 {% if panel=='research' %}{% include 'provider_public.html' %}{% endif %}
 </div>{% endif %}
