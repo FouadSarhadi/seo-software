@@ -1,5 +1,18 @@
 # Capability status
 
+## Current SR2 audit evidence
+
+| Capability | Verified scope |
+|---|---|
+| Live sitemap and search traffic | 224 unique sitemap URLs compared independently against the XML and saved GSC data. The earlier 100-page test below was a sample. |
+| Store crawling | 521 local pages fetched. Separately, 12,000 product URLs discovered and a 50,000-page configuration accepted. A run can still stop on time, request or discovery constraints. |
+| AI and browser checks | Seven agent policies evaluated from robots.txt independently of the optional llms.txt probe. Offline JS replay tested on controlled scripts. Actual indexing is unknown. |
+| Prioritization and scoring | Fixture calculations verified. Commercial signals are estimates. Historical click changes cannot establish causation. |
+
+[Audit details](seo-workspace/SR2_SITE_AUDIT.md) · [Verification record](seo-workspace/TEST_LOG.md)
+
+## Earlier capability inventory
+
 What is available offline, what is verified with fixtures, and what has actually been run live. **Authentication is not retrieval, and retrieval is not publishing** — each is recorded separately below. Status as of 2026-11-28.
 
 **How to read a row:** *wired* means the code path exists and runs; *fixture-verified* means tests exercise it against fixtures; *live-verified* means it has been observed against the real provider. A row can be wired and fixture-verified while its live check is still pending — that combination is the normal state for a provider nobody has connected yet.

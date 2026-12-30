@@ -11,8 +11,8 @@ Optional if you already have a dated Persian keyword export — import it with i
 
 ## Site Audit
 
-- [ ] Start Sherlock and open SEO → Site Audit → samatoos. Start a small crawl from the public homepage. Open Errors or Warnings, choose a count and check one URL, the repair advice and any available Search Console clicks. For a 404, follow View broken links back to the source.
-- [ ] Open AI access. Check whether a listed restriction is intentional. Use Share to preview a summary. Nothing is sent. Leave private paths blocked.
+- [ ] Start Sherlock and open SEO → Site Audit → an authorized project. Open settings, confirm **AI crawler checks · Always on**, choose a small page count and start the crawl. Open Errors or Warnings, choose a count and check one URL, the repair advice and any available Search Console clicks. For a 404, follow View broken links back to the source.
+- [ ] Open **Overview → AI Search Health** and review crawler access. Check whether a listed restriction is intentional. Use Share to preview a summary. Nothing is sent. Leave private paths blocked.
 
 For a guaranteed example, open Try Sherlock.bat → Audit a sample site → Audit sample site → Errors → 2 pages returned 4XX status code. The two missing URLs are intentional.
 

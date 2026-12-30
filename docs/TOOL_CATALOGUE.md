@@ -1,5 +1,11 @@
 # Tools, routes and prerequisites
 
+## Sherlock SR2
+
+Open **SEO → Keyword Research → [Keyword Magic Tool](seo-workspace/SR2_KEYWORD_MAGIC.md)** for keyword discovery or **SEO → Site Performance → [Site Audit](seo-workspace/SR2_SITE_AUDIT.md)** for website and sitemap crawls. GSC adds traffic evidence. AI crawler policy checks run automatically. Optional browser comparisons require a supported browser.
+
+## Earlier Workbench tools
+
 Every task reachable from the workbench, the screen that starts it, and what it needs. Routes are relative to the loopback workbench. Operations are the shared functions the CLI uses too.
 
 | Task | Entry screen | Operation | Prerequisite | Example input | Useful output |

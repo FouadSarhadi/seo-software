@@ -1,6 +1,6 @@
 # Try Sherlock with your site
 
-For later, after the core screens have been aligned with the Semrush references. No testing is requested now.
+This page covers project setup and the earlier preview. For current tab feedback, use the [short SR2 walkthroughs](SR2_OWNER_REVIEW.md).
 
 **Already connected?** Open [Start Sherlock.bat](../../Start%20Sherlock.bat) and choose your existing project. If its Dashboard already shows a report, choose **Last 28 days** and open a losing page. Use **Sync GSC** when you need a new report. Renaming the app does not require another setup.
 

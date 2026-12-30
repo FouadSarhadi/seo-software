@@ -1,6 +1,14 @@
 # Sherlock product roadmap | SR2
 
-**Current delivery order** — Work one tab at a time from the supplied premium screens and narration. Map, implement, compare and offer that tab for manual review before advancing. Start with [Keyword Magic](SR2_KEYWORD_MAGIC.md). Earlier cross-journey handoff timing below is superseded. Keep the milestone inventory as a dependency backlog.
+## Current checkpoint
+
+Site Audit now groups repeated findings, prioritizes repairs with available GSC signals, explores beyond sitemaps and compares sampled browser output. AI policy checks run automatically. Custom page budgets work for new and saved audits. [Verification evidence](TEST_LOG.md) distinguishes the live 224-URL inventory from the later store fixtures.
+
+**Open work for Site Audit** includes validating provisional scoring weights across projects and improving coverage for scripts that need live network access. For catalogs that exceed one run, consider resumable jobs and incremental recrawls. These are backlog candidates. No full 50,000-page run or external benchmark has been established.
+
+## Delivery policy
+
+**Current delivery order** — Work one tab at a time from the supplied premium screens and narration. Map, implement, compare and offer that tab for manual review before advancing. [Keyword Magic](SR2_KEYWORD_MAGIC.md) and [Site Audit](SR2_SITE_AUDIT.md) have working SR2 builds. Use the [short review list](SR2_OWNER_REVIEW.md) for feedback. The next tab follows the next supplied reference set. Earlier cross-journey handoff timing below is superseded. Keep the milestone inventory as a dependency backlog.
 
 Planning baseline 28 December 2026, SR checkpoint `85cce20`. This is the active order. [Previous W and R plans](DELIVERY_HISTORY.md) retain the technical backlog and evidence. Their batch order, repeated sign-offs and next-step instructions are retired. No milestone below is marked delivered by writing this plan.
 

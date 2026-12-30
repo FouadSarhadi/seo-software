@@ -1,5 +1,7 @@
 # Product coverage v1 | fixed before implementation
 
+This is the frozen scoring baseline. See the [SR2 roadmap](REMAINING_ROADMAP.md) for current delivery and [test log](TEST_LOG.md) for verification. Passing checks alone does not revise the comparative score.
+
 ## Two different questions
 
 **How close is the reference UI and functionality?** Keep the [43-screen historical series](SR_SCREEN_MATRIX.csv) and [scorecard](SR_ASSESSMENT.html). The last estimate is **63.41/100**. For each state score layout, task, controls and data on 0–4 with weights 25, 30, 20 and 25 percent. Average states within each family, then the 25 families equally. Reassess at milestones only where changed evidence supports a rating. Track unknown controls in the [interaction register](W0_WITNESSES.csv). UI presence alone gives no equivalence credit.

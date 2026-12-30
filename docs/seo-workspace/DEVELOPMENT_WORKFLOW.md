@@ -1,4 +1,4 @@
-# SR development workflow
+# SR2 development workflow
 
 Use the [active roadmap](REMAINING_ROADMAP.md). This document changes the working method. It does not enable a scheduler, install tools, change CI configuration or grant push or spending permission.
 

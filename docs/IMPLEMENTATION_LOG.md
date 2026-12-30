@@ -1,5 +1,13 @@
 # Implementation log
 
+## 2026-12-30 · SR2 Site Audit
+
+- [e3de317](https://github.com/FouadSarhadi/seo-software/commit/e3de317) recorded the live audit verification. Independent sitemap and GSC checks are documented in the [test log](seo-workspace/TEST_LOG.md).
+- [e4f6d9e](https://github.com/FouadSarhadi/seo-software/commit/e4f6d9e) added layout grouping, priority signals, discovery beyond the sitemap, offline browser sampling and health model 2.0.
+- [3d2f2ba](https://github.com/FouadSarhadi/seo-software/commit/3d2f2ba) made automatic AI checks visible and scaled crawl budgets. A storage migration preserves saved workflows and permits larger page counts. Both feature updates passed six CI jobs each.
+
+## Earlier implementation record
+
 Dates use Tehran time and reflect when the work was recorded in Git. Step numbers follow [Section 14 of the architecture](../SHERLOCK_ARCHITECTURE.md#14-implementation-sequence--stable-foundation-and-working-vertical-slices).
 
 ## Stages A–D

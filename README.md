@@ -1,6 +1,14 @@
 # Sherlock
 
-## Start Sherlock on SR
+## Start Sherlock on SR2
+
+On Windows, open [Start Sherlock.bat](Start%20Sherlock.bat) for your projects or [Try Sherlock.bat](Try%20Sherlock.bat) for disposable examples. The checkout folder still ends in SR. The active branch is SR2.
+
+- [Keyword Magic Tool](docs/seo-workspace/SR2_KEYWORD_MAGIC.md) covers discovery, filtering, keyword lists and export.
+- [Site Audit](docs/seo-workspace/SR2_SITE_AUDIT.md) covers crawl setup, issue priority, AI access, browser checks and health scores. Set the page count for your catalog. AI crawler checks run automatically.
+- [Current guides](docs/seo-workspace/README.md) · [Optional walkthroughs](docs/seo-workspace/SR2_OWNER_REVIEW.md) · [Roadmap](docs/seo-workspace/REMAINING_ROADMAP.md)
+
+### Earlier examples and setup details
 
 [Continue from a saved phrase into a campaign](docs/seo-workspace/W3.md). The W3 samples include two Persian spellings, an English control, different ranking sources and a repeatable offline refresh.
 

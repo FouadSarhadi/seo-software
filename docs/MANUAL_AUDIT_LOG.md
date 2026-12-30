@@ -1,5 +1,9 @@
 # Manual Audit Log
 
+**SR2 review** uses the [short owner checklist](seo-workspace/SR2_OWNER_REVIEW.md). The [automated regression log](seo-workspace/TEST_LOG.md) records the completed store and crawler checks. No additional owner checks were assigned for these changes.
+
+## Archived Workbench test plan
+
 Run these checks after the development batch is ready on your Windows test copy. Start with the saved Samatoos runs. For any mismatch, record the test date, commit, run ID, affected URL or source row, and what you saw.
 
 This file is the owner's action list. Checks are grouped first by the original feature checkpoints and then by the delivery batch that introduced them; work top to bottom. A provider marked **Pending** in [CAPABILITY_STATUS.md](CAPABILITY_STATUS.md) always has its live check here, and that status file is a register rather than a second list of tasks.

@@ -1,6 +1,10 @@
 # Sherlock documentation
 
-[Beginner guide](Sherlock-Guide.docx) · [First preview feedback](OWNER_REVIEW.md) / [Developer workbook](Sherlock-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
+**SR2** · [Keyword Magic Tool](SR2_KEYWORD_MAGIC.md) · [Site Audit](SR2_SITE_AUDIT.md) · [Connect Search Console](OWNER_REVIEW.md)
+
+For implementation evidence, see the [development log](../IMPLEMENTATION_LOG.md), [regression log](TEST_LOG.md) and [capabilities](../CAPABILITY_STATUS.md). Earlier phase documents describe individual checkpoints.
+
+[Beginner guide](Sherlock-Guide.docx) · [Current walkthroughs](SR2_OWNER_REVIEW.md) / [Developer workbook](Sherlock-Testing-Guide.docx) · [Current roadmap](REMAINING_ROADMAP.md)
 
 The question marks beside the 30 SEO tools use [the guide descriptions](../../src/seo_analysis/ui/guide.py). To update help, edit that file, keep [workbook steps](practice-checks.txt) aligned with the test log and run `python docs/seo-workspace/build_guides.py` from the repository root with python-docx installed. Follow the [development workflow](DEVELOPMENT_WORKFLOW.md) for structural checks and selective visual review. The generator checks the report names against the menu.
 

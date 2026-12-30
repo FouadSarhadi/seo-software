@@ -1,5 +1,7 @@
 # Audit rules and snapshot checks
 
+For SR2, see [Site Audit scoring and coverage](seo-workspace/SR2_SITE_AUDIT.md). Model 2.0 applies the strongest penalty per URL. Repair priority and click-weighted health are separate measures. A suspected shared template or orphan needs review. Automatic robots.txt checks evaluate permissions only.
+
 Two mechanisms produce findings. **Crawl findings** are written during the audit itself (`src/seo_analysis/app/audit.py`). **Snapshot checks** run afterwards against a saved `snapshot.jsonl` and make no requests to the site (`src/seo_analysis/analysis/checks.py`).
 
 A finding's evidence IDs point into `observations/page-NNNNNN.json`. One finding with two evidence IDs is still **one finding affecting two pages** — counts of occurrences and affected URLs are reported separately.
