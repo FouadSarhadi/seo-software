@@ -6,9 +6,9 @@ from urllib.parse import urlsplit
 
 from seo_analysis.storage.keyword_store import keyword_key
 from seo_analysis.research.owned_keywords import COLUMNS
+from seo_analysis.research.keyword_signals import question
 
 MODES = ("all", "broad", "phrase", "exact", "related", "questions")
-QUESTION_WORDS = {"چگونه", "چرا", "چیست", "چطور", "کدام", "how", "what", "why", "when", "where"}
 
 
 def _stem(token):
@@ -21,7 +21,7 @@ def _stem(token):
 def matches(term, seed, mode):
     tokens = keyword_key(term).split()
     wanted = keyword_key(seed).split()
-    if mode == "questions" and not ("?" in term or "؟" in term or QUESTION_WORDS.intersection(tokens)):
+    if mode == "questions" and not question(term):
         return False
     if not wanted:
         return True
@@ -40,6 +40,8 @@ def matches(term, seed, mode):
 def catalog_rows(source, seed, mode, include, exclude, topic="", bulk=()):
     included, excluded = keyword_key(include), keyword_key(exclude)
     seed_tokens = set(keyword_key(seed).split())
+    research_seed = source.get("source",{}).get("idea_seed")
+    known_set = bool(research_seed and seed and keyword_key(research_seed)==keyword_key(seed))
     selected = {keyword_key(value) for value in bulk}
     rows = []
     for row in source["rows"]:
@@ -47,7 +49,14 @@ def catalog_rows(source, seed, mode, include, exclude, topic="", bulk=()):
         if not isinstance(term, str) or not term.strip() or len(term) > 512:
             continue
         normalized = keyword_key(term)
-        if (selected and normalized not in selected or not matches(term, seed, mode)
+        match_mode = "all" if mode=="questions" and row.get("is_question") else mode
+        # Explicitly selected results can include synonyms and questions without seed words.
+        if known_set and mode=="related":
+            accepted = not matches(term,seed,"phrase")
+        else:
+            match_seed = "" if known_set and mode in ("all","questions") else seed
+            accepted = matches(term,match_seed,match_mode)
+        if (selected and normalized not in selected or not accepted
                 or included not in normalized or (excluded and excluded in normalized)):
             continue
         group = next((token for token in normalized.split() if token not in seed_tokens), "")
@@ -64,9 +73,15 @@ def catalog_rows(source, seed, mode, include, exclude, topic="", bulk=()):
                 value = None
             extra[name] = value
         if source.get("source",{}).get("gsc"):
-            extra.update({k:row.get(k) for k in (*COLUMNS,"variants","catalog_rows")})
+            extra.update({k:row.get(k) for k in (*COLUMNS,"variants","catalog_rows","benchmark")})
         rows.append(dict(term=term, volume=volume, topic=group, row=row["row"],
+                         filled_fields=row.get("filled_fields",[]), filled_row=row.get("filled_row"),
+                         sources=row.get("sources",[]), surfaces=row.get("surfaces",[]),
+                         is_question=row.get("is_question",False), measured_provider=row.get("measured_provider"),
+                         measured_date=row.get("measured_date"),trend_signal=row.get("trend_signal",""),
                          intent=row.get("intent") or "", **extra))
+    if research_seed and not any(row["volume"] is not None for row in rows):
+        return rows
     return sorted(rows, key=lambda row: (row["volume"] is None, -(row["volume"] or 0), row["term"], row["row"]))
 
 

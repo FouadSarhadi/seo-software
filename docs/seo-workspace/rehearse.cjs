@@ -67,17 +67,75 @@ if(process.argv.includes('--practice')){
     await p.goBack();
     await p.getByRole('button',{name:'Preview extra virgin olive oil',exact:true}).click();
     await p.locator('#km-mini[open]').waitFor();
-    await p.evaluate(()=>document.dispatchEvent(new CustomEvent('sherlock-google',{detail:JSON.stringify({
+    const trial={
       query:'extra virgin olive oil',date:'2026-03-01T10:00:00Z',answer:'Example',links:['https://olive.example.test/'],
-      organic:[],questions:['Is it healthy?'],related:['extra virgin olive oil','best olive oils','best olive oils']
-    })})));
+      organic:[{title:'Extra virgin olive oil',url:'https://olive.example.test/guide'}],
+      questions:['Is it healthy?','what is extra virgin olive oil','What is the shelf life?',
+        'How is it made?','Is it expensive?','Can I bake with this?','Is it healthy?'],
+      related:['extra virgin olive oil','best olive oils','best olive oils','olive oil cake',
+        'oil shop','olive press','olive tasting','graza olive oil']
+    };
+    await p.evaluate(obs=>document.dispatchEvent(new CustomEvent('sherlock-google',{detail:JSON.stringify(obs)})),trial);
+    await p.locator('[data-google-status]').filter({hasText:'Saved in this project'}).waitFor();
     assert((await p.locator('[data-results]').innerText()).includes('Cited in AI Overview'));
+    assert((await p.locator('[data-insight]').innerText()).includes('1 of 1 titles'));
+    await snap('observed');
+    await p.reload();
+    await p.getByRole('button',{name:'Preview extra virgin olive oil',exact:true}).click();
+    await p.locator('#km-mini[open]').waitFor();
+    for(const panel of ['questions','related']){
+      const list=p.locator('[data-'+panel+']');
+      const count=await list.locator('.km-pair').count();
+      assert(count>=6);
+      assert.equal(await p.locator('[data-count="'+panel+'"]').innerText(),'('+count+')');
+      assert.equal(await list.locator('small').filter({hasText:'Google'}).count(),6);
+      assert(await list.evaluate(el=>el.scrollHeight>el.clientHeight));
+    }
+    assert((await p.locator('[data-questions] .km-pair').filter({hasText:'what is extra virgin olive oil'}).innerText()).includes('6,600'));
+    assert((await p.locator('[data-related] .km-pair').filter({hasText:'graza olive oil'}).innerText()).includes('40,500'));
     await p.getByText('Review questions and related searches').click();
-    assert.equal(await p.locator('#km-ideas input').count(),2);
+    assert.equal(await p.locator('#km-ideas input').count(),12);
     await p.locator('#km-save-ideas').click();
     await p.locator('[data-basket]').getByText('best olive oils',{exact:true}).waitFor();
-    assert.equal(await p.locator('[data-plus]').count(),2);
-    console.log('SR2 olive oil filters, overview, quick list, Excel and Google handoff OK',width);
+    assert.equal(await p.locator('[data-plus]').count(),12);
+    assert((await p.locator('[data-basket] tr').filter({hasText:'graza olive oil'}).innerText()).includes('40,500'));
+    const requestFeed=root+'discovery/suggest';
+    let calls=0;
+    const synthetic=async route=>{
+      const request=new URLSearchParams(route.request().postData());
+      assert.deepEqual(request.getAll('provider'),['Bing','DuckDuckGo','Yahoo','Qwant']);
+      const seed=request.get('seed');
+      calls++;
+      assert(['olive oil','olive oil cake'].includes(seed));
+      const phrases=seed==='olive oil'?['olive oil cake','olive oil benefits','motor oil']:['olive oil','olive oil benefits','olive oil cake recipe'];
+      return route.fulfill({json:{counts:{Bing:3},items:phrases.map(term=>({term,sources:['Bing'],
+        surfaces:['Autocomplete'],overlap:term==='motor oil'?.5:1,checked:term!=='motor oil'}))}});
+    };
+    await context.route(requestFeed,synthetic);
+    await p.goto(origin);
+    await p.getByRole('status').getByText('Olive oil demo',{exact:true}).click();
+    await search.locator('[name=catalog]').selectOption('discover');
+    await search.locator('[name=seed]').fill('olive oil');
+    assert((await p.locator('#km-disclosure').innerText()).includes('DuckDuckGo'));
+    await search.getByRole('button',{name:'Search',exact:true}).click();
+    await p.locator('[data-basket]').getByText('olive oil cake',{exact:true}).waitFor();
+    assert.equal(await p.locator('[data-plus]').count(),3);
+    assert.equal(await p.locator('[data-basket]').getByText('motor oil',{exact:true}).count(),0);
+    await p.locator('#km-sources summary').click();
+    await p.locator('#km-expand [name=seed]').fill('olive oil');
+    await p.locator('#km-find').click();
+    await p.getByRole('button',{name:'Explore olive oil cake',exact:true}).click();
+    await p.getByRole('button',{name:'Explore olive oil cake recipe',exact:true}).waitFor();
+    assert.equal(await p.locator('#km-ideas input').count(),1,'No loops or duplicated siblings');
+    assert.equal(await p.locator('#km-selection').innerText(),'4 selected');
+    await p.locator('#km-undo-ideas').click();
+    assert.equal(await p.locator('#km-ideas input:checked').count(),2);
+    assert.equal(await p.locator('#km-selection').innerText(),'3 selected');
+    assert.equal(calls,3);
+    await context.unroute(requestFeed,synthetic);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Source list overflow');
+    await snap('ideas');
+    console.log('SR2 filters, overview, list, Excel, persisted Google suggestions and discovery OK',width);
   }
 }
 if(process.argv.includes('--practice')){

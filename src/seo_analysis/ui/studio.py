@@ -39,6 +39,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
     @app.get("/")
     def start(project: str = ""):
+        project = project or getattr(app.state, "practice_home", "")
         destination = "dashboard" if project or len(history.projects()) == 1 else "projects"
         return RedirectResponse(report_url(destination, project=project), 303)
 
@@ -110,7 +111,7 @@ def install_studio(app, history, render_template, verify_token, detail, artifact
 
 def create_studio(workspace=None, port=PORT):
     return build_host(workspace or studio_workspace(), port, "/workbench", install_studio,
-                      studio_script=Path(__file__).with_name("studio.js").read_text("utf8"))
+                      studio_script="\n".join(Path(__file__).with_name(name).read_text("utf8") for name in ("studio.js","magic.js")))
 
 
 def practice_app(root, samples, port):
@@ -154,6 +155,7 @@ def practice_app(root, samples, port):
     from fastapi.responses import HTMLResponse
 
     app.state.practice = True
+    app.state.practice_home = project
     app.state.practice_site = f"http://127.0.0.1:{port}/practice-site/"
     app.state.title_fixed = False
 

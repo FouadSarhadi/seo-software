@@ -12,6 +12,9 @@ from zipfile import BadZipFile, ZipFile
 from defusedxml import ElementTree
 
 from seo_analysis.connectors.gsc import to_float
+from seo_analysis.research.keyword_files import (
+    KEYWORD_HEADERS, add_keyword_details, delimited, keyword_json, keyword_number, monthly_columns,
+)
 from seo_analysis.core.artifacts import write_json
 from seo_analysis.reporting.report import write_csv
 
@@ -125,9 +128,18 @@ def records(path, raw, kind):
         finally:
             book.close()
         return
+    if kind=="keywords" and path.suffix.lower()==".json":
+        yield from keyword_json(raw)
+        return
     if path.suffix.lower() not in (".csv", ".tsv", ".txt"):
         raise ValueError("Select CSV, TSV, XLSX or a community RSS/Atom feed.")
     encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
+    if kind=="keywords":
+        try:
+            yield from delimited(raw.decode(encoding), ALIASES["query"]+KEYWORD_HEADERS["query"])
+        except csv.Error as exc:
+            raise ValueError(f"Invalid keyword export: {exc}") from exc
+        return
     stream = StringIO(raw.decode(encoding), newline="")
     # GA4 prefixes CSV exports with comment lines identifying the property and report.
     start = stream.tell()
@@ -167,13 +179,20 @@ def import_export(ctx, request):
         raise ValueError("Select an export of 20 MB or less.")
     rows, skipped, capped, mapping = [], 0, False, {}
     edges, duplicates = set(), 0
+    aliases_by_field = dict(ALIASES)
+    monthly = []
+    if request.kind=="keywords":
+        for field_name,extra in KEYWORD_HEADERS.items():
+            aliases_by_field[field_name] = ALIASES.get(field_name,())+extra
     for number, source in enumerate(records(path, raw, request.kind), 1):
         if number > 50000:
             capped = True
             break
         if number == 1:
             headers = {str(h).strip().casefold(): h for h in source if h is not None}
-            for field_name, aliases in ALIASES.items():
+            if request.kind=="keywords":
+                monthly = monthly_columns(source)
+            for field_name, aliases in aliases_by_field.items():
                 if request.kind != "keywords" and field_name in {"difficulty", "intent", "cpc_usd"}:
                     continue
                 if request.kind != "backlinks" and field_name in {
@@ -198,7 +217,14 @@ def import_export(ctx, request):
         row = {"row": number}
         for name, column in mapping.items():
             value = source.get(column)
-            row[name] = to_float(value) if name in METRICS else str(value or "").strip()
+            if request.kind=="keywords" and name in ("volume","difficulty","cpc_usd","global_volume"):
+                row[name] = keyword_number(name,value)
+            elif name=="query" and request.kind=="keywords" and not isinstance(value,(str,int,float)):
+                row[name] = ""
+            else:
+                row[name] = to_float(value) if name in METRICS else str(value or "").strip()
+        if request.kind=="keywords":
+            add_keyword_details(row,source,monthly)
         if any(row.get(key) in (None, "") for key in REQUIRED[request.kind] if key not in METRICS):
             skipped += 1
             continue
@@ -216,6 +242,10 @@ def import_export(ctx, request):
         rows.append(row)
     if not rows:
         raise ValueError("No usable rows in the selected export.")
+    if request.kind=="keywords" and any("cpc_usd" in r for r in rows) and "cpc_usd" not in mapping:
+        mapping["cpc_usd"]="CPC + Currency USD"
+        for item in rows:
+            item.setdefault("cpc_usd",None)
     provenance = dict(
         kind=request.kind,
         provider=request.provider,

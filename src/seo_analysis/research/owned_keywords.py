@@ -3,12 +3,13 @@ from collections import Counter, defaultdict
 from datetime import date, timedelta
 
 from seo_analysis.research.performance import metrics
+from seo_analysis.research.keyword_signals import site_gaps
 from seo_analysis.storage.keyword_store import keyword_key
 
 TOOL = "studio.owned-keywords"
 COLUMNS = {"site_clicks": "GSC clicks", "site_impressions": "GSC impressions",
            "site_ctr": "GSC CTR (%)", "site_position": "GSC position", "site_days": "Days seen",
-           "site_change": "Click change", "origin": "Evidence"}
+           "site_change": "Click change", "site_gap": "CTR gap (clicks)", "origin": "Evidence"}
 
 
 def _window(snapshot, span):
@@ -118,3 +119,32 @@ def build_catalog(snapshot, source_id, span, supplement=None, supplement_id=""):
                   supplement=supplement_id, external={k:ext.get(k) for k in ("provider","locale","device","observed")},
                   mapping={k:k for k in ("intent","difficulty","cpc_usd") if k in ext.get("mapping",{})})
     return dict(schema_version=1,source=source,rows=records)
+
+
+def add_gaps(data):
+    # Calculate peers across the original property snapshot, before filters or joins.
+    peers = site_gaps(data["rows"])
+    for row in data["rows"]:
+        row["benchmark"] = peers.get(row["row"])
+        row["site_gap"] = (row["benchmark"] or {}).get("gap")
+
+
+def attach(data,site,catalog_id):
+    """Keep the original catalog row IDs, market, order, measurements and provenance."""
+    add_gaps(site)
+    by_term = {r["query"]:r for r in site["rows"] if r.get("site_days")}
+    source = site["source"]
+    base = data["source"]
+    external = {k:base.get(k) for k in ("provider","locale","device","observed")}
+    joined = dict(base, gsc=source["gsc"],property=source["property"],prior=source.get("prior",""),
+                  site_end=source["observed"],site_start=source["period_start"],supplement=catalog_id,
+                  overlay=True,external=external)
+    rows = []
+    for original in data["rows"]:
+        other = by_term.get(original["query"])
+        row = dict(original)
+        for key in (*COLUMNS,"benchmark","variants"):
+            row[key] = other.get(key) if other else None
+        row.update(origin="Both" if other else "Catalog",catalog_rows=[original["row"]])
+        rows.append(row)
+    return dict(data,source=joined,rows=rows)

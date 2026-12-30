@@ -1,6 +1,6 @@
 const extractVisible = () => {
   if(location.hostname!=='www.google.com' || location.pathname!=='/search' ||
-      document.querySelector('#captcha-form,form[action*="/sorry/"]'))return null;
+      document.querySelector('#captcha-form,#recaptcha,[aria-label="reCAPTCHA"],form[action*="/sorry/"]'))return null;
   const query = new URL(location.href).searchParams.get('q');
   const visible = node => node && node.getClientRects().length && getComputedStyle(node).visibility!=='hidden';
   const select = (root,selector) => [...root.querySelectorAll(selector)].filter(visible);
@@ -12,7 +12,7 @@ const extractVisible = () => {
       return u.href;
     } catch{return '';}
   };
-  const unique = a=>[...new Set(a.filter(Boolean))].slice(0,20);
+  const unique = a=>[...new Set(a.filter(Boolean))];
   const heading=select(document,'h1,h2,h3,[role=heading],span').find(n=>/^(AI Overview|مرور کلی هوش مصنوعی|نمای کلی هوش مصنوعی)$/i.test(n.innerText.trim()));
   let block=heading?.parentElement;
   for(let i=0;block && i<7;i++,block=block.parentElement){
@@ -28,12 +28,41 @@ const extractVisible = () => {
     if(!anchor || block?.contains(h)||h.closest('#tads,#bottomads,[data-text-ad]'))continue;
     const url=link(anchor);
     if(url && !organic.some(r=>r.url===url))organic.push({url,title:h.innerText.trim().slice(0,300)});
-    if(organic.length===20)break;
+    if(organic.length===100)break;
   }
-  const questions=unique(select(document,'[data-q],.related-question-pair [role=button]').map(n=>(n.dataset.q||n.innerText).trim().slice(0,300)).filter(q=>/[?؟]$/.test(q)));
-  const related=unique(select(document,'#bres a[href],#botstuff [data-snhf] a[href]').map(a=>{
+  const folds=s=>s.replace(/[\u200c-\u200f]/g,' ').replace(/\s+/g,' ').trim();
+  // Localized headings are a fallback when Google changes the CSS classes on a block.
+  const headings=select(document,'h2,h3,[role=heading]');
+  function section(pattern,selector){
+    const result=[];
+    for(const head of headings){
+      if(!pattern.test(folds(head.innerText)))continue;
+      let node=head.parentElement;
+      for(let i=0;node&&i<5;i++,node=node.parentElement){
+        if(['search','rso','main','center_col','botstuff'].includes(node.id)
+          || node.matches('body,main,[role=main]')||node.querySelector('a h3'))break;
+        const found=select(node,selector);
+        if(found.length){result.push(...found);break;}
+      }
+    }
+    return result;
+  }
+  const pairControls=section(/^(People also ask|Others want to know|(?:افراد|مردم) .{0,42}(?:می پرسند|پرسیده اند))$/i,
+                             '[role=button],button,summary,[data-q]');
+  const questions=unique([...select(document,'[data-q],.related-question-pair [role=button],.related-question-pair summary,[data-sgrd] [role=button]'),...pairControls].map(n=>{
+    if(n.closest('#tads,#bottomads,[data-text-ad]'))return '';
+    const value=(n.dataset.q||n.innerText).split('\n')[0].trim();
+    if(value.length<2||value.length>300||/^(feedback|show more|more|بازخورد|بیشتر)$/i.test(value))return '';
+    return n.closest('.related-question-pair')||/[?؟]$/.test(value)||n.dataset.q&&pairControls.includes(n)?value:'';
+  }));
+  const extraRelated=section(/^(Related searches|People also search for|Explore more|جستجوهای مرتبط|جستجو های مرتبط|(?:افراد|مردم) .{0,55}جستجو می کنند)$/i,
+                             'a[href*="/search?"]');
+  const related=unique([...select(document,'#bres a[href],#botstuff [data-snhf] a[href],#botstuff a[href*="/search?"]'),...extraRelated].map(a=>{
+    if(a.closest('#tads,#bottomads,[data-text-ad],#foot,[role=navigation]'))return '';
     const u=new URL(a.href);
-    return u.hostname==='www.google.com'&&u.pathname==='/search'?u.searchParams.get('q')?.slice(0,300):'';
+    if(u.hostname!=='www.google.com'||u.pathname!=='/search')return '';
+    const candidate=u.searchParams.get('q')?.trim();
+    return candidate&&candidate!==query&&candidate.length<=300?candidate:'';
   }));
   if(!query || !(answer||organic.length||questions.length||related.length))return null;
   return {query,date:new Date().toISOString(),answer,links,organic,questions,related};

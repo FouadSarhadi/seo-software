@@ -32,7 +32,10 @@ def verify_downloads():
         assert len(excel_rows)==3
         for csv_row, excel_row in zip(csv_rows,excel_rows,strict=True):
             for value, actual in zip(csv_row,excel_row,strict=True):
-                assert (float(value)==actual if isinstance(actual,(int,float)) else value==actual)
+                if actual is None:
+                    assert value=="", (report,value,actual)
+                else:
+                    assert (float(value)==actual if isinstance(actual,(int,float)) else value==actual), (report,value,actual)
         print(report,"55 filtered rows, selected CSV and Excel values reconciled")
 
 

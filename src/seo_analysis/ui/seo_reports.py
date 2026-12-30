@@ -207,7 +207,8 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             context.update(saved_views=app.state.exports.views(project,report),folder=str(app.state.exports.root))
             return competitive(request.query_params,context,render,history,load_bundle,detail,artifact_path,runs,report_url)
         if (report in DISCOVERY or report == "keyword-overview" and tab == "bulk"):
-            catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk")
+            catalog = discovery_context(request, project, runs, detail, artifact_path, bulk=tab == "bulk",
+                                        site_history=history if audits_view and report=="keyword-magic-tool" else None)
             if request.query_params.get("export_groups") and catalog.get("group_summary"):
                 return table_export("keyword-groups",["Topic","Distinct terms","Measured","Reported volume","Catalog"],
                     ([g["name"],g["count"],g["measured"],g["volume"],catalog["catalog"]] for g in catalog["group_summary"]))
@@ -242,7 +243,7 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
             rows = catalog["keyword_rows"]
             args = request.query_params
             owned = catalog.get("catalog_source",{}).get("gsc")
-            ordering = args.get("ordering","site_clicks" if owned else "volume")
+            ordering = args.get("ordering","site_clicks" if owned and not catalog["catalog_source"].get("overlay") else "volume")
             if not owned and ordering in SITE_COLUMNS:
                 ordering = "volume"
             direction = args.get("direction","desc")
@@ -272,16 +273,29 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                 extra_fields = []
                 extra_values = []
                 if owned:
-                    extra_fields = ["Search Console snapshot","Period start","Compared catalog","Catalog date",
+                    extra_fields = ["Search Console snapshot","Period start","Period end","Compared catalog","Catalog date",
                                     "Catalog locale","Catalog device","Catalog rows"]
                     ext = provenance["external"]
-                    extra_values = [owned,provenance["period_start"],provenance["supplement"],
+                    extra_values = [owned,provenance.get("site_start") or provenance.get("period_start"),provenance.get("site_end") or provenance["observed"],provenance["supplement"],
                                     ext["observed"],ext["locale"],ext["device"]]
+                ideas = provenance.get("idea_sources")
+                if ideas:
+                    extra_fields.extend(["Suggestion sources","Surfaces","Measurement provider","Measurement date"])
+                joined = provenance.get("measurements")
+                if joined:
+                    extra_fields.extend(["Additional provider","Additional date","Additional catalog",
+                                         "Additional row","Fields supplied"])
+                if primary_magic:
+                    extra_fields.extend(["Intent clue","Trend signal"])
                 return table_export("keyword-results",
                     ["Keyword", *[options[k] for k in columns], "Source run", "Provider", "Locale", "Observed", *extra_fields],
                     ([r["term"], *[r[k] for k in columns], catalog["catalog"],provenance.get("provider"),
                       provenance.get("locale"),provenance.get("observed"), *extra_values,
-                      *([",".join(map(str,r["catalog_rows"]))] if owned else [])] for r in rows),args["export"])
+                      *([",".join(map(str,r["catalog_rows"]))] if owned else []),
+                      *([" | ".join(r["sources"])," | ".join(r["surfaces"]),r["measured_provider"],r["measured_date"]] if ideas else []),
+                      *([joined["provider"],joined["observed"],joined["id"],r["filled_row"],
+                         " | ".join(r["filled_fields"])] if joined else []),
+                      *([r.get("intent_clue",""),r["trend_signal"]] if primary_magic else [])] for r in rows),args["export"])
             if download:
                 provenance = catalog.get("catalog_source", {})
                 return table_export("keyword-results",
@@ -356,19 +370,34 @@ def register_reports(app, history, render, verify_token, detail, artifact_path, 
                     catalog.update(origin_capture=provenance["discovery_run"],origin_phrase=provenance["discovery_seed"])
             if primary_magic and project:
                 from seo_analysis.ui.magic_detail import average_kd, observations as magic_observations, overview
+                from seo_analysis.ui.magic_sources import browser_evidence, edges, provider_choices, scope_for
                 from fastapi.responses import JSONResponse
                 catalog.update(magic_home=not any(k in args for k in ("catalog","seed","mode","topic","include","page","min_volume","max_volume")),
                                mean_kd=average_kd(rows),website=sites[0]["url"] if sites else "")
-                preferred = next((c["id"] for c in catalog["catalogs"] if c.get("market")
-                                  and c["market"]==prefs.get("market")),None)
+                preferred = next((c["id"] for c in catalog["catalogs"] if not c["owned"] and not c["ideas"]
+                                  and c["market"]==prefs.get("market")
+                                  and (not prefs.get("language") or
+                                       (c.get("locale") or "").lower().replace("_","-").split("-")[0]==prefs["language"])),None)
                 catalog.update(preferred=preferred,site_columns=list(SITE_COLUMNS),keyword_columns=["intent","volume","difficulty","cpc_usd"])
+                source_meta = catalog.get("catalog_source",{})
+                scope_hint = scope_for({} if catalog["magic_home"] else source_meta,prefs)
+                catalog.update(magic_providers=provider_choices(),scope_hint=scope_hint)
                 if catalog["catalog"]:
                     serp = magic_observations(project,{r["term"] for r in catalog["keyword_rows"]},catalog,datasets,load_bundle)
-                    catalog["magic_serp"] = serp
+                    peek = args.get("peek","")
+                    term = next((r["term"] for r in catalog["keyword_rows"] if str(r["row"])==peek),"")
+                    google = browser_evidence(runs,detail,artifact_path,scope_hint,
+                                              {term} if peek else {r["term"] for r in catalog["keyword_rows"]},
+                                              history_for=term)
+                    catalog.update(magic_serp=serp,browser_results=google)
                     if args.get("peek"):
                         def read_magic(rid):
+                            if rid==catalog["catalog"] and "measured_data" in catalog:
+                                return catalog["measured_data"]
                             return json.loads(artifact_path(detail(rid),"dataset.json").read_text("utf8"))
-                        return JSONResponse(overview(catalog,args["peek"],runs,read_magic,serp))
+                        saved = edges(runs,detail,artifact_path,scope_hint,term,source_meta.get("device"))
+                        return JSONResponse(overview(catalog,args["peek"],runs,read_magic,serp,
+                                                     browser=google.get(term),saved=saved))
             context.update(catalog)
             context["is_serp"] = False
             return render("seo_report", **context)

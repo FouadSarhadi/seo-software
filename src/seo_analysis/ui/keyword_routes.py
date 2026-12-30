@@ -15,7 +15,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from seo_analysis.core.tools import IMPORT
-from seo_analysis.research.owned_keywords import TOOL as OWNED_KEYWORDS
+from seo_analysis.research.owned_keywords import TOOL as OWNED_KEYWORDS, attach, add_gaps
+from seo_analysis.research.keyword_suggestions import SUGGEST
+from seo_analysis.research.keyword_signals import describe
 from seo_analysis.core.network import HttpOrigin
 from seo_analysis.reporting.report import csv_safe
 from seo_analysis.research.keyword_views import MODES, campaign_report, catalog_rows, matches
@@ -51,14 +53,17 @@ def table_export(name, headers, rows, format="csv"):
 def keyword_catalogs(runs, detail, artifact_path):
     catalogs = []
     for run in runs:
-        if run["tool"] not in (IMPORT.id,OWNED_KEYWORDS) or run["status"] not in {"succeeded", "partial"}:
+        if run["tool"] not in (IMPORT.id,OWNED_KEYWORDS,SUGGEST) or run["status"] not in {"succeeded", "partial"}:
             continue
         data = detail(run["id"])
         manifest = data["manifest"]
         if manifest.get("parameters", {}).get("kind") != "keywords" or "dataset.json" not in manifest["artifacts"]:
             continue
-        catalogs.append({"market":catalog_market(manifest["parameters"]), "id": run["id"], "owned":run["tool"]==OWNED_KEYWORDS, "label": manifest["parameters"].get("provider") or "Keyword import",
-                         "date": manifest["parameters"].get("observed")})
+        meta = manifest["parameters"]
+        catalogs.append(dict(ideas=run["tool"]==SUGGEST,market=catalog_market(meta),id=run["id"],
+                             owned=run["tool"]==OWNED_KEYWORDS,label=meta.get("provider") or "Keyword import",
+                             date=meta.get("observed"),locale=meta.get("locale"),device=meta.get("device"),
+                             imported=run["tool"]==IMPORT.id and run["status"]=="succeeded"))
     return catalogs
 
 
@@ -181,7 +186,7 @@ def metric_limits(name, label, criteria, maximum=None):
     return low, high
 
 
-def discovery_context(request, project, runs, detail, artifact_path, *, bulk=False):
+def discovery_context(request, project, runs, detail, artifact_path, *, bulk=False, site_history=None):
     args = request.query_params
     catalogs = keyword_catalogs(runs, detail, artifact_path)
     # A global search with no matching source must never silently select a different market.
@@ -215,6 +220,43 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
     if not chosen:
         return context
     data = json.loads(artifact_path(detail(chosen), "dataset.json").read_text(encoding="utf-8"))
+    site_id = args.get("site","") if site_history is not None and not bulk else ""
+    if site_id:
+        from seo_analysis.ui.dashboard import catalog as gsc_reports
+        from seo_analysis.research.owned import mapping
+        if data["source"].get("gsc") or not any(c["id"]==site_id and c["owned"] for c in catalogs):
+            raise HTTPException(404,"Choose a saved site report and a separate keyword catalog from this project.")
+        site = json.loads(artifact_path(detail(site_id),"dataset.json").read_text("utf8"))
+        meta = site["source"]
+        gsc = gsc_reports(site_history,project).get(meta["gsc"])
+        if (meta.get("supplement") or not gsc or not gsc["native"] or gsc["status"]!="succeeded"
+                or gsc.get("property")!=meta["property"]
+                or mapping(site_history.targets(project),meta["property"],site_history.google_connection(project,"gsc"))!="Matches project website"):
+            raise HTTPException(409,"This site report no longer matches the project. Remove the site comparison.")
+        data = attach(data,site,chosen)
+        criteria["site"] = site_id
+    elif data["source"].get("gsc"):
+        add_gaps(data)
+    if site_history is not None and not bulk:
+        from seo_analysis.research.keyword_signals import fill_measurements
+        origin = data["source"]
+        scope = (origin.get("locale") or "").lower().replace("_","-")
+        if origin.get("gsc") and not origin.get("overlay"):
+            prefs = site_history.search_defaults(project)
+            scope = (prefs.get("language","")+"-"+prefs.get("market","")).lower()
+        candidates = [c for c in catalogs if c["id"]!=chosen and c["imported"] and c["date"]
+                      and "-" in scope and c["market"] and (c["locale"] or "").lower().replace("_","-")==scope
+                      and (c["device"] or "").lower()==(origin.get("device") or "").lower()]
+        context["metric_references"] = candidates
+        selected = args.get("measure","")
+        if selected:
+            if not any(c["id"]==selected for c in candidates):
+                raise HTTPException(400,"Select a dated export for this project, language, market and device.")
+            reference = json.loads(artifact_path(detail(selected),"dataset.json").read_text("utf8"))
+            data = fill_measurements(data,reference,selected)
+            criteria["measure"] = selected
+            if args.get("peek"):
+                context["measured_data"] = data
     source = data.get("source") or {}
     terms = ()
     if bulk:
@@ -265,17 +307,24 @@ def discovery_context(request, project, runs, detail, artifact_path, *, bulk=Fal
         if group=="Declining":
             rows = [r for r in rows if (r["site_change"] or 0)<0]
         elif group=="Variants":
-            rows = [r for r in rows if r["variants"]>1]
+            rows = [r for r in rows if (r["variants"] or 0)>1]
         elif group:
             rows = [r for r in rows if r["origin"].split(" · ")[0]==group]
     if criteria["questions"] and not bulk:
-        rows = [r for r in rows if matches(r["term"], "", "questions")]
+        rows = [r for r in rows if r.get("is_question") or matches(r["term"], "", "questions")]
     context.update(scope_mismatch=mismatch, catalog_country=country, catalog_language=language)
     if bulk and not terms:
         rows = []
+    if not bulk and site_history is not None:
+        for row in rows:
+            signal = describe(row)
+            row["intent_clue"] = signal["clue"]
+            if signal["source"]=="Wording":
+                row["intent"] = signal["label"]+" (inferred)"
     if not bulk:
         selected_intent = criteria["intent"]
         context["intents"] = sorted({str(r.get("intent") or "") for r in data["rows"] if r.get("intent")}
+                                    | {r["intent"] for r in rows if r.get("intent")}
                                     | ({selected_intent} if selected_intent else set()), key=str.casefold)
         if selected_intent:
             rows = [r for r in rows if str(r["intent"]).casefold() == selected_intent.casefold()]

@@ -1,0 +1,10 @@
+# Sherlock • review when convenient
+
+Use **Start Sherlock.bat** for your project. These are the only owner checks for the new tab reviews. The developer test log is for automated regression checks.
+
+## Keyword Magic
+
+- [ ] Open **New research** in the samatoos project. Search «اتوماسیون اداری» or another public topic, look through the suggestions and choose **Add site performance**. Check that your keywords stay while site clicks appear in **Site performance**. Tell me which suggestions feel off-topic.
+- [ ] Reload the Sherlock helper in Chrome or Edge Extensions. Open a keyword preview, choose **Check Google** and click the helper on the results page. Compare the visible questions and related searches with the two scrollable panels. Reopen the preview to check persistence. If available, check the AI citations too.
+
+Optional if you already have a dated Persian keyword export — import it with its true locale, then select **Fill missing metrics** on the earlier report. Keep the file private. No account purchase is needed.

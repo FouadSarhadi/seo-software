@@ -54,6 +54,8 @@ def import_upload(workspace, upload, request, *, project=None):
     filename = PureWindowsPath(upload.filename).name
     suffix = Path(filename).suffix.lower()
     extensions = {".csv", ".tsv", ".xlsx"}
+    if request.kind == "keywords":
+        extensions.add(".json")
     if request.kind == "community":
         extensions.update({".rss", ".atom", ".xml"})
     if suffix not in extensions:

@@ -1,33 +1,58 @@
-<div id="km-app" data-project="{{ project }}" data-market="{{ catalog_country or project_scope.market }}" data-site="{{ website }}" data-language="{{ catalog_language or project_scope.language }}" data-seed="{{ criteria.seed }}"></div>
+<div id="km-app" data-project="{{ project }}" data-market="{{ scope_hint.market }}" data-catalog="{{ catalog if not magic_home else '' }}" data-overlay="{{ criteria.site }}" data-measure="{{ criteria.measure }}" data-base-site="{{ catalog if catalog_source and catalog_source.gsc and not catalog_source.supplement and not magic_home else '' }}" data-site="{{ website }}" data-language="{{ scope_hint.language }}" data-seed="{{ criteria.seed }}"></div>
 {% if magic_home or not catalogs %}
 <section class="km-start">
 <p>Keyword research</p>
 <h1>Find SEO Keyword Suggestions Instantly<br>with the Keyword Magic Tool</h1>
-<p>Discover related keywords and long-tail phrases in your saved data.</p>
-<p>Enter a word or phrase. Choose a market or your connected site.</p>
+<p>Look up a broad topic or discover related searches and questions.</p>
+<p>Start with a seed or choose a saved keyword report.</p>
 <form id="km-search" class="km-search" action="{{ seo_url(report) }}">
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="mode" value="broad">
 <div class="km-examples"><button type="button" data-help>Keyword tips</button> Examples: {% for word in ['olive oil','loans','movies'] %}<button type="button" data-example>{{ word }}</button>{% endfor %}</div>
 <input type="search" aria-label="Seed keyword" placeholder="Enter a keyword" name="seed" value="{{ criteria.seed }}" required maxlength="512" dir="auto">
 <div class="km-line"><input type="text" placeholder="Enter connected domain" aria-label="Personalize with project domain" data-domain>
 <select name="catalog" aria-label="Database" required>
-{% for c in catalogs %}<option value="{{ c.id }}" {% if c.id==preferred %}selected{% endif %}>{{ c.market or ('Site' if c.owned else 'Any') }} · {{ c.label }} {{ c.date or '' }}</option>{% endfor %}
+<option value="discover"{% if not preferred %} selected{% endif %}>New research · {{ scope_hint.market or 'US' }}</option>
+{% for c in catalogs %}<option value="{{ c.id }}" data-site-only="{{ 1 if c.owned else 0 }}" {% if c.id==preferred %}selected{% endif %}>{{ c.market or ('Site' if c.owned else 'Any') }} · {{ c.label }} {{ c.date or '' }}</option>{% endfor %}
 {% for id,o in owned_sources.items() %}<option value="site:{{ id }}">GSC · {{ o.label }}</option>{% endfor %}
-{% if not catalogs and not owned_sources %}<option value="setup">Add data</option>{% endif %}</select>
-<button type="submit">Search</button></div><output role="status"></output>
+<option value="setup">Seed only · local</option></select>
+<button type="submit">Search</button></div>
+<small id="km-disclosure"{% if preferred %} hidden{% endif %}>Search sends only your seed and locale hints to Bing, DuckDuckGo, Yahoo and Qwant.</small>
+<button type="button" id="km-live">Choose sources and preview suggestions</button><output role="status"></output>
 </form>
 {% if catalogs %}<a href="{{ catalog_href(mode='all') }}">Browse all keywords</a>{% endif %}
 </section>
-<div class="km-intro"><div><h2>What is the Keyword Magic Tool?</h2>Start with a topic, then explore phrases and questions in each group.</div><div><h2>How do I find opportunities?</h2>Filter by volume and difficulty. Use + to build a shortlist or the preview icon to inspect a keyword.</div></div>
+<div class="km-intro"><div><h2>What is the Keyword Magic Tool?</h2>Search a catalog or collect suggestions. To check Google, open a keyword preview and choose Check Google.</div><div><h2>How do I find opportunities?</h2>Filter by volume and difficulty. Use + to build a shortlist or the preview icon to inspect a keyword.</div></div>
 {% else %}
 <div class="km-line km-heading"><span>Database: <strong>{{ catalog_country or ('All countries' if catalog_source.gsc else 'Unspecified') }}</strong></span><span>Currency: USD</span>
 <button type="button" class="quiet" data-help>User manual</button><button type="button" class="quiet" data-history>View search history</button></div>
 {% endif %}
-<details id="km-sources"><summary>Discover more keywords · Wikipedia, Wikidata and Google</summary>
-<form id="km-expand" class="controls">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
-<label>Topic<input name="seed" required dir="auto" maxlength="150" value="{{ criteria.seed }}"></label>
-<label>Language<select name="language">{% for value in ['en','fa','ar','de','fr','es','tr'] %}<option>{{ value }}</option>{% endfor %}</select></label>
-<button>Find public topics</button><small>Sends only the topic and language to Wikipedia and Wikidata. For Google, open a keyword preview and choose Check Google.</small>
-<output role="status"></output></form><div id="km-ideas"></div><button hidden id="km-save-ideas" type="button">Open selected in Keyword Magic</button></details>
-<dialog id="km-help"><form method="dialog"><button aria-label="Close">×</button></form><h2>Keyword Magic Tool</h2><p>Search a broad phrase in a dated keyword catalog or your saved Search Console data. Start with a KD maximum of 49 and choose a minimum volume appropriate to your market.</p><p>I · Learn &nbsp; N · Visit a specific site &nbsp; C · Compare &nbsp; T · Act or buy</p><p>Use + to collect keywords. Open the preview beside a keyword to inspect related terms and available search results. A dash means the source did not report a value.</p></dialog>
+<details id="km-sources">
+<summary>Find more keywords <small>Search suggestions · Google · Saved searches</small></summary>
+<form id="km-expand">{{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
+<div class="km-line">
+<label>Seed keyword<input name="seed" required dir="auto" maxlength="512" value="{{ criteria.seed }}"></label>
+<label>Language<select name="language">{% for value in ['en','fa','ar','de','fr','es','tr','ru'] %}<option>{{ value }}</option>{% endfor %}</select></label>
+<label>Market<input name="market" required pattern="[a-zA-Z]{2}" size="3" maxlength="2" value="{{ scope_hint.market or 'US' }}"></label>
+<button type="submit" id="km-find">Find suggestions</button>
+<button type="button" id="km-seed">Open seed only</button>
+</div>
+<fieldset><legend>Send this seed to the selected sources</legend>
+{% for provider,active in magic_providers.items() %}<label><input type="checkbox" name="provider" value="{{ provider }}" {% if active %}checked{% endif %}> {{ provider }}{{ ' (English)' if provider=='Datamuse' else ' (reference only)' if provider=='Wikimedia' else '' }}</label>{% endfor %}
+</fieldset>
+<small>Suggestions reflect wording, not monthly volume. Market and language are hints. Sources can overlap and some ignore location. Open seed only makes no external request.</small>
+</form>
+<div class="km-line"><output role="status" id="km-message"></output>
+<button type="button" id="km-mark" hidden>Select all</button>
+<button type="button" id="km-unmark" hidden>Clear</button>
+</div>
+<div id="km-ideas"></div>
+<div id="km-picked" hidden>
+<label><input type="checkbox" id="km-include-seed"> Include the seed keyword</label>
+<label id="km-keep-parent" hidden><input type="checkbox" id="km-include-parent" checked> Keep selections from previous steps</label>
+<span id="km-selection"></span>
+</div>
+<div class="km-line"><button hidden id="km-save-ideas" type="button">Open selected in Keyword Magic</button>
+<button hidden id="km-undo-ideas" type="button">Return to previous suggestions</button></div>
+</details>
+<dialog id="km-help"><form method="dialog"><button aria-label="Close">×</button></form><h2>Keyword Magic Tool</h2><p>Choose New research to find suggestions. Use the preview to check Google, then review questions and related phrases. Add site performance keeps the list and adds your clicks for exact matches.</p><p>I · Learn &nbsp; N · Visit a specific site &nbsp; C · Compare &nbsp; T · Act or buy</p><p>Use + to collect keywords. Open the preview beside a keyword to inspect related terms and available search results. A dash means the source did not report a value.</p></dialog>
 <dialog id="km-history"><form method="dialog"><button aria-label="Close">×</button></form><h2>Recent searches</h2><div></div></dialog>

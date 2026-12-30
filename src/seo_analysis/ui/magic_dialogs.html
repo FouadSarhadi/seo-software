@@ -5,8 +5,15 @@
 {% if keyword_lists %}<select name="list" aria-label="Existing list">{% for l in keyword_lists %}<option>{{ l.name }}</option>{% endfor %}</select>{% endif %}
 <button aria-label="Confirm list">✓</button><output role="status"></output></form></dialog>
 <dialog id="km-mini"><header><bdi></bdi><a>Need more info?</a><form method="dialog"><button aria-label="Close overview">×</button></form></header>
-<div class="km-grid"><section><b>Global Volume</b> <span title="No worldwide estimate">—</span><div data-countries></div></section>
-<section data-metrics></section><section><b>Questions</b><div data-questions></div></section><section><b>Related</b><div data-related></div></section></div>
+<div class="km-grid"><section><b>Global Volume</b> <span data-global title="Worldwide volume when reported">—</span><div data-countries></div></section>
+<section data-metrics></section>
+<section class="km-suggestions"><div><b>Questions <span data-count="questions"></span></b><small>Volume</small></div>
+<div data-questions tabindex="0" aria-label="All question suggestions"></div></section>
+<section class="km-suggestions"><div><b>Related <span data-count="related"></span></b><small>Volume</small></div>
+<div data-related tabindex="0" aria-label="All related suggestions"></div></section></div>
+<div data-review-actions><button type="button" id="km-all-ideas">Review all suggestions</button>
+<small>Choose a phrase to explore it. A dash means volume is unknown.</small></div>
+<section class="km-insight" data-insight hidden></section>
 <section class="km-analysis"><b>SERP Analysis</b><div data-results></div></section>
 <footer><button type="button" data-google>Check Google ↗</button> <small data-google-status></small></footer>
 </dialog>

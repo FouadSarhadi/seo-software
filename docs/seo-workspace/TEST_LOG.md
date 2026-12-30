@@ -1,5 +1,13 @@
 # Sherlock developer regression log
 
+## SR2 • Keyword Magic • regular workspace and suggestions
+
+- Run check.py with tests/test_magic_research.py plus the focused set in the original SR2 entry. Include --pilot. Use rehearse.py --practice for the desktop and phone flows. The browser intercepts suggestion requests with a deterministic local response. The parser fixture also covers 32 Persian questions, 31 searches, ads and a challenge page.
+- Exercise exact measurement joins, unknown values, inferred intent, GSC scope, wrong-project rejection, previous captures, monthly trends, partial provider failure and free account guards. Run the full checkpoint before closing this batch.
+- Independent local check on 2026-12-30. A separate SQL calculation matched all 687 eligible click gaps among 2,448 saved queries. A disposable workspace used the existing snapshot and a single public Persian seed. Bing returned 11 suggestions, DuckDuckGo 7, Yahoo 10 and Qwant 6. The report kept 24 unique rows including the seed before and after attaching GSC. Provider responses will vary. No site history was sent to public sources.
+- See [owner review](SR2_OWNER_REVIEW.md). Real Google markup and account-specific exports remain optional operator checks. Scores stay unchanged pending manual comparison.
+- All 120 responsive screens passed in Edge. Fixed the overlapping Reset filters hit area and updated Broad Match and Exact Match label checks. Cross-format reconciliation of the same downloads passed with empty Excel cells compared to blank CSV fields. The first full run's sole failing practice startup check was fixed and rerun with the six new tests.
+
 ## SR2 regular-project Keyword Magic
 
 Check the default metrics table and Site performance switch with --pilot. Practice exercises a synthetic Google event, project-domain citation, duplicate removal and import on desktop and phone. Include tests/test_topic_sources.py for partial service failure and deduplication. Live public checks in Persian and English verified source responses, not search demand. Real Google DOM accuracy remains an external check.

@@ -241,7 +241,7 @@ module.exports=async function review(browser,p,root){
     if(id==='26')await p.getByText('Create a keyword list',{exact:true}).waitFor();
     if(id==='21')assert((await p.locator('[data-basket] tbody tr').count())>0);
     if(mode){
-      assert.equal(await p.locator('[aria-label="Match type"] [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1));
+      assert.equal(await p.locator('[aria-label="Match type"] [aria-current]').innerText(),mode[0].toUpperCase()+mode.slice(1)+' Match');
       assert.equal(await p.locator('[data-basket] tbody tr').count(),25);
     }
     const page=archive>0?await ref.newPage():null;

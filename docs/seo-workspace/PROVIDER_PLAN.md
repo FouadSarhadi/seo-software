@@ -1,5 +1,22 @@
 # Provider strategy and position comparison
 
+## Keyword Magic connections on SR2
+
+The regular project offers a direct New research search. On explicit submission, Sherlock sends the seed and applicable locale hints to the checked sources. No site history, credentials from GSC or project name go to these services. A public feed can be unavailable, silently use another locale or overlap another feed. Provider coverage is evidence of wording only.
+
+| Connection | Activation and limits |
+|---|---|
+| Bing, DuckDuckGo, Yahoo, Qwant | Enabled in New research by default. Public autocomplete feeds. Responses verified for a Persian topic and an English topic. Each feed is independently optional. A failed source is labelled unavailable. |
+| Yandex, [Datamuse](https://www.datamuse.com/api/) | Optional suggestions. Yandex was useful on an English seed and empty on the Persian test. Datamuse is English-only here. Optional local SHERLOCK_DATAMUSE_KEY if required. |
+| Wikipedia and Wikidata | Optional Wikimedia reference material. Never preselect a reference-only term. |
+| Google in the browser | Click the local helper after inspecting a Google results page. Save visible questions, related searches, an answer with citations when present and organic links. Location and completeness are unverified. No automatic Google crawling. |
+| [SerpApi account](https://serpapi.com/account-api) and [Google questions](https://serpapi.com/google-related-questions-api) | Optional live questions and related results. The option appears only with a local SHERLOCK_SERPAPI_KEY. It starts unchecked. A cache miss checks for the free plan with a positive search allowance and no extra credits before a single search. Synthetic checks only. Never put a key in exports or source control. |
+| [Google Ads keyword metrics](https://developers.google.com/google-ads/api/docs/keyword-planning/generate-historical-metrics), [Google Trends](https://support.google.com/trends/answer/4365538?hl=en), DataForSEO Labs, Brave, SerpApi | Import supported keyword files or selected JSON fields locally. Trends TOP and RISING values stay relative. For complete dated search observations use Data providers. |
+| [Keywordchi](https://keywordchi.com/mcp-guide), JetSEO and compatible vendor exports | Persian and English spreadsheet headers are supported. Keywordchi’s published guide requires an account and distinguishes paid volume lookups. No credentials configured for direct access. Test a real export before assuming its column names match. |
+
+Autocomplete caches successful results in a bounded process cache, keyed by source, exact seed, requested locale and 15-minute time bucket. The app sends one query to each chosen feed on a miss. Commercial keys and outside data are never required for opening local reports. The earlier prioritization below is historical.
+
+
 This supplements the [remaining roadmap](REMAINING_ROADMAP.md). The starting point was Dot’s SudoMedia provider brief. The priorities below reflect the value of the data for Persian SEO, the reliability of the observations and the cost of mistakes. Vendor allowances are leads to recheck at activation. They do not measure an account’s remaining balance.
 
 ## What works in this release

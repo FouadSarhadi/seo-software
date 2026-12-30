@@ -33,6 +33,8 @@ FILE = "discovery.json"
 
 
 def register_discovery(app, history, render, detail, artifact, verify, form):
+    from seo_analysis.ui.magic_sources import register_sources
+    register_sources(app, history, detail, artifact, form, publish, report_url)
     store = KeywordStore(history)
     scratch = {}
 
@@ -153,6 +155,7 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
         project = fields.get("project","")
         rid = fields.get("source","")
         supplement_id = fields.get("supplement","")
+        overlay = bool(supplement_id and fields.get("attach")=="1")
 
         def prepare():
             if not project or project not in {p["name"] for p in history.projects()}:
@@ -172,9 +175,10 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                 if not any(c["id"]==supplement_id and not c["owned"]
                            for c in keyword_catalogs(runs,detail,artifact)):
                     raise HTTPException(404,"Choose an original catalog from this project.")
-                extra = json.loads(artifact(detail(supplement_id),"dataset.json").read_text("utf8"))
+                if not overlay:
+                    extra = json.loads(artifact(detail(supplement_id),"dataset.json").read_text("utf8"))
             try:
-                result = build_catalog(data,rid,int(fields.get("span","28")),extra,supplement_id)
+                result = build_catalog(data,rid,int(fields.get("span","28")),extra,"" if overlay else supplement_id)
             except ValueError as exc:
                 raise HTTPException(400,str(exc)) from exc
             identity = sha256(json.dumps([OWNED_KEYWORDS,project,digest,result],sort_keys=True).encode()).hexdigest()
@@ -182,6 +186,9 @@ def register_discovery(app, history, render, detail, artifact, verify, form):
                            result["source"],{"rows":len(result["rows"])})
 
         saved = await run_in_threadpool(prepare)
+        if overlay:
+            return RedirectResponse(report_url("keyword-magic-tool",project=project,catalog=supplement_id,
+                                               site=saved,seed=fields.get("seed","")[:512]),303)
         return RedirectResponse(report_url("keyword-magic-tool",project=project,catalog=saved,
                                            seed=fields.get("seed","")[:512]),303)
 
