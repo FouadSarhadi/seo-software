@@ -3,28 +3,59 @@
 <form class="dp-panel" action="/seo/data-providers/collect" method="post" enctype="multipart/form-data">
 {{ csrf() }}<input type="hidden" name="project" value="{{ project }}">
 <div class="controls"><label>Topic<input dir="auto" name="seed" required maxlength="150" placeholder="e.g. اتوماسیون اداری"></label>
-<label>Language code<input name="language" value="fa" required pattern="[a-zA-Z]{2,3}" size="4"></label>
+<label>Language (optional)<input name="language" placeholder="Auto" pattern="[a-zA-Z]{2,3}" size="4"></label>
 <label>Country hint (optional)<input name="country" placeholder="No country filter" pattern="[a-zA-Z]{2}"></label></div>
+<div class="controls">
+<label>Research goal<select name="goal"><option value="auto">Infer from site queries</option><option value="commercial">Products and buying</option><option value="learn">Questions and learning</option><option value="all">All intents</option></select></label>
+<label>Prioritize words<input name="focus" dir="auto" maxlength="250" placeholder="software, pricing"></label>
+<label>Downrank words<input name="exclude" dir="auto" maxlength="250" placeholder="login, ministry"></label></div>
+<small>Separate phrases with commas. Preferences stay local. They steer which public suggestions get expanded.</small>
 <p>Leave country blank for Persian across locations. Services can still localize results. A VPN can affect location.</p>
 <div class="controls">{% for name in feeds %}<label><input type="checkbox" name="feed" value="{{ name }}" {% if name in defaults %}checked{% endif %}> {{ name }}</label>{% endfor %}</div>
 <p><label><input type="checkbox" name="expand" checked> Follow up to three new suggestions, skipping loops</label></p>
 <p><label><input type="checkbox" name="questions"> Also try two question prompts in Persian or English</label></p>
 <p><label><input type="checkbox" name="owned" checked> Compare with saved Search Console locally</label></p>
-<button>Collect and save</button> <small>Expansion can take a minute. Wait for the report before starting again.</small>
+<p><label><input type="checkbox" name="imports" checked> Include wording from saved keyword files and Bing or Yandex imports in this project. Keep their metrics separate.</label></p>
+<p><label><input type="checkbox" name="news"> Check Google News for related headlines and publishers (sends the topic once)</label></p>
+<button>Collect and save</button> <button class="quiet" name="offline" value="1">Use saved evidence only</button> <small>Expansion can take a minute. Wait for the report before starting again.</small>
 <small>Selected services receive your topic and public follow-ups. No project exports are sent. Crossref supplies reference titles only.</small>
 </form>
 {% if observation %}
 {% set result=observation.collection %}
-<h2><bdi>{{ result.seed }}</bdi> · {{ result.language }} · {{ result.country or 'No country hint' }} · {{ result.observed[:16] }} UTC</h2>
+<h2><bdi>{{ result.seed }}</bdi> · {{ result.language or "Auto" }} · {{ result.country or 'No country hint' }} · {{ result.observed[:16] }} UTC</h2>
 <p>{{ result.rows|length }} unique phrases · {{ result.repeated }} found by multiple provider families · {{ result.questions }} possible questions</p>
 <p>Download all phrases · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='csv') }}">CSV</a> · <a href="{{ seo_url('data-providers',project=project,snapshot=snapshot,export='xlsx') }}">Excel</a></p>
-{% if result.catalog %}<a class="button" href="{{ seo_url('keyword-magic-tool',project=project,catalog=result.catalog,seed=result.seed,mode='all') }}">Open in Keyword Magic</a>{% else %}<p>No relevant autocomplete results. Try a broader topic or another source.</p>{% endif %}
+{% if result.news is defined %}<details class="dp-panel"><summary>Google News · {{ 'Unavailable' if result.news is none else result.news|length|string + ' matching headlines' }}</summary>
+{% for story in result.news or [] %}<p><bdi>{{ story.title }}</bdi><br><small>{{ story.edition }} · {{ story.publisher }} · {{ story.date }}</small></p>{% else %}No usable headlines in this sample. Coverage depends on language and location.{% endfor %}</details>{% endif %}
+{% if result.groups is defined %}
+<h3>Search intent · {{ result.goal }}</h3>
+<p>{% for label,n in result.groups %}<span class="dp-tag">{{ label }} · {{ n }}</span> {% endfor %}</p>
+<p>Priority considers your preferences, intent, site impressions and source agreement. Organization and login searches stay available. These labels are estimates.</p>
+{% if result.destinations or result.domains %}<div class="dp-grid">
+{% if result.destinations %}<div class="dp-panel"><h3>Leading landing pages</h3><small>Number of queries where each page has the most observed GSC impressions. Multiple pages can serve different needs.</small>
+{% for url,n in result.destinations %}<p><b>{{ n }}</b> · <bdi>{{ url }}</bdi></p>{% endfor %}</div>{% endif %}
+{% if result.domains %}<div class="dp-panel"><h3>Domains in saved Google searches</h3><small>Captures mentioning each domain, not traffic or market share.</small>
+{% for host,n in result.domains %}<p><b>{{ n }}</b> · {{ host }}</p>{% endfor %}</div>{% endif %}</div>{% endif %}
+{% endif %}
+<details class="dp-panel"><summary>Follow Google related searches · {{ result.relationships|default(0) }} saved connections</summary>
+<form id="capture-topic" action="/seo/data-providers/capture" method="post">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="snapshot" value="{{ snapshot }}">
+<label><input type="checkbox" id="receive-google" autocomplete="off"> Receive visible Google results here from the Sherlock extension</label>
+<p>Keep one receiver checked. <a href="https://www.google.com/search?q={{ result.seed|urlencode }}" target="_blank" rel="noreferrer">Search the topic on Google</a>. Click the extension to save the page. Follow a relevant “People also search for” link and click the extension again. Repeat for useful branches.</p>
+<output></output></form>
+<form action="/seo/data-providers/collect" method="post" enctype="multipart/form-data">{{ csrf() }}
+<input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="offline" value="1"><input type="hidden" name="owned" value="1">
+{% for key in ['seed','language','country','focus','exclude'] %}<input type="hidden" name="{{ key }}" value="{{ result[key]|default('') }}">{% endfor %}
+<input type="hidden" name="goal" value="{{ result.goal if result.goal in ['learn','commercial','all'] else 'auto' }}">
+<button>Analyze saved searches and site queries</button> <small>Creates a separate local report without new autocomplete requests.</small></form></details>
+{% if result.legacy %}<p>Earlier collection re-ranked locally. Collect again to update its Keyword Magic list and landing pages.</p>{% endif %}
+{% if result.catalog %}<a class="button" href="{{ seo_url('keyword-magic-tool',project=project,catalog=result.catalog,seed=result.seed,mode='all') }}">Open in Keyword Magic</a>{% else %}<p>No matching catalog rows. Try a broader topic or another source.</p>{% endif %}
 {% if result.owned %}<p>Exact matches from Search Console · {{ result.owned.period_start }} to {{ result.owned.observed }} · saved property scope. Blank means unobserved.</p>
 {% elif result.requested_site %}<p>No usable saved report for this property. <a href="{{ seo_url('dashboard',project=project,google='sync') }}#gsc-setup">Check Search Console</a></p>{% endif %}
-<details class="dp-panel" open><summary>Collection log</summary>{% for attempt in result.attempts %}<p><bdi>{{ attempt.seed }}</bdi> — {% for name,count in attempt.counts.items() %}{{ name }} {{ count if count is not none else 'unavailable' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endfor %}</details>
-<small>Google surfaces count as one family. Agreement measures wording, not search volume. Clicks and impressions belong to the site.</small>
-<div class="table"><table><thead><tr><th>Phrase</th><th>Sources</th><th>Families</th><th>Clicks</th><th>Impressions</th></tr></thead>
-<tbody>{% for row in result.rows %}<tr><td dir="auto">{{ row.term }}{% if row.variants|length>1 %}<details><summary>Spellings</summary>{{ row.variants|join(' · ') }}</details>{% endif %}</td><td>{{ row.sources|join(' · ') }}</td><td>{{ row.families }}</td><td>{{ row.clicks if row.clicks is not none else '—' }}</td><td>{{ row.impressions if row.impressions is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+<details class="dp-panel"><summary>Collection log</summary>{% for attempt in result.attempts %}<p><bdi>{{ attempt.seed }}</bdi> — {% for name,count in attempt.counts.items() %}{{ name }} {{ count if count is not none else 'unavailable' }}{{ ' · ' if not loop.last }}{% endfor %}</p>{% endfor %}</details>
+<small>Showing up to 500 phrases. Downloads include every row. Google surfaces count as one family. Agreement measures wording, not search volume. Clicks and impressions belong to the site.</small>
+<div class="table"><table><thead><tr><th>Phrase</th><th>Intent</th><th>Pages</th><th>Sources</th><th>Families</th><th>Clicks</th><th>Impressions</th></tr></thead>
+<tbody>{% for row in result.rows[:500] %}<tr><td dir="auto">{{ row.term }}{% if row.variants|length>1 %}<details><summary>Spellings</summary>{{ row.variants|join(' · ') }}</details>{% endif %}{% if row.parents %}<details><summary>Found through</summary>{{ row.parents|join(' · ') }}</details>{% endif %}</td><td>{{ row.intent|default('—') }}</td><td title="{{ row.landing|default('') }}">{{ row.page_count or '—' }}</td><td>{{ row.sources|join(' · ') }}</td><td>{{ row.families }}</td><td>{{ row.clicks if row.clicks is not none else '—' }}</td><td>{{ row.impressions if row.impressions is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
 {% if result.local %}<details class="dp-panel"><summary>{{ result.site_only }} additional Search Console phrases · top 100 by impressions</summary>
 <form action="/seo/discovery/owned" method="post">{{ csrf() }}
 <input type="hidden" name="project" value="{{ project }}"><input type="hidden" name="source" value="{{ result.owned.gsc }}"><input type="hidden" name="span" value="0"><input type="hidden" name="seed" value="{{ result.seed }}">

@@ -1,5 +1,7 @@
 # Sherlock • review when convenient
 
+**Optional Google path review.** Reload the Sherlock extension, enable one receiver under Follow Google related searches and capture a seed plus one related results page. Analyze saved searches. Check that the child and its parent appear. [Steps](PROVIDER_PLAN.md).
+
 Use **Start Sherlock.bat** for your project. These are the only owner checks for the new tab reviews. The developer test log is for automated regression checks.
 
 ## Keyword Magic

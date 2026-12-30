@@ -42,6 +42,8 @@ def public_request(name, seed, language, market):
         return "https://api.crossref.org/works", {"query.title": seed, "rows": 12, "select": "title"}
     if name in VERTICALS or name == "Google autocomplete":
         params = {"client": "firefox", "q": seed, "hl": language, "ie": "utf-8", "oe": "utf-8"}
+        if not language:
+            params.pop("hl")
         if market:
             params["gl"] = market
         if name in VERTICALS:
@@ -58,7 +60,7 @@ def public_request(name, seed, language, market):
         )
     if name == "Bing":
         return "https://api.bing.com/osjson.aspx", dict(
-            query=seed, **({"market": f"{language}-{market}"} if market else {})
+            query=seed, **({"market": f"{language}-{market}"} if market and language else {})
         )
     if name == "DuckDuckGo":
         return "https://duckduckgo.com/ac/", dict(q=seed, type="list")
@@ -71,7 +73,7 @@ def public_request(name, seed, language, market):
         return "https://api.qwant.com/v3/suggest", dict(q=seed, locale=locale)
     if name == "Yandex":
         return "https://suggest.yandex.com/suggest-ff.cgi", dict(
-            part=seed, lang=language
+            part=seed, **({"lang": language} if language else {})
         )
     if name == "Datamuse":
         if language != "en":
@@ -150,9 +152,7 @@ def search(seed, language, market, providers, *, unscoped=False):
         not 1 <= len(seed) <= 150
         or not suggestion_key(seed)
         or any(ord(c) < 32 for c in seed)
-        or not language.isascii()
-        or not language.isalpha()
-        or not 2 <= len(language) <= 3
+        or (not (unscoped and language == "") and (not language.isascii() or not language.isalpha() or not 2 <= len(language) <= 3))
         or (not (unscoped and market == "") and (
             not market.isascii() or not market.isalpha() or len(market) != 2
         ))

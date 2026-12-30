@@ -13,16 +13,19 @@ def family(name):
     return "Google" if name in VERTICALS or name == "Google autocomplete" else name
 
 
-def collect(seed, language, country, feeds, expand, owned=None, questions=False):
+def collect(seed, language, country, feeds, expand, owned=None, questions=False, *, offline=False, goal="auto", focus="", exclude=""):
     seed = seed.strip()
     wanted = topic_words(seed)
-    if not wanted or not feeds or not set(feeds).issubset(FEEDS):
+    if not wanted or (not feeds and not offline) or not set(feeds).issubset(FEEDS):
         raise ValueError("Choose a topic and at least one available feed.")
-    queue = [seed]
-    if questions and len(seed) <= 135:
-        if language == "fa":
+    from seo_analysis.research.topic_relevance import rank, terms
+    prefer, avoid = terms(focus), terms(exclude)
+    queue = [] if offline else [seed]
+    prompt_language = language or ("fa" if any("\u0600" <= c <= "\u06ff" for c in seed) else "en")
+    if questions and not offline and len(seed) <= 135:
+        if prompt_language == "fa":
             queue.extend([seed + " چیست", "چگونه " + seed])
-        elif language == "en":
+        elif prompt_language == "en":
             queue.extend(["what is " + seed, "how to use " + seed])
     seen = {suggestion_key(term) for term in queue}
     branches = set()
@@ -35,7 +38,9 @@ def collect(seed, language, country, feeds, expand, owned=None, questions=False)
             break
         response = search(phrase, language, country, names, unscoped=True)
         attempts.append(dict(seed=phrase, counts=response["counts"]))
-        for item in response["items"]:
+        def priority(item):
+            return rank(item["term"], seed, goal, prefer, avoid, None, len({family(n) for n in item["sources"]}))
+        for item in sorted(response["items"], key=lambda row: -priority(row)[0]):
             term = item["term"]
             key = suggestion_key(term)
             if key == suggestion_key(seed) or not wanted.issubset(topic_words(term)):
@@ -45,6 +50,7 @@ def collect(seed, language, country, feeds, expand, owned=None, questions=False)
                 row[field].extend(v for v in values if v not in row[field])
             modifiers = topic_words(term) - wanted
             if (expand and len(queue) < cap and len(term) <= 150 and key not in seen
+                    and priority(item)[1] not in ("Access", "Organization", "Deprioritized")
                     and modifiers and not branches.intersection(modifiers)
                     and any(f != "Crossref" for f in item["sources"])):
                 branches.update(modifiers)
@@ -90,7 +96,7 @@ def export_rows(report):
                source.get("period_start"), source.get("observed")]
     for row in report["rows"]:
         yield [row["term"], " | ".join(row["sources"]), row["families"], " | ".join(row["parents"]),
-               " | ".join(row["variants"]), row["is_question"], row["clicks"], row["impressions"], *context]
+               " | ".join(row["variants"]), row["is_question"], row["clicks"], row["impressions"], *context, row.get("intent"), row.get("landing"), row.get("page_count")]
     for row in report["local"]:
         yield [row["query"], "Search Console", None, None, None, question(row["query"]),
-               row["site_clicks"], row["site_impressions"], *context]
+               row["site_clicks"], row["site_impressions"], *context, None, None, None]

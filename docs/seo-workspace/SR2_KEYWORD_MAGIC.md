@@ -1,5 +1,7 @@
 # SR2 • 01 • Keyword Magic Tool
 
+[Topic research](PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
+
 **Data providers → Collect keywords** runs topic discovery and saves a local report with CSV, Excel and Keyword Magic access. Country is optional. [Collection guide](PROVIDER_PLAN.md).
 
 Additional opt-in feeds are available in the source preview. Google autocomplete supplies wording. Wikidata and Stack Exchange provide optional reference terms. [Provider limits and wiring](PROVIDER_PLAN.md)

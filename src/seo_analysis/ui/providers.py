@@ -86,7 +86,7 @@ def register_providers(app, history, render, verify, detail, artifact):
                 reliability.FILE,report,{"model":report["model"]},{"rows":len(report["rows"])})
             return RedirectResponse(report_url("data-providers",project=project,validation=rid)+"#validation",303)
 
-    def research(project, seed, language, country, feeds, expand, use_site, questions):
+    def research(project, seed, language, country, feeds, expand, use_site, questions, goal, focus, exclude, offline, headlines, imports):
         from seo_analysis.ui.dashboard import catalog, snapshot_bytes, parse_snapshot, FILE as performance
         from seo_analysis.research.owned import mapping
         from seo_analysis.research.owned_keywords import build_catalog
@@ -107,22 +107,117 @@ def register_providers(app, history, render, verify, detail, artifact):
                 except (HTTPException, ValueError, KeyError, TypeError, OSError):
                     continue
                 break
-        report = collection.collect(seed, language, country, feeds, expand, owned, questions)
+        from seo_analysis.research.topic_relevance import prioritize
+        from seo_analysis.research.owned_keywords import page_choices
+        from seo_analysis.research.keyword_suggestions import OBSERVATION
+        if len(seed) > 150 or len(focus) + len(exclude) > 500:
+            raise ValueError
+        captures = []
+        for rec in history.provider_runs(project, OBSERVATION, TOOL)[:200]:
+            params = rec["parameters"]
+            if country and params.get("market") not in (country, "", None) or language and params.get("language") not in ("", None, language):
+                continue
+            try:
+                ref = detail(rec["id"])
+                if rec["tool"] == OBSERVATION:
+                    captures.append(json.loads(artifact(ref, "google.json").read_text("utf8")))
+                elif str(params.get("engine", "")).lower() == "google":
+                    from collections import defaultdict
+                    edges = defaultdict(lambda: {"related": [], "questions": []})
+                    for edge in json.loads(artifact(ref, FILE).read_text("utf8"))["rows"]:
+                        if edge.get("state") == "observed":
+                            edges[edge["parent"]]["questions" if edge["surface"] == "paa" else "related"].append(edge["child"])
+                    captures.extend(dict(query=k, **v) for k, v in edges.items())
+            except (HTTPException, OSError, ValueError, KeyError):
+                continue
+        report = collection.collect(seed, language, country, feeds, expand, owned, questions,
+                                    goal=goal, focus=focus, exclude=exclude, offline=offline)
+        pages = {}
+        if owned:
+            try:
+                pages = page_choices(parse_snapshot(raw, run), [i["query"] for i in owned["rows"]])["pages"]
+            except (TypeError, ValueError, KeyError):
+                pass
+        if imports:
+            from seo_analysis.research.keyword_signals import topic_words
+            from seo_analysis.core import tools
+
+            earlier = []
+            wanted = topic_words(seed)
+            for rec in history.provider_runs(project, tools.IMPORT.id, public_sources.TOOL):
+                meta = rec["parameters"]
+                if not meta.get("engine") and meta.get("kind") != "keywords":
+                    continue
+                try:
+                    ref = detail(rec["id"])
+                    if meta.get("engine"):
+                        saved = json.loads(artifact(ref, public_sources.FILE).read_text("utf8"))
+                        if not saved.get("engine"):
+                            continue
+                        terms = (row[0] for row in saved["results"][0]["rows"])
+                        label = saved["engine"] + " · " + saved["period"][1]
+                    else:
+                        saved = json.loads(artifact(ref, "dataset.json").read_text("utf8"))
+                        terms = (row.get("query") for row in saved["rows"])
+                        label = str(meta.get("provider") or "Import")[:36] + " · " + str(meta.get("observed") or "")[:10]
+                    found = [q for q in terms if isinstance(q, str) and len(q) <= 512 and wanted <= topic_words(q)]
+                    if found:
+                        earlier.append(dict(query=seed, related=found, source_label=label))
+                    if len(earlier) >= 5:
+                        break
+                except (ValueError, TypeError, KeyError, IndexError, HTTPException, OSError):
+                    continue
+            captures.extend(earlier)
+        prioritize(report, captures, goal, focus, exclude, pages)
+        if headlines and not offline:
+            from seo_analysis.research.topic_relevance import news
+            report["news"] = news(seed, language)
         report["requested_site"] = use_site
-        items = [dict(term=r["term"], sources=r["sources"], surfaces=["Autocomplete"])
-                 for r in report["rows"] if r["families"]]
+        items = [dict(term=r["term"], sources=r["sources"],
+                      surfaces=(["Autocomplete"] if r["families"] else []) +
+                      [s for s in r["sources"] if s in ("Google questions", "Google related", "Search Console")])
+                 for r in report["rows"] if r["sources"] != ["Crossref"] and r["intent"] != "Deprioritized"][:2000]
         if items:
             data = suggestions_file(report["seed"], items, language, country)
-            data["source"]["locale"] = language + ("-" + country if country else "")
+            data["source"]["locale"] = "-".join(filter(None, [language, country]))
             identity = sha256(json.dumps([project, SUGGEST, data], sort_keys=True).encode()).hexdigest()
             report["catalog"] = publish(history, project, identity, SUGGEST, "dataset.json", data,
                                         data["source"], {"rows": len(data["rows"])})
         return dict(version=1, observed=report["observed"], domain="", collection=report,
                     results=report["attempts"])
 
+    @app.post("/seo/data-providers/capture")
+    async def capture_topic(request: Request):
+        from seo_analysis.ui.magic_sources import clean_record
+        from seo_analysis.research.keyword_suggestions import OBSERVATION
+        async with export_form(request) as f:
+            verify(f.get("token"))
+            project = f.get("project")
+            snapshot = f.get("snapshot")
+            if not any(s["id"] == snapshot and s["parameters"].get("topic")
+                       for s in history.provider_runs(project, public_sources.TOOL, public_sources.TOOL)):
+                raise HTTPException(404)
+            upload = f.get("record")
+            if not isinstance(upload, UploadFile):
+                raise HTTPException(400)
+            try:
+                raw = json.loads(await upload.read(500001))
+                term = raw["query"]
+                if not isinstance(term, str) or not term.strip() or len(term) > 512:
+                    raise ValueError
+                record = clean_record(raw, term)
+            except (AttributeError, TypeError, ValueError, KeyError, RecursionError):
+                raise HTTPException(400, "No readable Google results.") from None
+        identity = sha256(json.dumps([project, OBSERVATION, snapshot, record]).encode()).hexdigest()
+        meta = dict(query=term, date=record["date"], receiver=snapshot, scope_verified=False,
+                    market="", language="")
+        await run_in_threadpool(publish, history, project, identity, OBSERVATION, "google.json",
+                                record, meta, {"related": len(record["related"])})
+        return {"related": len(record["related"]), "questions": len(record["questions"])}
+
     @app.post("/seo/data-providers/collect")
     async def run_collection(request: Request):
-        async with export_form(request) as f:
+        async with export_form(request, max_fields=32) as f:
             verify(f.get("token"))
             project = f.get("project")
             if project not in {p["name"] for p in history.projects()}:
@@ -131,10 +226,11 @@ def register_providers(app, history, render, verify, detail, artifact):
                 data = await run_in_threadpool(
                     research, project, f.get("seed", "").strip(), f.get("language", "").strip().lower(),
                     f.get("country", "").strip().upper(), f.getlist("feed"), bool(f.get("expand")),
-                    bool(f.get("owned")), bool(f.get("questions")),
+                    bool(f.get("owned")), bool(f.get("questions")), f.get("goal", "auto"),
+                    f.get("focus", ""), f.get("exclude", ""), bool(f.get("offline")), bool(f.get("news")), bool(f.get("imports")),
                 )
             except (ValueError, TypeError, AttributeError):
-                raise HTTPException(400, "Use a specific topic, a language code and an optional two-letter country.") from None
+                raise HTTPException(400, "Enter a topic. Select sources or use saved evidence only. Language and country are optional.") from None
         return await store_snapshot(project, data)
 
     @app.post("/seo/data-providers/queries")
@@ -247,11 +343,16 @@ def register_providers(app, history, render, verify, detail, artifact):
         elif dataset:
             panel = "imports"
         elif snapshot:
+            if observation and observation.get("collection") and "groups" not in observation["collection"]:
+                from seo_analysis.research.topic_relevance import prioritize
+                previous = observation["collection"]
+                prioritize(previous, [])
+                previous["legacy"] = True
             if export in ("csv", "xlsx") and observation and observation.get("collection"):
                 return table_export("keyword-evidence",
                     ["Keyword", "Sources", "Suggestion families", "Parent searches", "Variants", "Possible question",
                      "Site clicks", "Site impressions", "Topic", "Collected UTC", "Language hint", "Country hint",
-                     "Site start", "Site end"], collection.export_rows(observation["collection"]), export)
+                     "Site start", "Site end", "Intent", "Leading landing page", "Observed pages"], collection.export_rows(observation["collection"]), export)
             panel = "collect" if observation and observation.get("collection") else "imports" if observation and observation.get("engine") else "research"
         elif panel not in ("collect", "imports", "research", "advanced"):
             panel = "sources"

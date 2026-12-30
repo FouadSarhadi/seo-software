@@ -83,6 +83,31 @@ chrome.action.onClicked.addListener(async tab=>{
       const [check]=await chrome.scripting.executeScript({target:{tabId:target.id},func:()=>document.querySelector('#km-mini[open] header bdi')?.textContent||''});
       if(check.result===result.query)matches.push(target);
     }
+    if(!matches.length){
+      const receivers=[];
+      for(const t of await chrome.tabs.query({url:'http://127.0.0.1/seo/data-providers*'})){
+        if(new URL(t.url).port!=='8766')continue;
+        const [active]=await chrome.scripting.executeScript({target:{tabId:t.id},func:()=>!!document.querySelector('#receive-google:checked')});
+        if(active.result)receivers.push(t.id);
+      }
+      if(receivers.length===1){
+        const [saved]=await chrome.scripting.executeScript({target:{tabId:receivers[0]},args:[result],func:async record=>{
+          const form=document.querySelector('#capture-topic');
+          if(!form?.querySelector('#receive-google:checked'))return false;
+          const body=new FormData(form);
+          body.set('record',new Blob([JSON.stringify(record)],{type:'application/json'}),'result.json');
+          const response=await fetch('/seo/data-providers/capture',{method:'POST',body});
+          if(!response.ok)return false;
+          const data=await response.json();
+          form.querySelector('output').textContent=record.query+' · '+data.related+' related searches · '+data.questions+' questions saved';
+          return true;
+        }});
+        if(!saved.result)throw Error('Could not save the Google capture.');
+        await feedback('OK','Saved. Follow a related search or analyze saved searches in Sherlock.');
+        return;
+      }
+      if(receivers.length>1)throw Error('Keep only one collection receiver checked.');
+    }
     if(matches.length!==1)throw Error('Keep exactly one matching Sherlock mini overview open on port 8766.');
     const [sent]=await chrome.scripting.executeScript({target:{tabId:matches[0].id},args:[result],func:record=>{
       if(document.querySelector('#km-mini[open] header bdi')?.textContent!==record.query)return false;

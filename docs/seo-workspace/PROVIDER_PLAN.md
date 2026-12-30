@@ -1,14 +1,28 @@
 # Provider strategy and position comparison
 
+## Topic research from Collect keywords
+
+Choose **Products and buying** for software selection, **Questions and learning** for explanatory content or **All intents** for broad discovery. Automatic mode uses a commercial weighting when at least three related site queries show buying, comparison or product terms. Prefer or downrank comma-separated phrases. The rules are bilingual heuristics and can misclassify brands. Neither site impressions nor source agreement measures global demand.
+
+Saved GSC phrases join the main ranking by exact text. The strongest landing page is the one with the most observed impressions for that query. Page counts indicate overlap, not a diagnosis of cannibalization. Clicks and impressions never use the sum of query-page pairs. Current exports include intent, leading URL and page count. Older reports are ranked in memory. Run a new collection to regenerate their Keyword Magic lists. Up to 500 rows display and up to 2,000 eligible terms enter Keyword Magic.
+
+Optional local sources include the latest five matching project keyword and Bing/Yandex imports. They contribute wording only. Google News is opt-in for publisher research. Its default edition can differ from the seed language. Headlines are excluded from query metrics.
+
+### Follow Google related searches
+
+Reload the unpacked Sherlock extension after updating to 1.2. Open a saved report and expand **Follow Google related searches**. Enable one receiver. Open the topic on Google and click the extension on each relevant results page, including the first. Follow a useful People also search for link and repeat. A matching open mini overview takes precedence. Close it when collecting into this report.
+
+Choose **Analyze saved searches and site queries**. This builds a separate report. Sherlock traverses saved parent-child relationships up to four edges deep and 500 distinct related phrases, skipping loops and avoiding expansion of likely login and organization branches. It considers up to 200 recent project captures and discovery files. Unverified browser location is usable for discovery only. Domains count appearances across connected saved observations, not rank or market share. No background Google searches are triggered by replay.
+
 ## Collect keywords
 
-Open Data providers → Collect keywords. Use a public topic such as olive oil or اتوماسیون اداری. Enter en or fa. Leave country blank to omit the explicit country hint. A blank hint cannot remove localization from the network or service. Never infer residence from language, IP or a search property. Keep the observed scope of imported metrics.
+Open Data providers → Collect keywords. Use a public topic such as olive oil or اتوماسیون اداری. Language is optional. Enter en or fa only to request a language hint. Leave country blank to omit the explicit country hint. A blank hint cannot remove localization from the network or service. Never infer residence from language, IP or a search property. Keep the observed scope of imported metrics.
 
 Click Collect and save once. Selected feeds receive the seed. Up to two optional question prompts and three distinct autocomplete branches are tried. Crossref only receives the initial topic. Terms must contain the significant seed tokens. Spelling folds support discovery only. Each run retains the attempted searches, failures, spellings and source labels. Reopening the report is local.
 
 Google web, YouTube, image and shopping suggestions use the same unofficial autocomplete endpoint with different requested surfaces. A surface hint may be ignored. They count as one family. Agreement is a discovery heuristic, not an independent sample or demand estimate. Crossref titles are reference material. They do not drive expansion or enter Keyword Magic on their own.
 
-Search Console comparison uses the latest eligible saved complete Web report matching the project, up to 28 days. Check its displayed dates. Only identical query strings receive site clicks and impressions. Additional private terms are shown separately, never sent to suggestion feeds. CSV and Excel include all local rows. Treat downloads as private. A missing observation is not zero.
+Search Console comparison uses the latest eligible saved complete Web report matching the project, up to 28 days. Check its displayed dates. Only identical query strings receive site clicks and impressions. Additional private terms appear in the main ranking and never seed external expansion. CSV and Excel include all local rows. Treat downloads as private. A missing observation is not zero.
 
 ### Evidence gates before further report development
 

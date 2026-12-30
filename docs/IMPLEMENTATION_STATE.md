@@ -1,5 +1,7 @@
 # Implementation state
 
+[Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
+
 **Current work** focuses on [source quality](seo-workspace/PROVIDER_PLAN.md) before further report development. Automated keyword runs are available in Data providers.
 
 **Data providers on SR2** supports project-specific public snapshots and CSV query reports. See the [integration plan](seo-workspace/PROVIDER_PLAN.md) for downstream work and credential dependencies.

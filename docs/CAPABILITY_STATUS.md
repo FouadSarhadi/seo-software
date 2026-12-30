@@ -1,5 +1,7 @@
 # Capability status
 
+[Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
+
 **Live public trials** covered English and Persian suggestions without a country hint. Additional surfaces share a Google endpoint. GSC comparison used saved observations. No independent monthly volume or ranking guarantee follows from these trials.
 
 **Data providers** — Google autocomplete, Wikidata, Stack Exchange, Google Search Status, Wayback availability and Google Public DNS returned public test responses. Bing and Yandex aggregate CSV analysis is fixture-tested. Authenticated API sync for these two remains pending. [Inventory](seo-workspace/PROVIDER_INVENTORY.csv)

@@ -1,5 +1,7 @@
 # Implementation log
 
+[Topic research](seo-workspace/PROVIDER_PLAN.md) combines site queries, saved search relationships and public suggestions. Language is optional in Collect keywords. Inspect landing-page coverage and observed domains there. The extension requires a click on each selected results page.
+
 ## SR2 • Source-first automation
 
 Added the Collect keywords workflow, optional autocomplete surfaces, Crossref references, bounded expansion, exact local GSC comparisons, spreadsheet exports and guided imports. See [test evidence](seo-workspace/TEST_LOG.md).

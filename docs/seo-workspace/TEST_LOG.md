@@ -1,5 +1,9 @@
 # Sherlock developer regression log
 
+## Topic relevance and saved Google paths
+
+Desktop Edge validated a 21-field form with every option selected and blank language and country. Exercise the POST with all feeds and switches, then save two linked Google captures with a return edge. Confirm replay yields two distinct child phrases and the observed host. Check ranking overrides, zero clicks, exports, landing evidence and earlier collection compatibility. Read-only evaluation on the prior Persian report and a fresh combined run placed all five requested product examples within the first eleven. This is a targeted check, not a general accuracy estimate. The unpacked extension click path still needs a real user browser check.
+
 ## SR2 • Desktop automated keyword collection
 
 48 focused tests passed. Verified cycle suppression, provider family grouping, exact site matches, isolation of local phrases, UTF-16 query exports, Excel and CSV downloads, saved replay and Keyword Magic handoff. Type checks and Ruff passed during development. Checked the provider sections at 1440 px in Edge. No mobile run.
